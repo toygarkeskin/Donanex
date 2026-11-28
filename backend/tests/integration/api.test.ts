@@ -546,13 +546,20 @@ test("eş zamanlı siparişler stoğu aşamaz", opts, async () => {
   });
   const productId = created.data.id;
 
-  // On istemci aynı anda son üç ürüne talip olur.
-  const attempts = await Promise.all(
-    Array.from({ length: 10 }, async () => {
-      const client = new Client(app.base);
-      return placeGuestOrder(client, productId, 1);
-    })
-  );
+  /*
+   * On istemci aynı anda son üç ürüne talip olur.
+   *
+   * Önce on sepetin HEPSİ dolduruluyor, siparişler ancak ondan sonra aynı anda
+   * gönderiliyor. Önceden ekleme ve sipariş her istemcide art arda gidiyordu:
+   * hızlı bir makinede (GitHub CI) bazı istemciler sepete eklemeye geç kalıp
+   * stoğu zaten bitmiş buluyor, boş sepetle "sepetiniz boş" (400) alıyordu.
+   * Bu doğru davranış ama testin ölçtüğü şey (eşzamanlı SİPARİŞTE stok
+   * aşılmaz) değil; test bu yüzden ara sıra düşüyordu.
+   */
+  const clients = Array.from({ length: 10 }, () => new Client(app.base));
+  const eklemeler = await Promise.all(clients.map((c) => c.post("/api/cart/items", { productId, quantity: 1 })));
+  assert.ok(eklemeler.every((r) => r.status === 201), `bütün sepetler dolmalı: ${eklemeler.map((r) => r.status)}`);
+  const attempts = await Promise.all(clients.map((c) => c.post("/api/orders", checkout())));
 
   const statuses = attempts.map((result) => result.status);
   const failures = attempts
