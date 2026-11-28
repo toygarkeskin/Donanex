@@ -51,6 +51,12 @@ defineProps({
       <rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2" />
     </template>
 
+    <!-- Kalkan: güvenlik merkezi -->
+    <template v-else-if="name === 'kalkan'">
+      <path d="M12 3.4 5.2 6v5.4c0 4.2 2.9 7.6 6.8 9.2 3.9-1.6 6.8-5 6.8-9.2V6L12 3.4Z" />
+      <path d="m9.2 12.2 2 2 3.8-4" />
+    </template>
+
     <!-- Parmak izi: passkey (parmak izi, yüz tanıma ya da cihaz PIN'i) -->
     <template v-else-if="name === 'parmak-izi'">
       <path d="M6.2 7.6A7.2 7.2 0 0 1 19.2 12v1.2" />

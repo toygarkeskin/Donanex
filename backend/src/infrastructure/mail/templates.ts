@@ -126,6 +126,22 @@ const templates: Record<string, Template> = {
     )
   }),
 
+  "user.new_device_signin": ({ fullName, device, ip, method }, { publicUrl }) => {
+    const yol = method === "passkey" ? "passkey" : method === "guvenilen_cihaz" ? "hatırlanan cihaz" : "parola ve e-posta kodu";
+    return {
+      subject: "Hesabınıza yeni bir cihazdan giriş yapıldı",
+      text: `Merhaba ${fullName},\n\nHesabınıza daha önce kullanılmamış bir cihazdan giriş yapıldı.\nCihaz: ${device}\nIP: ${ip ?? "bilinmiyor"}\nYöntem: ${yol}\n\nBu siz değilseniz hemen parolanızı değiştirin ve oturumu kapatın: ${publicUrl}/hesabim/guvenlik`,
+      html: layout(
+        "Yeni cihazdan giriş",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p>Hesabınıza daha önce kullanılmamış bir cihazdan giriş yapıldı.</p>
+         <p>Cihaz: <strong>${escapeHtml(device)}</strong><br>IP: ${escapeHtml(ip ?? "bilinmiyor")}<br>Yöntem: ${escapeHtml(yol)}</p>
+         <p><strong>Bu siz değilseniz</strong> hemen parolanızı değiştirin ve oturumu kapatın.</p>
+         ${button(`${publicUrl}/hesabim/guvenlik`, "Güvenlik merkezine git")}`
+      )
+    };
+  },
+
   "user.passkey_removed": ({ fullName, passkeyName }, { publicUrl }) => ({
     subject: "Hesabınızdan bir passkey silindi",
     text: `Merhaba ${fullName},\n\nHesabınızdan "${passkeyName}" adlı passkey silindi. O cihazla artık parolasız giriş yapılamaz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/hesabim/profil`,

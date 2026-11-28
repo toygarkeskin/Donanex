@@ -16,6 +16,7 @@ import ConfirmDialog from "./ConfirmDialog.vue";
  * cihazlarında geçer; bu bilgi listede gösteriliyor. Parolayla giriş her zaman
  * açık kaldığı için son passkey de silinebilir.
  */
+const emit = defineEmits(["degisti"]);
 const toast = useToastStore();
 const destek = browserSupportsWebAuthn();
 const liste = ref([]);
@@ -54,6 +55,7 @@ async function ekle() {
     const sonuc = await api.post("/me/passkeys", { response });
     toast.success(`"${sonuc.name}" eklendi. Bu cihazla artık parolasız girebilirsiniz.`);
     await yukle();
+    emit("degisti");
   } catch (e) {
     hata.value = e.message;
   } finally {
@@ -81,6 +83,7 @@ async function sil() {
     await api.delete(`/me/passkeys/${silinecek.value.id}`);
     toast.success("Passkey silindi.");
     await yukle();
+    emit("degisti");
   } catch (e) {
     toast.error(e.message);
   } finally {

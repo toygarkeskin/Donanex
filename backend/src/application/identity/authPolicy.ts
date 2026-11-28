@@ -63,3 +63,6 @@ export type AuthPolicy = typeof authPolicy;
 export const PASSKEY_CHALLENGE_TTL_SECONDS = 5 * 60;
 /** Bir hesaba en fazla bu kadar passkey (her cihaz ayrı passkey). */
 export const MAX_PASSKEYS_PER_USER = 10;
+/** Uzaktan kapatılan oturumun erişim jetonu bu süre "kapatıldı" işaretiyle reddedilir (jeton ömrü kadar). */
+export const REVOKED_SESSION_MARK_SECONDS = Math.ceil(ACCESS_TOKEN_TTL_MS / 1000);
+export const revokedSessionKey = (sessionId: string) => `oturum-kapali:${sessionId}`;

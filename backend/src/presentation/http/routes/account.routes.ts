@@ -17,7 +17,11 @@ import {
   BeginPasskeyRegistrationCommand,
   FinishPasskeyRegistrationCommand,
   RenamePasskeyCommand,
-  DeletePasskeyCommand
+  DeletePasskeyCommand,
+  GetSecurityOverviewQuery,
+  RevokeSessionCommand,
+  RevokeOtherSessionsCommand,
+  ForgetTrustedDevicesCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -64,6 +68,35 @@ export function accountRoutes({
       req.context()
     );
     res.json({ ...profile, message: "Bilgileriniz güncellendi." });
+  });
+
+  /* ----- güvenlik merkezi (yalnızca kendi hesabı) ----- */
+
+  router.get("/security", async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetSecurityOverviewQuery({ userId: kullanici(req), currentSessionId: req.auth?.sessionId ?? null }),
+        req.context()
+      )
+    );
+  });
+
+  router.delete("/sessions/:sessionId", async (req, res) => {
+    await commands.execute(new RevokeSessionCommand({ userId: kullanici(req), sessionId: yol(req, "sessionId") }), req.context());
+    res.json({ revoked: true, message: "Oturum kapatıldı." });
+  });
+
+  router.post("/sessions/revoke-others", async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new RevokeOtherSessionsCommand({ userId: kullanici(req), currentSessionId: req.auth?.sessionId ?? null }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Bu cihaz dışındaki oturumlar kapatıldı." });
+  });
+
+  router.delete("/trusted-devices", async (req, res) => {
+    await commands.execute(new ForgetTrustedDevicesCommand({ userId: kullanici(req) }), req.context());
+    res.json({ forgotten: true, message: "Hatırlanan cihazlar unutturuldu; bir sonraki girişte kod sorulacak." });
   });
 
   /* ----- passkey'ler (yalnızca kendi hesabı; kullanıcı kimliği oturumdan) ----- */

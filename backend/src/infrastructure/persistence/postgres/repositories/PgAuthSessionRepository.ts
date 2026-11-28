@@ -63,6 +63,34 @@ export class PgAuthSessionRepository implements AuthSessionRepository {
     await this.db.query("UPDATE auth_sessions SET revoked_at = NOW() WHERE id = $1 AND revoked_at IS NULL", [id]);
   }
 
+  async revokeOwned(id: string, userId: string): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      "UPDATE auth_sessions SET revoked_at = NOW() WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL",
+      [id, userId]
+    );
+    return (rowCount ?? 0) > 0;
+  }
+
+  async listActiveIds(userId: string, now: Date, exceptId: string | null = null): Promise<string[]> {
+    const { rows } = await this.db.query(
+      `SELECT id FROM auth_sessions
+       WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > $2
+         AND ($3::uuid IS NULL OR id <> $3::uuid)`,
+      [userId, now, exceptId]
+    );
+    return rows.map((r) => r.id as string);
+  }
+
+  async seenUserAgent(userId: string, userAgent: string | null): Promise<{ any: boolean; same: boolean }> {
+    const { rows } = await this.db.query(
+      `SELECT COUNT(*)::int AS hepsi,
+              COUNT(*) FILTER (WHERE user_agent IS NOT DISTINCT FROM $2)::int AS ayni
+       FROM auth_sessions WHERE user_id = $1`,
+      [userId, userAgent ? String(userAgent).slice(0, 300) : null]
+    );
+    return { any: rows[0].hepsi > 0, same: rows[0].ayni > 0 };
+  }
+
   async revokeAllForUser(userId: string): Promise<void> {
     await this.db.query("UPDATE auth_sessions SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL", [
       userId

@@ -69,6 +69,8 @@ Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
 varsa adetler toplanır.
 
 **Müşteri** — sipariş geçmişi, sipariş iptali, adres defteri, profil, parola değiştirme,
+güvenlik merkezi (açık oturumlar ve uzaktan kapatma, güvenlik puanı, son güvenlik olayları,
+yeni cihazdan giriş bildirimi),
 parola sıfırlama, destek talepleri, fotoğraflı ürün yorumu, ürün sorusu
 
 **Giriş** — parola ve ardından e-postaya gelen 6 haneli kod; "bu cihazı 30 gün hatırla"
@@ -116,7 +118,7 @@ kullanıcı ve rol yönetimi, tüm siparişler, tüm destek talepleri
 `domain`'e ve port sözleşmelerine bakar; somut altyapı (PostgreSQL, Redis, RabbitMQ, SMTP) yalnızca
 `bootstrap/container.js` içinde bağlanır.
 
-**CQRS:** 58 komut, 35 sorgu — toplam **93 kullanım senaryosu**, her biri kendi dosyasında.
+**CQRS:** 61 komut, 36 sorgu — toplam **97 kullanım senaryosu**, her biri kendi dosyasında.
 Komut handler'ı read model'e, sorgu handler'ı unit of work'e dokunamaz.
 
 Bu kuralların hiçbiri yalnızca belgede yazmaz: `tests/architecture` kuralı çiğneyen kodda kırılır.
@@ -169,7 +171,7 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**182 test** — 83 entegrasyon, 89 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
+**187 test** — 84 entegrasyon, 93 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
 veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,

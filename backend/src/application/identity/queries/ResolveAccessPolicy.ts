@@ -2,15 +2,18 @@
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
 import { AccessPolicy, type RoleAssignment } from "../../../domain/identity/AccessPolicy";
-import { ACCESS_POLICY_CACHE_TTL_SECONDS } from "../authPolicy";
+import { ACCESS_POLICY_CACHE_TTL_SECONDS, revokedSessionKey } from "../authPolicy";
 import type { Cache, UserReadModel } from "../../shared/contracts";
 
 export class ResolveAccessPolicyQuery extends Query {
   readonly userId: string;
+  /** Jetonun bağlı olduğu oturum: uzaktan kapatıldıysa jeton hemen reddedilir. */
+  readonly sessionId: string | null;
 
-  constructor(input?: { userId?: string }) {
+  constructor(input?: { userId?: string; sessionId?: string | null }) {
     super();
     this.userId = input?.userId as string;
+    this.sessionId = input?.sessionId ?? null;
   }
 }
 
@@ -21,6 +24,8 @@ export interface ResolvedPolicy {
    * Jetondaki sürümle karşılaştırılır: parola değişince eski jetonlar düşer.
    */
   readonly sessionVersion: number | null;
+  /** Bu oturum güvenlik merkezinden uzaktan kapatıldı (jeton ömrü dolana kadar işaretli). */
+  readonly sessionRevoked?: boolean;
 }
 
 interface CachedPolicy {
@@ -45,7 +50,10 @@ export class ResolveAccessPolicyHandler implements Handler<ResolveAccessPolicyQu
     this.cache = cache;
   }
 
-  async handle({ userId }: ResolveAccessPolicyQuery): Promise<ResolvedPolicy> {
+  async handle({ userId, sessionId }: ResolveAccessPolicyQuery): Promise<ResolvedPolicy> {
+    if (sessionId && (await this.cache.get(revokedSessionKey(sessionId)))) {
+      return { policy: AccessPolicy.empty(), sessionVersion: null, sessionRevoked: true };
+    }
     const key = `policy:${userId}`;
     const cached = await this.cache.get<CachedPolicy>(key);
     if (cached) {

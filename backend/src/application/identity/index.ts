@@ -34,6 +34,10 @@ import * as RenamePasskey from "./commands/RenamePasskey";
 import * as DeletePasskey from "./commands/DeletePasskey";
 import * as BeginPasskeySignIn from "./commands/BeginPasskeySignIn";
 import * as FinishPasskeySignIn from "./commands/FinishPasskeySignIn";
+import * as RevokeSession from "./commands/RevokeSession";
+import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
+import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
+import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 
 const context = defineContext({
   name: "identity",
@@ -63,6 +67,9 @@ const context = defineContext({
     DeletePasskey,
     BeginPasskeySignIn,
     FinishPasskeySignIn,
+    RevokeSession,
+    RevokeOtherSessions,
+    ForgetTrustedDevices,
   },
   queries: {
     GetAuthorizationRequest,
@@ -71,6 +78,7 @@ const context = defineContext({
     ListUsers,
     ListAddresses,
     ListPasskeys,
+    GetSecurityOverview,
   }
 });
 

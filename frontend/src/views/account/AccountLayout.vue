@@ -9,7 +9,8 @@ const links = [
   { name: "account-orders", label: "Siparişlerim", icon: "kargo" },
   { name: "account-addresses", label: "Adreslerim", icon: "konum" },
   { name: "account-tickets", label: "Destek Taleplerim", icon: "destek" },
-  { name: "account-profile", label: "Hesap Bilgilerim", icon: "hesap" }
+  { name: "account-profile", label: "Hesap Bilgilerim", icon: "hesap" },
+  { name: "account-security", label: "Güvenlik", icon: "kalkan" }
 ];
 </script>
 

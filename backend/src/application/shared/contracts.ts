@@ -88,6 +88,12 @@ export interface AuthSessionRepository {
   findByTokenHash(tokenHash: string): Promise<Row | null>;
   findActiveByTokenHash(tokenHash: string, now: Date): Promise<Row | null>;
   findActiveById(id: string | null, now: Date): Promise<Row | null>;
+  /** Kullanıcının KENDİ etkin oturumunu kapatır; başkasınınki ya da kapalıysa false. */
+  revokeOwned(id: string, userId: string): Promise<boolean>;
+  /** Kullanıcının etkin oturum kimlikleri (biri hariç tutulabilir). */
+  listActiveIds(userId: string, now: Date, exceptId?: string | null): Promise<string[]>;
+  /** Bu tarayıcı/uygulama ile daha önce oturum açılmış mı (yeni cihaz bildirimi). */
+  seenUserAgent(userId: string, userAgent: string | null): Promise<{ any: boolean; same: boolean }>;
   revoke(id: string | null): Promise<void>;
   revokeAllForUser(userId: string): Promise<void>;
   purgeExpired(): Promise<void>;
@@ -510,6 +516,12 @@ export interface UserReadModel {
   listAddresses(userId: string): Promise<Row[]>;
   /** Kullanıcının passkey'leri (açık anahtar dışarı verilmez). */
   listPasskeys(userId: string): Promise<Row[]>;
+  /** Etkin oturumlar: cihaz, IP, başlangıç, son etkinlik, istemci (web/mobil). */
+  listSessions(userId: string, now: Date): Promise<Row[]>;
+  /** Kullanıcının son güvenlik olayları (giriş, parola, passkey, oturum…). */
+  listSecurityEvents(userId: string, limit: number): Promise<Row[]>;
+  /** Güvenlik puanının dayandığı sayımlar. */
+  securityCounts(userId: string, now: Date): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean }>;
 }
 
 export interface SupportReadModel {

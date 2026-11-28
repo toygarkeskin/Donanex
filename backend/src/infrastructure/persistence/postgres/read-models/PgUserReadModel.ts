@@ -65,6 +65,50 @@ export class PgUserReadModel implements UserReadModel {
     return rows;
   }
 
+  async listSessions(userId: string, now: Date): Promise<Row[]> {
+    // Son etkinlik: oturuma bağlı en son yenileme jetonu (jeton her yenilemede dönüyor).
+    const { rows } = await this.db.query(
+      `SELECT s.id, s.ip, s.user_agent AS "userAgent", s.created_at AS "createdAt", s.expires_at AS "expiresAt",
+              COALESCE(MAX(r.created_at), s.created_at) AS "lastActiveAt",
+              COALESCE(ARRAY_AGG(DISTINCT r.client_id) FILTER (WHERE r.client_id IS NOT NULL), '{}') AS clients
+       FROM auth_sessions s
+       LEFT JOIN oauth_refresh_tokens r ON r.session_id = s.id
+       WHERE s.user_id = $1 AND s.revoked_at IS NULL AND s.expires_at > $2
+       GROUP BY s.id
+       ORDER BY "lastActiveAt" DESC`,
+      [userId, now]
+    );
+    return rows;
+  }
+
+  async listSecurityEvents(userId: string, limit: number): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT id::text AS id, action, created_at AS "createdAt", ip, user_agent AS "userAgent",
+              metadata->>'yontem' AS method, metadata->>'name' AS "passkeyName"
+       FROM audit_log
+       WHERE actor_user_id = $1
+         AND (action IN ('user.signed_in', 'user.password_changed', 'user.password_reset', 'user.login_code_locked',
+                         'user.passkey_added', 'user.passkey_removed', 'user.passkey_renamed', 'user.passkey_failed',
+                         'user.session_revoked', 'user.other_sessions_revoked', 'user.trusted_devices_forgotten'))
+       ORDER BY created_at DESC LIMIT $2`,
+      [userId, limit]
+    );
+    return rows;
+  }
+
+  async securityCounts(userId: string, now: Date): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean }> {
+    const { rows } = await this.db.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM trusted_devices WHERE user_id = $1 AND expires_at > $2) AS "trustedDevices",
+         (SELECT COUNT(*)::int FROM audit_log
+            WHERE actor_user_id = $1 AND action IN ('user.login_code_locked', 'user.passkey_failed')
+              AND created_at > $2::timestamptz - INTERVAL '30 days') AS "recentFailures",
+         (SELECT email_verified FROM users WHERE id = $1) AS "emailVerified"`,
+      [userId, now]
+    );
+    return { trustedDevices: rows[0].trustedDevices, recentFailures: rows[0].recentFailures, emailVerified: Boolean(rows[0].emailVerified) };
+  }
+
   async listForAdmin(filters: ListFilters): Promise<Row> {
     const { params, bind } = binder();
     const where: string[] = [];

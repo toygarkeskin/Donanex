@@ -12,6 +12,7 @@ export const EventTypes = {
   USER_LOGIN_CODE_REQUESTED: "user.login_code_requested",
   USER_PASSKEY_ADDED: "user.passkey_added",
   USER_PASSKEY_REMOVED: "user.passkey_removed",
+  USER_NEW_DEVICE_SIGNIN: "user.new_device_signin",
   STORE_APPLIED: "store.applied",
   STORE_APPROVED: "store.approved",
   ORDER_PLACED: "order.placed",

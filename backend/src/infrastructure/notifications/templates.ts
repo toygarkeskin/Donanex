@@ -123,6 +123,17 @@ const templates: Record<string, Template> = {
     }
   ],
 
+  "user.new_device_signin": ({ aggregateId, payload }) => [
+    {
+      scope: "user",
+      scopeId: aggregateId,
+      kind: "user.new_device_signin",
+      title: "Yeni cihazdan giriş",
+      body: `${String(payload.device ?? "Yeni bir cihaz")} ile hesabınıza giriş yapıldı. Siz değilseniz oturumu kapatın.`,
+      url: "/hesabim/guvenlik"
+    }
+  ],
+
   "user.passkey_removed": ({ aggregateId, payload }) => [
     {
       scope: "user",

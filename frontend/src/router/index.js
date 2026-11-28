@@ -60,6 +60,7 @@ const routes = [
           },
           { path: "adresler", name: "account-addresses", component: () => import("../views/account/AddressesView.vue") },
           { path: "profil", name: "account-profile", component: () => import("../views/account/ProfileView.vue") },
+          { path: "guvenlik", name: "account-security", component: () => import("../views/account/SecurityView.vue") },
           { path: "talepler", name: "account-tickets", component: () => import("../views/account/TicketsView.vue") },
           {
             path: "magaza-basvurusu",
@@ -180,6 +181,7 @@ const SAYFA_BASLIKLARI = {
   "account-order": "Sipariş detayı",
   "account-addresses": "Adreslerim",
   "account-profile": "Hesap bilgilerim",
+  "account-security": "Güvenlik",
   "account-tickets": "Destek taleplerim",
   "account-store-application": "Mağaza başvurusu",
 

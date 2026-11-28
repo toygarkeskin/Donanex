@@ -48,11 +48,15 @@ export function authenticate({ tokenIssuer, queries }: AuthenticateDeps): Reques
       return next();
     }
 
-    const { policy, sessionVersion } = await queries.ask<{
+    const { policy, sessionVersion, sessionRevoked } = await queries.ask<{
       policy: AccessPolicy;
       /** Hesap kullanılamaz durumdaysa null. */
       sessionVersion: number | null;
-    }>(new ResolveAccessPolicyQuery({ userId: payload.sub }));
+      sessionRevoked?: boolean;
+    }>(new ResolveAccessPolicyQuery({ userId: payload.sub, sessionId: (payload.sid as string | undefined) ?? null }));
+    if (sessionRevoked) {
+      return next(new UnauthorizedError("Bu oturum kapatıldı. Lütfen yeniden giriş yapın."));
+    }
     if (sessionVersion === null) {
       return next(new ForbiddenError("Hesabınız kullanılamıyor."));
     }

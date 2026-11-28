@@ -3,6 +3,7 @@
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { mergeGuestCart } from "./mergeGuestCart";
 import { issueSsoSession, type IssuedSsoSession } from "./issueSession";
+import { varsayilanAd } from "./passkey";
 import { LOGIN_CODE_LENGTH, LOGIN_CODE_TTL_MS } from "../authPolicy";
 import type { Clock, OpaqueTokens, Repositories } from "../../shared/contracts";
 
@@ -90,6 +91,29 @@ export async function finishSignIn(
   }
 ): Promise<SignedIn> {
   const cart = await mergeGuestCart(repos, { guestCartId, userId: user.id });
+
+  /*
+   * Yeni cihazdan giriş bildirimi: bu hesapta daha önce oturum açılmış AMA bu
+   * tarayıcı/uygulamayla hiç açılmamışsa hesap sahibine e-posta ve bildirim
+   * gidiyor ("siz değilseniz oturumu kapatın"). İlk giriş muaf; aksi halde her
+   * yeni hesap bu uyarıyı alırdı. Cihaz kimliği için yalnızca tarayıcı bilgisi
+   * kullanılıyor (parmak izi çıkarılmıyor, ek kişisel veri toplanmıyor).
+   */
+  const tarayici = typeof context.userAgent === "string" ? context.userAgent : null;
+  const gorulen = await repos.authSessions.seenUserAgent(user.id, tarayici);
+  if (gorulen.any && !gorulen.same) {
+    await repos.outbox.add(
+      domainEvent(EventTypes.USER_NEW_DEVICE_SIGNIN, "user", user.id, {
+        email: user.email,
+        fullName: user.fullName,
+        device: varsayilanAd(tarayici),
+        ip: typeof context.ip === "string" ? context.ip : null,
+        method,
+        at: clock.now().toISOString()
+      })
+    );
+  }
+
   const session = await issueSsoSession(repos, { userId: user.id, opaqueTokens, clock, context });
   await repos.users.touchLastLogin(user.id);
   await repos.audit.record({

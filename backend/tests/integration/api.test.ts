@@ -1339,6 +1339,72 @@ test("passkey güvenliği: yanlış site, sayaç geri gidişi, doğrulamasız ci
   assert.equal((await passkeyIleGir(cihaz, { sayac: 30 })).sonuc.status, 401);
 });
 
+/* ---------------------------------------------------- güvenlik merkezi */
+
+test("güvenlik merkezi: oturumlar, uzaktan kapatma (erişim jetonu hemen düşer), puan, olaylar", opts, async () => {
+  const email = `guvenlik${Date.now()}@example.com`;
+  const parola = "GuvenlikTest2026";
+  const masaustu = new Client(app.base);
+  assert.equal((await masaustu.post("/api/auth/register", { fullName: "Güvenlik Deneme", email, password: parola })).status, 201);
+  assert.ok((await masaustu.signIn(email, parola)).ok);
+
+  // İkinci cihaz: başka tarayıcı bilgisiyle giriş → yeni cihaz e-postası.
+  const telefon = new Client(app.base);
+  const ua = { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1" };
+  const sira = Client.mailbox?.messages.length ?? 0;
+  const authRequestId = await girisIstegi(telefon);
+  const adim = await telefon.post("/api/auth/sign-in", { email, password: parola, authRequestId }, ua);
+  const kod = await telefon.loginCode(email, sira);
+  const dogru = await telefon.post("/api/auth/sign-in/verify", { challengeId: adim.data.challengeId, code: kod, authRequestId }, ua);
+  assert.equal(dogru.status, 200, JSON.stringify(dogru.data));
+  assert.ok(
+    await app.outbox.waitFor((m) => m.to === email && m.subject.includes("yeni bir cihazdan"), 5000, sira),
+    "yeni cihazdan giriş e-postası"
+  );
+  // Telefonun erişim jetonunu al (kod → jeton).
+  const telefonKod = new URL(dogru.data.redirectTo).searchParams.get("code");
+  assert.ok(telefonKod);
+
+  // Masaüstünden genel bakış: iki oturum, biri "bu cihaz".
+  const bakis = (await masaustu.get("/api/me/security")).data;
+  assert.equal(bakis.sessions.length, 2, JSON.stringify(bakis.sessions));
+  assert.equal(bakis.sessions.filter((s: Row) => s.current).length, 1, "bu cihaz işaretli");
+  assert.equal(typeof bakis.score, "number");
+  assert.ok(bakis.checks.find((c: Row) => c.key === "passkey" && !c.passed), "passkey önerisi");
+  assert.ok(bakis.events.some((e: Row) => e.action === "user.signed_in"), "giriş olayları listede");
+
+  // Başkası bu oturumu kapatamaz.
+  const digerOturum = bakis.sessions.find((s: Row) => !s.current);
+  const yabanci = new Client(app.base);
+  assert.ok((await yabanci.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await yabanci.delete(`/api/me/sessions/${digerOturum.id}`)).status, 404);
+
+  // Uzaktan kapatma: o oturumun erişim jetonu HEMEN reddedilir.
+  const ikinci = new Client(app.base);
+  assert.ok((await ikinci.signIn(email, parola)).ok);
+  assert.equal((await ikinci.get("/api/me")).status, 200);
+  const ikinciOturum = (await masaustu.get("/api/me/security")).data.sessions.find((s: Row) => !s.current && s.id !== digerOturum.id);
+  assert.equal((await masaustu.delete(`/api/me/sessions/${ikinciOturum.id}`)).status, 200);
+  assert.equal((await ikinci.get("/api/me")).status, 401, "kapatılan oturumun jetonu anında geçersiz");
+  const yenile = await ikinci.form("/oauth/token", { grant_type: "refresh_token", client_id: "donanex-web" });
+  assert.notEqual(yenile.status, 200, "yenileme jetonu da iptal");
+
+  // Diğerlerini kapat: masaüstü oturumda kalır.
+  const kapat = await masaustu.post("/api/me/sessions/revoke-others", {});
+  assert.equal(kapat.status, 200);
+  assert.ok(kapat.data.revoked >= 1);
+  assert.equal((await masaustu.get("/api/me")).status, 200, "bu cihaz oturumda kalır");
+  assert.equal((await masaustu.get("/api/me/security")).data.sessions.length, 1);
+
+  // Hatırlanan cihazları unutturma ve olay kaydı.
+  assert.equal((await masaustu.delete("/api/me/trusted-devices")).status, 200);
+  const olaylar = (await masaustu.get("/api/me/security")).data.events.map((e: Row) => e.action);
+  for (const beklenen of ["user.session_revoked", "user.other_sessions_revoked", "user.trusted_devices_forgotten"]) {
+    assert.ok(olaylar.includes(beklenen), `${beklenen} kaydedildi`);
+  }
+  assert.equal((await new Client(app.base).get("/api/me/security")).status, 401, "giriş gerekir");
+});
+
 /* ---------------------------------------------------- müşteri hesabı */
 
 test("müşteri profilini, adresini ve siparişlerini yönetir", opts, async () => {

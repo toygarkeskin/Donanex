@@ -251,3 +251,12 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 | `POST /api/me/passkeys` | `{ response, name? }` → `201`. Hesap sahibine e-posta ve bildirim. |
 | `PATCH /api/me/passkeys/:id` | `{ name }`. Başkasının passkey'i `404`. |
 | `DELETE /api/me/passkeys/:id` | Siler; hesap sahibine e-posta ve bildirim. Başkasının passkey'i `404`. |
+
+## Güvenlik merkezi
+
+| Uç | Açıklama |
+|---|---|
+| `GET /api/me/security` | `{ score, level, checks[], sessions[], passkeyCount, trustedDeviceCount, events[] }`. Oturumlarda `current: true` bu cihaz. |
+| `DELETE /api/me/sessions/:id` | Oturumu uzaktan kapatır; o oturumun erişim jetonu hemen `401` alır, yenileme jetonları iptal. Başkasının oturumu `404`. |
+| `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
+| `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |

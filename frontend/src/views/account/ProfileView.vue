@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { startLogin } from "../../lib/oauth";
 import { useAuthStore } from "../../stores/auth";
@@ -9,7 +9,6 @@ import { ROLE_LABELS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
-import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -119,7 +118,10 @@ async function changePassword() {
       </form>
     </section>
 
-    <PasskeyYonetimi />
+    <AlertBox tone="info">
+      Passkey, açık oturumlar ve son güvenlik olayları
+      <RouterLink :to="{ name: 'account-security' }" class="font-semibold underline">Güvenlik</RouterLink> sayfasında.
+    </AlertBox>
 
     <section class="card p-5">
       <h2 class="text-base font-semibold text-ink-900">Parola değiştir</h2>

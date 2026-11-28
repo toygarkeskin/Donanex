@@ -37,7 +37,7 @@ export const PORTS = {
     "listForAdmin",
     "getForAdmin"
   ],
-  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "listAddresses", "listPasskeys"],
+  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "listAddresses", "listPasskeys", "listSessions", "listSecurityEvents", "securityCounts"],
   supportReadModel: ["listForUser", "listForStore", "listForAdmin", "get", "getAttachment"],
   notificationReadModel: ["list", "countUnread"],
   feedbackReadModel: ["listReviews", "listQuestions"],
