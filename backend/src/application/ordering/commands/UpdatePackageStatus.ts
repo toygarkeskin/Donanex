@@ -6,6 +6,7 @@ import { requireUuid, requireEnum } from "../../../domain/shared/guards";
 import { PackageStatus, OrderStatus, type PackageStatusKind } from "../../../domain/ordering/OrderStatus";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { changePackageStatus } from "../services/releaseStock";
+import { orderReference } from "../../../domain/ordering/orderReference";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -40,13 +41,16 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
     context: UseCaseContext = {}
   ): Promise<Row> {
     requireUuid(storeId, "Mağaza numarası");
-    requireUuid(packageId, "Paket numarası");
+    // Paket kimliği ya da sipariş numarası ("PZ-2026-001007"): panel adresi
+    // okunur numarayı kullanıyor. Önceden burada yalnızca UUID kabul ediliyor,
+    // panelin "Hazırlanıyor"/"İptal" düğmeleri "Paket numarası geçersiz" alıyordu.
+    const ref = orderReference(packageId, "Paket numarası");
     requireEnum(status, Object.values(PackageStatus) as PackageStatusKind[], "Paket durumu");
     assertCan(context, "order:fulfil", { storeId });
     if (status === PackageStatus.REFUNDED) assertCan(context, "order:refund", { storeId });
 
     const result = await this.unitOfWork.run(async (repos) => {
-      const pkg = await repos.orders.lockPackageForStore(packageId, storeId);
+      const pkg = await repos.orders.lockPackageForStore(ref, storeId);
       if (!pkg) throw new NotFoundError("Paket bulunamadı.");
 
       const order = await repos.orders.findById(pkg.orderId);
@@ -60,7 +64,7 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
       await repos.outbox.add(
         domainEvent(EventTypes.PACKAGE_STATUS_CHANGED, "order", order.id, {
           orderNumber: order.orderNumber,
-          packageId,
+          packageId: pkg.id,
           storeId,
           status,
           userId: order.userId,
@@ -72,7 +76,7 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
         actorId: context.actorId ?? null,
         action: `package.${status}`,
         resourceType: "order_package",
-        resourceId: packageId,
+        resourceId: pkg.id,
         context
       });
       return updated;

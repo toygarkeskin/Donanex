@@ -154,8 +154,12 @@ function createStore(seed: Partial<FakeState> = {}) {
       listPackageStatuses: async (orderId: string) =>
         s.packages.filter((pkg) => pkg.orderId === orderId).map((pkg) => pkg.status),
       listPackageItems: async (packageId: string) => s.orderItems.filter((item) => item.packageId === packageId),
-      lockPackageForStore: async (packageId: string, storeId: string) =>
-        s.packages.find((pkg) => pkg.id === packageId && pkg.storeId === storeId) ?? null,
+      lockPackageForStore: async (ref: { id: string | null; number: string | null }, storeId: string) =>
+        s.packages.find(
+          (pkg) =>
+            pkg.storeId === storeId &&
+            (ref.id ? pkg.id === ref.id : s.orders.find((o) => o.id === pkg.orderId)?.orderNumber === ref.number)
+        ) ?? null,
       setStatus: async (orderId: string, status: string) => {
         const order = satir(s.orders.find((item) => item.id === orderId), `siparis ${orderId}`);
         order.status = status;

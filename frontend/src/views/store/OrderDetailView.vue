@@ -48,10 +48,19 @@ async function load() {
   }
 }
 
+/*
+ * Değişiklik istekleri PAKET KİMLİĞİYLE gidiyor. Adres okunur sipariş
+ * numarasını taşıyor ("…/siparisler/PZ-2026-001007"); önceden düğmeler de bu
+ * numarayı gönderiyordu ve sunucu "Paket numarası geçersiz" diyordu
+ * (Hazırlanıyor, İptal, kargo kaydı). Sunucu artık ikisini de kabul ediyor;
+ * burada yine asıl anahtar kullanılıyor.
+ */
+const paketAnahtari = () => pkg.value?.packageId ?? route.params.orderNo;
+
 async function setStatus(status) {
   savingStatus.value = true;
   try {
-    await api.patch(`/stores/${storeId.value}/orders/${route.params.orderNo}/status`, { status });
+    await api.patch(`/stores/${storeId.value}/orders/${paketAnahtari()}/status`, { status });
     toast.success("Paket durumu güncellendi.");
     await load();
   } catch (error) {
@@ -64,7 +73,7 @@ async function setStatus(status) {
 async function saveShipping() {
   savingShipping.value = true;
   try {
-    await api.patch(`/stores/${storeId.value}/orders/${route.params.orderNo}/shipping`, {
+    await api.patch(`/stores/${storeId.value}/orders/${paketAnahtari()}/shipping`, {
       carrier: shipping.carrier || null,
       trackingNumber: shipping.trackingNumber || null,
       trackingUrl: shipping.trackingUrl || null

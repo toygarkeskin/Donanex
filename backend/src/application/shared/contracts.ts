@@ -206,7 +206,12 @@ export interface OrderRepository {
   listPackages(orderId: string): Promise<Row[]>;
   listPackageStatuses(orderId: string): Promise<string[]>;
   listPackageItems(packageId: string): Promise<Row[]>;
-  lockPackageForStore(packageId: string, storeId: string): Promise<Row | null>;
+  /**
+   * Mağazanın paketini kilitler. Referans paket kimliği (UUID) ya da sipariş
+   * numarası olabilir: bir siparişte her mağazanın tek paketi var
+   * (UNIQUE(order_id, store_id)), numara tek pakete çözülüyor.
+   */
+  lockPackageForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
   setStatus(orderId: string, status: string): Promise<Row | null>;
   setPackageStatus(packageId: string, status: string): Promise<Row | null>;
   /** Stoğun yalnızca BİR KEZ iade edilmesini sağlar. */

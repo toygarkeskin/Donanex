@@ -1173,6 +1173,57 @@ test("mağaza siparişi hazırlar, kargolar ve müşteri bilgilendirilir", opts,
   assert.equal(tracked.data.packages[0].trackingNumber, "YK-123");
 });
 
+/*
+ * Panel hatası: sipariş ayrıntısı adresi okunur sipariş numarasını taşıyor
+ * ("…/siparisler/PZ-2026-001007") ve düğmeler de bu numarayı gönderiyordu;
+ * durum ve kargo uçları yalnızca UUID kabul ettiği için "Hazırlanıyor",
+ * "İptal edildi" ve kargo kaydı "Paket numarası geçersiz" ile düşüyordu.
+ */
+test("mağaza paneli paketi sipariş numarasıyla hazırlar, kargolar ve iptal eder", opts, async () => {
+  const owner = new Client(app.base);
+  await owner.signIn("oyuncu@donanex.test", DEMO_PASSWORD);
+  const storeId = (await owner.get("/api/me")).data.stores[0].id;
+  const product = (await owner.get(`/api/stores/${storeId}/products?status=active`)).data.items.find((u: Row) => u.stock > 1);
+
+  const odenmis = async () => {
+    const guest = new Client(app.base);
+    const order = await placeGuestOrder(guest, product.id);
+    await guest.post(`/api/orders/${order.data.orderId}/payment`, { outcome: "success", trackingCode: order.data.trackingCode });
+    return order.data;
+  };
+
+  // Hazırlanıyor + kargo bilgisi: sipariş numarasıyla.
+  const bir = await odenmis();
+  const hazir = await owner.patch(`/api/stores/${storeId}/orders/${bir.orderNumber}/status`, { status: "preparing" });
+  assert.equal(hazir.status, 200, JSON.stringify(hazir.data));
+  const kargo = await owner.patch(`/api/stores/${storeId}/orders/${bir.orderNumber.toLowerCase()}/shipping`, {
+    carrier: "Aras Kargo",
+    trackingNumber: "AR-77"
+  });
+  assert.equal(kargo.status, 200, JSON.stringify(kargo.data));
+  const ayrinti = (await owner.get(`/api/stores/${storeId}/orders/${bir.orderNumber}`)).data;
+  assert.equal(ayrinti.status, "preparing");
+  assert.equal(ayrinti.trackingNumber, "AR-77");
+
+  // İptal: sipariş numarasıyla; stok iade edilir, ikinci iptal bir şey değiştirmez.
+  const stokOnce = (await owner.get(`/api/stores/${storeId}/products?pageSize=100`)).data.items.find((u: Row) => u.id === product.id).stock;
+  const iki = await odenmis();
+  const iptal = await owner.patch(`/api/stores/${storeId}/orders/${iki.orderNumber}/status`, { status: "cancelled" });
+  assert.equal(iptal.status, 200, JSON.stringify(iptal.data));
+  assert.equal((await owner.patch(`/api/stores/${storeId}/orders/${iki.orderNumber}/status`, { status: "cancelled" })).status, 200);
+  const stokSonra = (await owner.get(`/api/stores/${storeId}/products?pageSize=100`)).data.items.find((u: Row) => u.id === product.id).stock;
+  assert.equal(stokSonra, stokOnce, "iptal edilen paketin stoğu bir kez geri döndü");
+  assert.equal((await owner.patch(`/api/stores/${storeId}/orders/${iki.orderNumber}/status`, { status: "preparing" })).status, 409, "iptalden geri dönülmez");
+
+  // Başka mağaza aynı numarayla bu pakete dokunamaz.
+  const baska = new Client(app.base);
+  await baska.signIn("teknoloji@donanex.test", DEMO_PASSWORD);
+  const baskaId = (await baska.get("/api/me")).data.stores[0].id;
+  assert.equal((await baska.patch(`/api/stores/${baskaId}/orders/${bir.orderNumber}/status`, { status: "shipped" })).status, 404);
+  assert.equal((await baska.patch(`/api/stores/${storeId}/orders/${bir.orderNumber}/status`, { status: "shipped" })).status, 403);
+  assert.equal((await owner.patch(`/api/stores/${storeId}/orders/rastgele-bir-sey/status`, { status: "preparing" })).status, 400);
+});
+
 /* ---------------------------------------------------- müşteri hesabı */
 
 test("müşteri profilini, adresini ve siparişlerini yönetir", opts, async () => {

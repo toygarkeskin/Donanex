@@ -153,10 +153,14 @@ export class PgOrderRepository implements OrderRepository {
     return rows;
   }
 
-  async lockPackageForStore(packageId: string, storeId: string): Promise<Row | null> {
+  async lockPackageForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `SELECT ${PACKAGE} FROM order_packages WHERE id = $1 AND store_id = $2 FOR UPDATE`,
-      [packageId, storeId]
+      `SELECT ${PACKAGE} FROM order_packages
+        WHERE store_id = $3
+          AND (($1::uuid IS NOT NULL AND id = $1::uuid)
+            OR ($2::text IS NOT NULL AND order_id = (SELECT id FROM orders WHERE order_number = $2)))
+        FOR UPDATE`,
+      [ref.id, ref.number, storeId]
     );
     return rows[0] || null;
   }
