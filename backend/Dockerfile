@@ -1,17 +1,17 @@
 # ---- Üretim bağımlılıkları ----
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # ---- Tüm bağımlılıklar (TypeScript derleyicisi ve tipler dahil) ----
-FROM node:22-alpine AS devdeps
+FROM node:26-alpine AS devdeps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci && npm cache clean --force
 
 # ---- Derleme: TypeScript -> dist/ ----
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY --from=devdeps /app/node_modules ./node_modules
 COPY package.json tsconfig.json tsconfig.build.json ./
@@ -25,7 +25,7 @@ RUN npm run build
 # Testler derlenmiş çıktıyı değil KAYNAĞI çalıştırır: Node 22.18+ TypeScript'i
 # doğrudan çalıştırabiliyor. Böylece mimari testi gerçek kaynak dosyalarını
 # okur ve hata izleri derlenmiş satır numaralarını değil kaynağı gösterir.
-FROM node:22-alpine AS test
+FROM node:26-alpine AS test
 WORKDIR /app
 COPY --from=devdeps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json tsconfig.json tsconfig.build.json ./
@@ -40,7 +40,7 @@ USER node
 CMD ["npm", "test"]
 
 # ---- Çalışma imajı: yalnızca derlenmiş kod, root olmayan kullanıcı ----
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
