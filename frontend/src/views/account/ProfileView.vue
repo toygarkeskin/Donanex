@@ -9,6 +9,7 @@ import { ROLE_LABELS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -117,6 +118,8 @@ async function changePassword() {
         </div>
       </form>
     </section>
+
+    <PasskeyYonetimi />
 
     <section class="card p-5">
       <h2 class="text-base font-semibold text-ink-900">Parola değiştir</h2>

@@ -19,6 +19,7 @@ import type { Cache, Logger, Services } from "../application/shared/contracts";
 import type { UseCaseContext } from "../application/shared/authorize";
 import type { HandlerClass } from "../application/shared/registry";
 import type { AppConfig } from "../config/env";
+import { WebAuthnCeremony } from "../infrastructure/security/WebAuthnCeremony";
 
 import identity = require("../application/identity");
 import stores = require("../application/stores");
@@ -117,6 +118,7 @@ export function buildContainer(
     passwordHasher: new ScryptPasswordHasher(),
     opaqueTokens: new OpaqueTokenService(config.tokenPepper),
     pkce: new Pkce(),
+    passkeyCeremony: new WebAuthnCeremony(),
     safeEqual,
 
     // altyapı
@@ -133,6 +135,11 @@ export function buildContainer(
     // handler'ların ihtiyaç duyduğu ayarlar
     publicUrl: config.publicUrl,
     paymentsMode: config.paymentsMode,
+    // Passkey'in geçerli olduğu siteler: PUBLIC_URL ve giriş dönüşü için
+    // kayıtlı yerel adresler (aynı güven listesi).
+    passkeyOrigins: Object.freeze(
+      [...new Set([config.publicUrl, ...config.extraRedirectUris].map((adres) => new URL(adres).origin))]
+    ),
 
     ...overrides
   };

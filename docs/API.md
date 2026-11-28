@@ -236,3 +236,18 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
   `details: { reason: "price_changed", expectedTotalCents, totalCents }`. Kullanıcı yeni toplamı
   görüp yeniden onaylar.
 - Aynı sepetten eşzamanlı iki istek tek sipariş açar (sepet satırı kilitlenir); ikinci istek `409`.
+
+## Passkey (WebAuthn)
+
+Bütün tören istekleri tarayıcının `Origin` başlığıyla gelmeli ve bu adres sitenin kendi adreslerinden
+biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/auth/passkey/options` | Giriş seçenekleri: `{ ceremonyId, options }` (`options` → `startAuthentication`). Kullanıcı adı sorulmaz. |
+| `POST /api/auth/passkey/verify` | `{ ceremonyId, response, authRequestId }`. Başarılıysa parola girişiyle aynı yanıt (`redirectTo`, oturum çerezi); e-posta kodu yok. Başarısızlıkta hep `401` ve aynı mesaj. |
+| `GET /api/me/passkeys` | Kendi passkey'leri (ad, tür, eşitleniyor mu, eklenme, son kullanım). Açık anahtar verilmez. |
+| `POST /api/me/passkeys/options` | Kayıt seçenekleri (`startRegistration`). En fazla 10 passkey. |
+| `POST /api/me/passkeys` | `{ response, name? }` → `201`. Hesap sahibine e-posta ve bildirim. |
+| `PATCH /api/me/passkeys/:id` | `{ name }`. Başkasının passkey'i `404`. |
+| `DELETE /api/me/passkeys/:id` | Siler; hesap sahibine e-posta ve bildirim. Başkasının passkey'i `404`. |

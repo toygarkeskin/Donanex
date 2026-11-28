@@ -22,6 +22,7 @@
     "test:integration": "node --test --test-concurrency=1 \".build/tests/integration/**/*.test.js\""
   },
   "dependencies": {
+    "@simplewebauthn/server": "^13.3.3",
     "amqplib": "^0.10.9",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",

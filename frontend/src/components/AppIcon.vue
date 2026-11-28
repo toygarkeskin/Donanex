@@ -51,6 +51,16 @@ defineProps({
       <rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2" />
     </template>
 
+    <!-- Parmak izi: passkey (parmak izi, yüz tanıma ya da cihaz PIN'i) -->
+    <template v-else-if="name === 'parmak-izi'">
+      <path d="M6.2 7.6A7.2 7.2 0 0 1 19.2 12v1.2" />
+      <path d="M4.8 12a7.1 7.1 0 0 1 .5-2.6" />
+      <path d="M8.4 19.8A11.6 11.6 0 0 1 7.2 14v-2a4.8 4.8 0 0 1 9.6 0v1.2" />
+      <path d="M12 12v2.4a9 9 0 0 0 1.5 5" />
+      <path d="M16.8 16.2a12.4 12.4 0 0 1-.6 3.6" />
+      <path d="M10.2 21a14.6 14.6 0 0 1-.6-3" />
+    </template>
+
     <!-- Hesap -->
     <template v-else-if="name === 'hesap'">
       <circle cx="12" cy="8" r="3.6" />

@@ -37,7 +37,7 @@ export const PORTS = {
     "listForAdmin",
     "getForAdmin"
   ],
-  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "listAddresses"],
+  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "listAddresses", "listPasskeys"],
   supportReadModel: ["listForUser", "listForStore", "listForAdmin", "get", "getAttachment"],
   notificationReadModel: ["list", "countUnread"],
   feedbackReadModel: ["listReviews", "listQuestions"],
@@ -52,10 +52,12 @@ export const PORTS = {
   passwordHasher: ["hash", "verify", "verifyDummy", "needsRehash"],
   // PKCE doğrulaması (S256); açık istemcide çalınan yetkilendirme kodunu işe yaramaz kılar
   pkce: ["verify"],
+  // WebAuthn kayıt/giriş törenleri; kriptografi kütüphanede (@simplewebauthn/server)
+  passkeyCeremony: ["registrationOptions", "verifyRegistration", "authenticationOptions", "verifyAuthentication", "credentialIdOf"],
   safeEqual: null,
 
   /* ---------- Altyapı servisleri ---------- */
-  cache: ["get", "set", "delete", "deleteByPrefix"],
+  cache: ["get", "set", "delete", "deleteByPrefix", "take"],
   mailer: ["send"],
   // Yüklenen ürün görselleri; ad sunucuda üretilir, tür baytlardan doğrulanır
   fileStorage: ["save", "read", "remove"],

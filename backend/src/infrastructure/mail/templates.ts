@@ -114,6 +114,29 @@ const templates: Record<string, Template> = {
     )
   }),
 
+  "user.passkey_added": ({ fullName, passkeyName }, { publicUrl }) => ({
+    subject: "Hesabınıza yeni passkey eklendi",
+    text: `Merhaba ${fullName},\n\nHesabınıza "${passkeyName}" adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin ve passkey'i silin: ${publicUrl}/hesabim/profil`,
+    html: layout(
+      "Yeni passkey eklendi",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınıza <strong>${escapeHtml(passkeyName)}</strong> adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.</p>
+       <p><strong>Bu işlemi siz yapmadıysanız</strong> hemen parolanızı değiştirin ve passkey'i silin.</p>
+       ${button(`${publicUrl}/hesabim/profil`, "Güvenlik ayarlarına git")}`
+    )
+  }),
+
+  "user.passkey_removed": ({ fullName, passkeyName }, { publicUrl }) => ({
+    subject: "Hesabınızdan bir passkey silindi",
+    text: `Merhaba ${fullName},\n\nHesabınızdan "${passkeyName}" adlı passkey silindi. O cihazla artık parolasız giriş yapılamaz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/hesabim/profil`,
+    html: layout(
+      "Passkey silindi",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınızdan <strong>${escapeHtml(passkeyName)}</strong> adlı passkey silindi. O cihazla artık parolasız giriş yapılamaz.</p>
+       <p><strong>Bu işlemi siz yapmadıysanız</strong> hemen parolanızı değiştirin.</p>`
+    )
+  }),
+
   "order.placed": ({ fullName, orderNumber, total, trackingCode, isGuest }, { publicUrl }) => {
     const trackLink = `${publicUrl}/siparis-takip?no=${encodeURIComponent(orderNumber)}`;
     const guestNote = isGuest

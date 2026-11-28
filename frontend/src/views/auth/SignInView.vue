@@ -13,6 +13,8 @@ import { useAuthStore } from "../../stores/auth";
 import { useCartStore } from "../../stores/cart";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import AppIcon from "../../components/AppIcon.vue";
+import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -163,6 +165,42 @@ async function yenidenGonder() {
   }
 }
 
+/*
+ * Passkey ile giriş (WebAuthn). Parola ve e-posta kodu yok: tarayıcı bu siteye
+ * ait passkey'leri gösteriyor, cihaz kendi doğrulama ekranını (parmak izi,
+ * yüz tanıma, Windows Hello, cihaz PIN'i) açıyor. Sahte animasyon yok; ekranı
+ * işletim sistemi çiziyor. Desteklemeyen tarayıcıda düğme hiç görünmüyor,
+ * parola + kod girişi her zaman açık.
+ */
+const passkeyDestek = browserSupportsWebAuthn();
+const passkeyCalisiyor = ref(false);
+
+async function passkeyIleGir() {
+  error.value = "";
+  info.value = "";
+  passkeyCalisiyor.value = true;
+  try {
+    const { ceremonyId, options } = await api.post("/auth/passkey/options", {});
+    let response;
+    try {
+      response = await startAuthentication({ optionsJSON: options });
+    } catch (cihazHatasi) {
+      // Kullanıcı vazgeçti, süre doldu ya da bu cihazda bu siteye ait passkey yok.
+      error.value =
+        cihazHatasi?.name === "NotAllowedError" || cihazHatasi?.name === "AbortError"
+          ? "Passkey doğrulaması iptal edildi ya da zaman aşımına uğradı. Yeniden deneyebilir ya da parolanızla girebilirsiniz."
+          : "Bu cihazda Donanex'e ait bir passkey bulunamadı. Parolanızla girip Hesap bilgilerim'den passkey ekleyebilirsiniz.";
+      return;
+    }
+    const result = await gonder("/auth/passkey/verify", { ceremonyId, response });
+    if (result) bitir(result);
+  } catch (requestError) {
+    error.value = requestError.message || "Passkey ile giriş yapılamadı.";
+  } finally {
+    passkeyCalisiyor.value = false;
+  }
+}
+
 function geriDon() {
   adim.value = "parola";
   challengeId.value = null;
@@ -222,6 +260,28 @@ function kodGirildi(olay) {
         {{ submitting ? "Kontrol ediliyor…" : "Devam et" }}
       </button>
     </form>
+
+    <div v-if="authRequestId && adim === 'parola' && passkeyDestek" class="mt-4">
+      <div class="mb-4 flex items-center gap-3 text-xs text-ink-400" aria-hidden="true">
+        <span class="h-px flex-1 bg-ink-200" />veya<span class="h-px flex-1 bg-ink-200" />
+      </div>
+      <button
+        type="button"
+        class="btn-secondary inline-flex w-full items-center justify-center gap-2"
+        :disabled="passkeyCalisiyor || submitting"
+        :aria-busy="passkeyCalisiyor"
+        @click="passkeyIleGir"
+      >
+        <span
+          v-if="passkeyCalisiyor"
+          class="size-4 animate-spin rounded-full border-2 border-ink-300 border-t-brand-600"
+          aria-hidden="true"
+        />
+        <AppIcon v-else name="parmak-izi" :size="20" class="text-brand-600" />
+        {{ passkeyCalisiyor ? "Cihazınızda doğrulayın…" : "Passkey ile giriş yap" }}
+      </button>
+      <p class="mt-2 text-center text-xs text-ink-500">Parmak izi, yüz tanıma ya da cihaz PIN'iyle; parola gerekmez.</p>
+    </div>
 
     <form v-else-if="adim === 'kod'" class="mt-5 space-y-4" @submit.prevent="dogrula">
       <FormField id="giris-kodu" label="Doğrulama kodu" required>

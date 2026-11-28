@@ -58,3 +58,8 @@ const authPolicy = Object.freeze({
 
 export default authPolicy;
 export type AuthPolicy = typeof authPolicy;
+
+/** Passkey töreni: sunucunun ürettiği tek kullanımlık değer bu süre geçerli. */
+export const PASSKEY_CHALLENGE_TTL_SECONDS = 5 * 60;
+/** Bir hesaba en fazla bu kadar passkey (her cihaz ayrı passkey). */
+export const MAX_PASSKEYS_PER_USER = 10;

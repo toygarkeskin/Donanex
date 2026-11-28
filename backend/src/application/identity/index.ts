@@ -27,6 +27,13 @@ import * as ResolveAccessPolicy from "./queries/ResolveAccessPolicy";
 import * as GetCurrentUser from "./queries/GetCurrentUser";
 import * as ListUsers from "./queries/ListUsers";
 import * as ListAddresses from "./queries/ListAddresses";
+import * as ListPasskeys from "./queries/ListPasskeys";
+import * as BeginPasskeyRegistration from "./commands/BeginPasskeyRegistration";
+import * as FinishPasskeyRegistration from "./commands/FinishPasskeyRegistration";
+import * as RenamePasskey from "./commands/RenamePasskey";
+import * as DeletePasskey from "./commands/DeletePasskey";
+import * as BeginPasskeySignIn from "./commands/BeginPasskeySignIn";
+import * as FinishPasskeySignIn from "./commands/FinishPasskeySignIn";
 
 const context = defineContext({
   name: "identity",
@@ -50,6 +57,12 @@ const context = defineContext({
     DeleteAddress,
     AssignRole,
     SetUserStatus,
+    BeginPasskeyRegistration,
+    FinishPasskeyRegistration,
+    RenamePasskey,
+    DeletePasskey,
+    BeginPasskeySignIn,
+    FinishPasskeySignIn,
   },
   queries: {
     GetAuthorizationRequest,
@@ -57,6 +70,7 @@ const context = defineContext({
     GetCurrentUser,
     ListUsers,
     ListAddresses,
+    ListPasskeys,
   }
 });
 

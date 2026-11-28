@@ -139,6 +139,34 @@ export interface LoginChallengeRepository {
   purgeExpired(): Promise<void>;
 }
 
+/** Kayıtlı passkey (WebAuthn kimlik bilgisi). Özel anahtar hiçbir zaman sunucuda değil. */
+export interface PasskeyRecord {
+  readonly id: string;
+  readonly userId: string;
+  readonly credentialId: string;
+  readonly publicKey: Uint8Array;
+  readonly counter: number;
+  readonly transports: string[];
+  readonly deviceType: string;
+  readonly backedUp: boolean;
+  readonly name: string;
+  readonly rpId: string;
+  readonly createdAt: Date;
+  readonly lastUsedAt: Date | null;
+}
+
+export interface PasskeyRepository {
+  create(input: Omit<PasskeyRecord, "createdAt" | "lastUsedAt">): Promise<void>;
+  findByCredentialId(credentialId: string): Promise<PasskeyRecord | null>;
+  listForUser(userId: string): Promise<PasskeyRecord[]>;
+  countForUser(userId: string): Promise<number>;
+  /** Kullanıcının kendi passkey'i değilse false (başkasınınkine dokunulamaz). */
+  rename(id: string, userId: string, name: string): Promise<boolean>;
+  remove(id: string, userId: string): Promise<PasskeyRecord | null>;
+  /** Sayaç YALNIZCA ileri gider; eşzamanlı ikinci kullanım güncellemez. */
+  recordUse(id: string, counter: number, now: Date): Promise<boolean>;
+}
+
 export interface StoreRepository {
   create(store: Row): Promise<Row>;
   findById(id: string): Promise<Row | null>;
@@ -372,6 +400,7 @@ export interface Repositories {
   readonly oauth: OAuthRepository;
   readonly verificationTokens: VerificationTokenRepository;
   readonly loginChallenges: LoginChallengeRepository;
+  readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
   readonly categories: CategoryRepository;
@@ -479,6 +508,8 @@ export interface UserReadModel {
   getAccessPolicy(userId: string): Promise<RoleAssignmentRow[]>;
   getSessionVersion(userId: string): Promise<number | null>;
   listAddresses(userId: string): Promise<Row[]>;
+  /** Kullanıcının passkey'leri (açık anahtar dışarı verilmez). */
+  listPasskeys(userId: string): Promise<Row[]>;
 }
 
 export interface SupportReadModel {
@@ -574,6 +605,11 @@ export interface Cache {
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   delete(key: string): Promise<void>;
   deleteByPrefix(prefix: string): Promise<void>;
+  /**
+   * Oku ve SİL, tek adımda (atomik). Tek kullanımlık değerler için: aynı
+   * değeri iki eşzamanlı istek birden alamaz (passkey töreni).
+   */
+  take<T = any>(key: string): Promise<T | null>;
 }
 
 /**
@@ -621,6 +657,44 @@ import type { Logger as LoggerPort } from "./cqrs/logging";
 /* ---------------------------------------------------------------- */
 
 /**
+ * WebAuthn törenleri (kayıt ve giriş). Kriptografi kütüphanede; application
+ * katmanı yalnızca sonuçları görür. Seçenekler tarayıcıya olduğu gibi gider.
+ */
+export interface PasskeyCeremony {
+  registrationOptions(input: {
+    rpId: string;
+    rpName: string;
+    userId: string;
+    userName: string;
+    userDisplayName: string;
+    exclude: { credentialId: string; transports: string[] }[];
+  }): Promise<{ options: Row; challenge: string }>;
+  verifyRegistration(input: {
+    response: unknown;
+    expectedChallenge: string;
+    expectedOrigin: string;
+    expectedRpId: string;
+  }): Promise<{
+    credentialId: string;
+    publicKey: Uint8Array;
+    counter: number;
+    transports: string[];
+    deviceType: string;
+    backedUp: boolean;
+  } | null>;
+  authenticationOptions(input: { rpId: string }): Promise<{ options: Row; challenge: string }>;
+  verifyAuthentication(input: {
+    response: unknown;
+    expectedChallenge: string;
+    expectedOrigin: string;
+    expectedRpId: string;
+    credential: { credentialId: string; publicKey: Uint8Array; counter: number; transports: string[] };
+  }): Promise<{ newCounter: number } | null>;
+  /** Yanıttaki kimlik bilgisi kimliği (doğrulamadan önce kaydı bulmak için). */
+  credentialIdOf(response: unknown): string | null;
+}
+
+/**
  * Handler'lara verilen bağlı portlar.
  *
  * ports.ts'teki PORTS listesinin derleme zamanı karşılığıdır: orası açılışta
@@ -651,6 +725,7 @@ export interface Services {
   readonly opaqueTokens: OpaqueTokens;
   readonly passwordHasher: PasswordHasher;
   readonly pkce: Pkce;
+  readonly passkeyCeremony: PasskeyCeremony;
   /** Sabit süreli karşılaştırma; jeton eşlemede kullanılır. */
   readonly safeEqual: (a: unknown, b: unknown) => boolean;
 
@@ -666,4 +741,9 @@ export interface Services {
   /* handler'ların ihtiyaç duyduğu ayarlar */
   readonly publicUrl: string;
   readonly paymentsMode: string;
+  /**
+   * Passkey'in kabul edildiği site adresleri (origin). PUBLIC_URL ve
+   * geliştirmedeki yerel adresler; başka bir siteden gelen tören reddedilir.
+   */
+  readonly passkeyOrigins: readonly string[];
 }

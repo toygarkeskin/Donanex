@@ -14,7 +14,9 @@ import {
   RequestPasswordResetCommand,
   ResetPasswordCommand,
   VerifyEmailCommand,
-  GetAuthorizationRequestQuery
+  GetAuthorizationRequestQuery,
+  BeginPasskeySignInCommand,
+  FinishPasskeySignInCommand
 } from "../../../application/identity";
 import { COOKIES, buildCookie, clearCookie, appendCookie } from "../support/cookies";
 
@@ -142,6 +144,31 @@ export function authRoutes({
         })
       );
     }
+    await completeSignIn(req, res, result);
+  });
+
+  /*
+   * Passkey ile giriş. Kullanıcı adı ve parola yok; tarayıcı bu siteye ait
+   * passkey'leri gösteriyor, cihaz parmak izi / yüz / PIN istiyor. Passkey
+   * kendi başına iki etkenli olduğu için e-posta kodu sorulmuyor. Başarılı
+   * olunca parola girişiyle aynı bitiş: oturum çerezi, misafir sepeti, bekleyen
+   * yetkilendirme isteği (authRequestId) tamamlanıyor.
+   */
+  router.post("/passkey/options", limiters.signIn, async (req, res) => {
+    res.json(await commands.execute(new BeginPasskeySignInCommand({ origin: req.get("origin") ?? null }), req.context()));
+  });
+
+  router.post("/passkey/verify", limiters.signIn, async (req, res) => {
+    await istegiDenetle(req);
+    const result = await commands.execute<SignInResult>(
+      new FinishPasskeySignInCommand({
+        ceremonyId: req.body?.ceremonyId,
+        origin: req.get("origin") ?? null,
+        response: req.body?.response,
+        guestCartId: req.guestCartId
+      }),
+      req.context()
+    );
     await completeSignIn(req, res, result);
   });
 

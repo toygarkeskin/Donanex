@@ -72,7 +72,8 @@ varsa adetler toplanır.
 parola sıfırlama, destek talepleri, fotoğraflı ürün yorumu, ürün sorusu
 
 **Giriş** — parola ve ardından e-postaya gelen 6 haneli kod; "bu cihazı 30 gün hatırla"
-seçilirse o cihazda kod bir daha sorulmaz
+seçilirse o cihazda kod bir daha sorulmaz. **Passkey** ile parola ve kod olmadan, parmak izi / yüz
+tanıma / cihaz PIN'iyle giriş (her cihaz ayrı passkey; Hesap bilgilerim'den eklenir, adlandırılır, silinir)
 
 **Telefon uygulaması** — [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil)
 (Expo / React Native) aynı API'yle alışverişin tamamını yapar: ürünler, sepet, sipariş, ödeme,
@@ -115,7 +116,7 @@ kullanıcı ve rol yönetimi, tüm siparişler, tüm destek talepleri
 `domain`'e ve port sözleşmelerine bakar; somut altyapı (PostgreSQL, Redis, RabbitMQ, SMTP) yalnızca
 `bootstrap/container.js` içinde bağlanır.
 
-**CQRS:** 52 komut, 34 sorgu — toplam **86 kullanım senaryosu**, her biri kendi dosyasında.
+**CQRS:** 58 komut, 35 sorgu — toplam **93 kullanım senaryosu**, her biri kendi dosyasında.
 Komut handler'ı read model'e, sorgu handler'ı unit of work'e dokunamaz.
 
 Bu kuralların hiçbiri yalnızca belgede yazmaz: `tests/architecture` kuralı çiğneyen kodda kırılır.
@@ -168,7 +169,7 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**180 test** — 81 entegrasyon, 89 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
+**182 test** — 83 entegrasyon, 89 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
 veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,

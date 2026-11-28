@@ -12,7 +12,12 @@ import {
   ChangePasswordCommand,
   SaveAddressCommand,
   DeleteAddressCommand,
-  ListAddressesQuery
+  ListAddressesQuery,
+  ListPasskeysQuery,
+  BeginPasskeyRegistrationCommand,
+  FinishPasskeyRegistrationCommand,
+  RenamePasskeyCommand,
+  DeletePasskeyCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -59,6 +64,49 @@ export function accountRoutes({
       req.context()
     );
     res.json({ ...profile, message: "Bilgileriniz güncellendi." });
+  });
+
+  /* ----- passkey'ler (yalnızca kendi hesabı; kullanıcı kimliği oturumdan) ----- */
+
+  router.get("/passkeys", async (req, res) => {
+    res.json({ items: await queries.ask(new ListPasskeysQuery({ userId: kullanici(req) }), req.context()) });
+  });
+
+  // Kayıt töreni: önce seçenekler, sonra cihazın yanıtı. Origin tarayıcıdan, sitenin kendi adresi olmalı.
+  router.post("/passkeys/options", limiters.passwordChange, async (req, res) => {
+    res.json(
+      await commands.execute(
+        new BeginPasskeyRegistrationCommand({ userId: kullanici(req), origin: req.get("origin") ?? null }),
+        req.context()
+      )
+    );
+  });
+
+  router.post("/passkeys", limiters.passwordChange, async (req, res) => {
+    const passkey = await commands.execute<Sonuc>(
+      new FinishPasskeyRegistrationCommand({
+        userId: kullanici(req),
+        origin: req.get("origin") ?? null,
+        response: req.body?.response,
+        name: req.body?.name
+      }),
+      req.context()
+    );
+    res.status(201).json({ ...passkey, message: "Passkey eklendi." });
+  });
+
+  router.patch("/passkeys/:passkeyId", async (req, res) => {
+    res.json(
+      await commands.execute(
+        new RenamePasskeyCommand({ userId: kullanici(req), passkeyId: yol(req, "passkeyId"), name: req.body?.name }),
+        req.context()
+      )
+    );
+  });
+
+  router.delete("/passkeys/:passkeyId", async (req, res) => {
+    await commands.execute(new DeletePasskeyCommand({ userId: kullanici(req), passkeyId: yol(req, "passkeyId") }), req.context());
+    res.json({ deleted: true, message: "Passkey silindi." });
   });
 
   router.put("/password", limiters.passwordChange, async (req, res) => {

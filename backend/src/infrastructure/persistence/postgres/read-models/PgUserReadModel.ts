@@ -55,6 +55,16 @@ export class PgUserReadModel implements UserReadModel {
     return rows;
   }
 
+  async listPasskeys(userId: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT id, name, device_type AS "deviceType", backed_up AS "backedUp", transports,
+              rp_id AS "rpId", created_at AS "createdAt", last_used_at AS "lastUsedAt"
+       FROM webauthn_credentials WHERE user_id = $1 ORDER BY created_at`,
+      [userId]
+    );
+    return rows;
+  }
+
   async listForAdmin(filters: ListFilters): Promise<Row> {
     const { params, bind } = binder();
     const where: string[] = [];

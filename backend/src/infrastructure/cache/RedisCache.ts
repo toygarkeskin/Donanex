@@ -74,6 +74,17 @@ export class RedisCache implements Cache {
     }
   }
 
+  /** GETDEL: okuma ve silme Redis tarafında tek komut; iki istek aynı değeri alamaz. */
+  async take<T = any>(key: string): Promise<T | null> {
+    if (!this.available) return null;
+    try {
+      const value = await this.client.getDel(key);
+      return value === null ? null : (JSON.parse(value) as T);
+    } catch {
+      return null;
+    }
+  }
+
   /** SCAN ile ilerler; KEYS kullanılmaz çünkü büyük veride sunucuyu kilitler. */
   async deleteByPrefix(prefix: string): Promise<void> {
     if (!this.available) return;
@@ -113,6 +124,12 @@ export class InMemoryCache implements Cache {
 
   async delete(key: string): Promise<void> {
     this.store.delete(key);
+  }
+
+  async take<T = any>(key: string): Promise<T | null> {
+    const value = await this.get<T>(key);
+    this.store.delete(key);
+    return value;
   }
 
   async deleteByPrefix(prefix: string): Promise<void> {

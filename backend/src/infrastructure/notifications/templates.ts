@@ -112,6 +112,28 @@ const templates: Record<string, Template> = {
     }
   ],
 
+  "user.passkey_added": ({ aggregateId, payload }) => [
+    {
+      scope: "user",
+      scopeId: aggregateId,
+      kind: "user.passkey_added",
+      title: "Yeni passkey eklendi",
+      body: `"${String(payload.passkeyName ?? "")}" ile artık parolasız giriş yapabilirsiniz. Siz eklemediyseniz hemen silin.`,
+      url: "/hesabim/profil"
+    }
+  ],
+
+  "user.passkey_removed": ({ aggregateId, payload }) => [
+    {
+      scope: "user",
+      scopeId: aggregateId,
+      kind: "user.passkey_removed",
+      title: "Passkey silindi",
+      body: `"${String(payload.passkeyName ?? "")}" artık giriş için kullanılamaz. Siz silmediyseniz parolanızı değiştirin.`,
+      url: "/hesabim/profil"
+    }
+  ],
+
   "store.applied": ({ aggregateId, payload }) => {
     const drafts: NotificationDraft[] = [
       {

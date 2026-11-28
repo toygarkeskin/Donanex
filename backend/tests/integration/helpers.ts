@@ -170,9 +170,12 @@ async function startHarness() {
 
   const outbox = createOutbox();
   Client.mailbox = outbox;
+  // Passkey yalnızca izinli site adreslerinden kabul ediliyor. Test sunucusu rastgele
+  // portta açıldığı için adresi açılıştan sonra ekleniyor (aynı dizi, handler'lar görüyor).
+  const passkeyAdresleri: string[] = [config.publicUrl];
   const { commands, queries, services } = buildContainer(
     { pool, cache, logger: silentLogger, config },
-    { mailer: outbox.mailer }
+    { mailer: outbox.mailer, passkeyOrigins: passkeyAdresleri }
   );
 
   await syncRolesAndPermissions(services.unitOfWork, silentLogger);
@@ -219,6 +222,8 @@ async function startHarness() {
   const server = await new Promise<Server>((resolve) => {
     const listener = app.listen(0, () => resolve(listener));
   });
+
+  passkeyAdresleri.push(`http://127.0.0.1:${portOf(server)}`);
 
   /** Hız sınırları açık ayrı bir sunucu; yalnızca sınır testi kullanır. */
   const limited = createApp({ commands, queries, services, config, rateLimits: true });

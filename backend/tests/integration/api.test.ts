@@ -24,6 +24,7 @@ import { RecordNotificationsCommand } from "../../src/application/notifications"
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
 import crypto from "crypto";
+import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
 
 /**
  * skip bir metin ya da false olabilir (helpers, TEST_DB_HOST yoksa nedenini
@@ -1222,6 +1223,120 @@ test("mağaza paneli paketi sipariş numarasıyla hazırlar, kargolar ve iptal e
   assert.equal((await baska.patch(`/api/stores/${baskaId}/orders/${bir.orderNumber}/status`, { status: "shipped" })).status, 404);
   assert.equal((await baska.patch(`/api/stores/${storeId}/orders/${bir.orderNumber}/status`, { status: "shipped" })).status, 403);
   assert.equal((await owner.patch(`/api/stores/${storeId}/orders/rastgele-bir-sey/status`, { status: "preparing" })).status, 400);
+});
+
+/* ---------------------------------------------------- passkey (WebAuthn) */
+
+/** Yeni kullanıcı açar, girer ve sanal cihazla bir passkey kaydeder. */
+async function passkeyliKullanici(cihaz = new SanalPasskeyCihazi()) {
+  const email = `passkey${Date.now()}${Math.round(Math.random() * 1e6)}@example.com`;
+  const parola = "PasskeyTest2026";
+  const istemci = new Client(app.base);
+  assert.equal((await istemci.post("/api/auth/register", { fullName: "Passkey Deneme", email, password: parola })).status, 201);
+  assert.ok((await istemci.signIn(email, parola)).ok);
+  const origin = { Origin: app.base };
+
+  const secenek = await istemci.post("/api/me/passkeys/options", {}, origin);
+  assert.equal(secenek.status, 200, JSON.stringify(secenek.data));
+  assert.equal(secenek.data.authenticatorSelection.userVerification, "required", "biyometri/PIN zorunlu");
+  assert.equal(secenek.data.attestation, "none", "cihaz modeli istenmiyor");
+  const kayit = await istemci.post("/api/me/passkeys", { response: cihaz.kayitYaniti(secenek.data, app.base), name: "Test Cihazı" }, origin);
+  return { istemci, email, parola, cihaz, kayit, origin };
+}
+
+/** Giriş akışını başlatır (OAuth authorize), bekleyen istek kimliğini döner. */
+async function girisIstegi(istemci: Client) {
+  const yanit = await istemci.get(
+    `/oauth/authorize?response_type=code&client_id=donanex-web&redirect_uri=${encodeURIComponent(REDIRECT_URI)}` +
+      `&scope=openid&state=pk&code_challenge=${"c".repeat(43)}&code_challenge_method=S256&prompt=login`
+  );
+  return new URL(header(yanit, "location"), app.base).searchParams.get("auth") as string;
+}
+
+async function passkeyIleGir(cihaz: SanalPasskeyCihazi, ayar: { origin?: string; sayac?: number } = {}) {
+  const istemci = new Client(app.base);
+  const authRequestId = await girisIstegi(istemci);
+  const secenek = await istemci.post("/api/auth/passkey/options", {}, { Origin: app.base });
+  assert.equal(secenek.status, 200, JSON.stringify(secenek.data));
+  const response = cihaz.girisYaniti(secenek.data.options, ayar.origin ?? app.base, { sayac: ayar.sayac });
+  const sonuc = await istemci.post(
+    "/api/auth/passkey/verify",
+    { ceremonyId: secenek.data.ceremonyId, response, authRequestId },
+    { Origin: app.base }
+  );
+  return { istemci, sonuc, ceremonyId: secenek.data.ceremonyId, response };
+}
+
+test("passkey: kayıt, listeleme ve e-posta kodu sorulmadan giriş", opts, async () => {
+  const { istemci, email, kayit, cihaz } = await passkeyliKullanici();
+  assert.equal(kayit.status, 201, JSON.stringify(kayit.data));
+  assert.equal(kayit.data.name, "Test Cihazı");
+
+  const liste = (await istemci.get("/api/me/passkeys")).data.items as Row[];
+  assert.equal(liste.length, 1);
+  assert.equal(liste[0].name, "Test Cihazı");
+  assert.equal(liste[0].publicKey, undefined, "açık anahtar bile dışarı verilmez");
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.includes("passkey eklendi")), "hesap sahibine e-posta gider");
+
+  const sira = Client.mailbox?.messages.length ?? 0;
+  const { istemci: yeni, sonuc, ceremonyId, response } = await passkeyIleGir(cihaz);
+  assert.equal(sonuc.status, 200, JSON.stringify(sonuc.data));
+  assert.match(sonuc.data.redirectTo, /[?&]code=/, "bekleyen yetkilendirme tamamlanır");
+  assert.ok(yeni.cookies.dnx_sso, "oturum açılır");
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(Client.mailbox?.messages.slice(sira).filter((m) => m.to === email).length, 0, "e-posta kodu gönderilmez");
+
+  // Aynı tören yanıtı ikinci kez kullanılamaz (tekrar saldırısı).
+  const tekrar = await new Client(app.base).post(
+    "/api/auth/passkey/verify",
+    { ceremonyId, response },
+    { Origin: app.base }
+  );
+  assert.equal(tekrar.status, 401);
+});
+
+test("passkey güvenliği: yanlış site, sayaç geri gidişi, doğrulamasız cihaz, başkasının passkey'i, askıya alınmış hesap", opts, async () => {
+  const { istemci, cihaz, email, origin } = await passkeyliKullanici();
+
+  // Tören yalnızca sitenin kendi adresinden başlar.
+  assert.notEqual((await new Client(app.base).post("/api/auth/passkey/options", {}, { Origin: "https://evil.test" })).status, 200);
+  assert.equal((await istemci.post("/api/me/passkeys/options", {}, {})).status, 400, "Origin yoksa kayıt başlamaz");
+
+  // Cihaz başka bir sitenin adına imzaladıysa (oltalama) giriş olmaz.
+  assert.equal((await passkeyIleGir(cihaz, { origin: "https://evil.test" })).sonuc.status, 401);
+
+  // Doğru giriş, sonra sayacı geri alan (kopyalanmış) anahtar reddedilir.
+  assert.equal((await passkeyIleGir(cihaz, { sayac: 10 })).sonuc.status, 200);
+  assert.equal((await passkeyIleGir(cihaz, { sayac: 5 })).sonuc.status, 401, "sayaç geri gidemez");
+
+  // Parmak izi/PIN yapmayan cihaz kaydedilemez.
+  const dogrulamasiz = await istemci.post("/api/me/passkeys/options", {}, origin);
+  const uvsiz = new SanalPasskeyCihazi({ kullaniciDogrular: false });
+  assert.equal(
+    (await istemci.post("/api/me/passkeys", { response: uvsiz.kayitYaniti(dogrulamasiz.data, app.base) }, origin)).status,
+    400
+  );
+
+  // Başkası bu passkey'i yeniden adlandıramaz, silemez (var olup olmadığı da söylenmez).
+  const passkeyId = (await istemci.get("/api/me/passkeys")).data.items[0].id;
+  const baska = new Client(app.base);
+  assert.ok((await baska.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await baska.patch(`/api/me/passkeys/${passkeyId}`, { name: "Ele geçirildi" })).status, 404);
+  assert.equal((await baska.delete(`/api/me/passkeys/${passkeyId}`)).status, 404);
+  assert.equal((await istemci.patch(`/api/me/passkeys/${passkeyId}`, { name: "Yeni Ad" })).data.name, "Yeni Ad");
+
+  // Askıya alınan hesap passkey'le de giremez.
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const userId = (await admin.get(`/api/admin/users?q=${encodeURIComponent(email)}`)).data.items[0].id;
+  await admin.patch(`/api/admin/users/${userId}/status`, { status: "suspended" });
+  assert.equal((await passkeyIleGir(cihaz, { sayac: 20 })).sonuc.status, 403);
+  await admin.patch(`/api/admin/users/${userId}/status`, { status: "active" });
+
+  // Silinen passkey'le giriş olmaz; sahibine e-posta gider.
+  assert.equal((await istemci.delete(`/api/me/passkeys/${passkeyId}`)).status, 200);
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.includes("passkey silindi")));
+  assert.equal((await passkeyIleGir(cihaz, { sayac: 30 })).sonuc.status, 401);
 });
 
 /* ---------------------------------------------------- müşteri hesabı */
