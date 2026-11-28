@@ -31,6 +31,17 @@ const addresses = ref([]);
 const submitting = ref(false);
 const error = ref("");
 
+/*
+ * Bu sipariş denemesinin anahtarı (Idempotency-Key). Çift tıklama ya da ağ
+ * tekrarı aynı anahtarla gelir; sunucu ikinci siparişi açmaz, ilkinin
+ * yanıtını döndürür. Sipariş oluşunca sayfa değişiyor, anahtar yeniden
+ * kullanılmıyor.
+ */
+const denemeAnahtari = crypto.randomUUID();
+
+/** Fiyat değiştiyse (sunucu 409 price_changed): yeni toplam gösterilir, kullanıcı yeniden onaylar. */
+const fiyatDegisti = ref(false);
+
 /** Kayıtlı adres seçilince form doldurulur. */
 function useAddress(address) {
   Object.assign(form, {
@@ -48,6 +59,8 @@ async function submit() {
   submitting.value = true;
   try {
     const result = await api.post("/orders", {
+      // Ekranda gösterilen toplam: sunucuda farklıysa sipariş açılmaz.
+      expectedTotalCents: cart.subtotal?.cents ?? null,
       contact: { email: form.email, fullName: form.fullName, phone: form.phone },
       shippingAddress: {
         fullName: form.fullName,
@@ -58,8 +71,9 @@ async function submit() {
         postalCode: form.postalCode || null
       },
       note: form.note || null
-    });
+    }, { headers: { "Idempotency-Key": denemeAnahtari } });
 
+    fiyatDegisti.value = false;
     cart.reset();
     // Takip kodu yalnızca bu yanıtta açık gelir; ödeme ekranına taşınır.
     sessionStorage.setItem(
@@ -70,6 +84,14 @@ async function submit() {
     // formuna değil, ondan önceki sayfaya (sepet) dönmeli.
     router.replace({ name: "payment", params: { orderId: result.orderId } });
   } catch (requestError) {
+    if (requestError.details?.reason === "price_changed") {
+      // Sepet yeni fiyatlarla yeniden yükleniyor; toplam ekranda güncelleniyor.
+      await cart.load().catch(() => {});
+      fiyatDegisti.value = true;
+      error.value = "";
+      toast.error("Fiyatlar değişti. Yeni toplamı kontrol edip siparişi yeniden onaylayın.");
+      return;
+    }
     error.value = requestError.message;
     toast.error(requestError.message);
   } finally {
@@ -188,6 +210,9 @@ onMounted(async () => {
           <span class="text-sm text-ink-500">Toplam</span>
           <span class="text-xl font-bold text-ink-900">{{ money(cart.subtotal) }}</span>
         </div>
+        <AlertBox v-if="fiyatDegisti" tone="warn" class="mt-3">
+          Siz bu sayfadayken bazı ürünlerin fiyatı değişti; toplam güncellendi. Kontrol edip siparişi yeniden onaylayın.
+        </AlertBox>
 
         <button type="submit" class="btn-primary mt-5 w-full" :disabled="submitting || !cart.canCheckout">
           {{ submitting ? "Sipariş oluşturuluyor…" : "Siparişi oluştur" }}

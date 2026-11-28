@@ -60,19 +60,20 @@ export class PgOrderRepository implements OrderRepository {
         [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status]
       );
       for (const item of pkg.items) {
-        // Ürün adı, görseli ve fiyatı O ANKİ haliyle kopyalanır: ürün sonradan
-        // değişse de geçmiş sipariş bozulmaz.
+        // Ürün adı, stok kodu, görseli ve fiyatı O ANKİ haliyle kopyalanır:
+        // ürün sonradan değişse de geçmiş sipariş bozulmaz.
         await this.db.query(
           `INSERT INTO order_items
-             (id, package_id, product_id, product_name, product_image_url, unit_price_cents, quantity)
-           VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)`,
+             (id, package_id, product_id, product_name, product_sku, product_image_url, unit_price_cents, quantity)
+           VALUES (gen_random_uuid(), $1, $2, $3, $7, $4, $5, $6)`,
           [
             packageRows[0].id,
             item.productId,
             item.productName,
             item.productImageUrl,
             item.unitPrice.cents,
-            item.quantity
+            item.quantity,
+            item.productSku ?? null
           ]
         );
       }

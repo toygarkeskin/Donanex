@@ -1,7 +1,7 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { ValidationError } from "../../../domain/shared/errors";
+import { ConflictError, ValidationError } from "../../../domain/shared/errors";
 import { Order, type LockedProduct } from "../../../domain/ordering/Order";
 import type { CartLine } from "../../../domain/ordering/Cart";
 import type { MoneyView } from "../../../domain/shared/Money";
@@ -15,12 +15,15 @@ export class PlaceOrderCommand extends Command {
   readonly userId: string | null;
   readonly guestCartId: string | null;
   readonly checkout: Row | undefined;
+  /** İstemcinin bu sipariş denemesi için ürettiği anahtar (Idempotency-Key başlığı). */
+  readonly idempotencyKey: string | null;
 
-  constructor(input?: { userId?: string | null; guestCartId?: string | null; checkout?: Row }) {
+  constructor(input?: { userId?: string | null; guestCartId?: string | null; checkout?: Row; idempotencyKey?: unknown }) {
     super();
     this.userId = input?.userId ?? null;
     this.guestCartId = input?.guestCartId ?? null;
     this.checkout = input?.checkout;
+    this.idempotencyKey = typeof input?.idempotencyKey === "string" ? input.idempotencyKey : null;
   }
 }
 
@@ -43,7 +46,22 @@ export interface PlacedOrderView {
  *
  * Tutar tamamen sunucuda hesaplanır. Ürün satırları SELECT ... FOR UPDATE ile
  * kilitlenir; aynı anda gelen iki sipariş aynı son ürünü satamaz.
+ *
+ * ÇİFT SİPARİŞ OLMAZ (iki katman):
+ *  1. Sepet satırı işlemin başında kilitleniyor. Önceden satırlar kilitsiz
+ *     okunuyordu: çift tıklamada ikinci istek, birincinin sepeti
+ *     "dönüştürüldü" diye işaretlemesinden sonra elindeki eski satırlarla
+ *     İKİNCİ bir sipariş açabiliyordu. Artık ikinci istek kilidi bekliyor,
+ *     sepeti dönüştürülmüş buluyor ve hiçbir şey yapmıyor.
+ *  2. İstemci aynı denemeyi Idempotency-Key ile tekrarlarsa (ağ koptu, yanıt
+ *     gelmedi) ilk siparişin yanıtı aynen döner; yeni sipariş açılmaz. Anahtar
+ *     alıcıya bağlı: giriş yapmışsa kullanıcıya, misafirse siparişin iletişim
+ *     e-postasına. (Misafir sepet çerezine bağlanamıyor: ilk yanıt çerezi
+ *     siliyor, tekrar istek çerezsiz geliyor.) Başkasının anahtarı başkasının
+ *     siparişini döndürmez.
  */
+const IDEMPOTENCY_TTL_SECONDS = 15 * 60;
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9_-]{16,100}$/;
 export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrderView, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly opaqueTokens: OpaqueTokens;
@@ -72,15 +90,31 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
   }
 
   async handle(
-    { userId, guestCartId, checkout }: PlaceOrderCommand,
+    { userId, guestCartId, checkout, idempotencyKey }: PlaceOrderCommand,
     context: UseCaseContext = {}
   ): Promise<PlacedOrderView> {
+    if (idempotencyKey !== null && !IDEMPOTENCY_KEY.test(idempotencyKey)) {
+      throw new ValidationError("Idempotency-Key geçersiz (16-100 karakter; harf, rakam, - ve _).");
+    }
+    // Anahtar alıcıya bağlanıyor ve özetleniyor (önbellekte ham anahtar durmuyor).
+    const misafirEposta = String((checkout as Row | undefined)?.contact?.email ?? "").trim().toLowerCase();
+    const alici = userId ? `kullanici:${userId}` : `misafir:${misafirEposta}`;
+    const tekrarAnahtari = idempotencyKey ? `idem:order:${this.opaqueTokens.hash(`${alici}|${idempotencyKey}`)}` : null;
+    if (tekrarAnahtari) {
+      const onceki = await this.cache.get<PlacedOrderView>(tekrarAnahtari);
+      if (onceki) return onceki;
+    }
+
     const validated = Order.validateCheckout(checkout);
     const trackingCode = this.opaqueTokens.generate();
 
-    const result = await this.unitOfWork.run(async (repos) => {
-      const cart = await resolveCart(repos, { userId, guestCartId, create: false });
-      if (!cart) throw new ValidationError("Sepetiniz boş.");
+    let result: PlacedOrderView;
+    try {
+      result = await this.unitOfWork.run(async (repos) => {
+      const bulunan = await resolveCart(repos, { userId, guestCartId, create: false });
+      if (!bulunan) throw new ValidationError("Sepetiniz boş.");
+      const cart = await repos.carts.lockActive(bulunan.id as string);
+      if (!cart) throw new ConflictError("Bu sepetten sipariş zaten oluşturuldu. Siparişlerinizi kontrol edin.");
 
       const lines = (await repos.carts.listLines(cart.id)) as CartLine[];
       if (!lines.length) throw new ValidationError("Sepetiniz boş.");
@@ -91,6 +125,27 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         lines.map((line) => line.productId)
       )) as unknown as ReadonlyMap<string, LockedProduct>;
       const draft = Order.place({ userId, checkout: validated, lines, products });
+
+      /*
+       * Fiyat değişikliği onayı. İstemci ekranda gösterdiği toplamı
+       * (expectedTotalCents) gönderirse ve sunucunun o an hesapladığı toplam
+       * farklıysa (ödeme sayfası açıkken satıcı fiyatı değiştirdi) sipariş
+       * AÇILMIYOR: yeni toplam dönüyor, kullanıcı görüp yeniden onaylıyor.
+       * Alan isteğe bağlı; göndermeyen eski istemciler eskisi gibi çalışıyor.
+       */
+      const beklenen = (checkout as Row | undefined)?.expectedTotalCents;
+      if (beklenen !== undefined && beklenen !== null) {
+        if (!Number.isSafeInteger(beklenen) || (beklenen as number) < 0) {
+          throw new ValidationError("Beklenen toplam geçersiz.");
+        }
+        if (beklenen !== draft.total.cents) {
+          throw new ConflictError("Sepetinizdeki fiyatlar değişti. Yeni toplamı kontrol edip siparişi yeniden onaylayın.", {
+            reason: "price_changed",
+            expectedTotalCents: beklenen,
+            totalCents: draft.total.cents
+          });
+        }
+      }
 
       const order = await repos.orders.create({
         id: this.ids.uuid(),
@@ -144,8 +199,17 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
           itemCount: pkg.items.length
         }))
       };
-    });
+      });
+    } catch (hata) {
+      // Aynı anahtarla eşzamanlı gelen ikinci istek: ilki bitmiş olabilir, yanıtını ver.
+      if (tekrarAnahtari && hata instanceof ConflictError) {
+        const onceki = await this.cache.get<PlacedOrderView>(tekrarAnahtari);
+        if (onceki) return onceki;
+      }
+      throw hata;
+    }
 
+    if (tekrarAnahtari) await this.cache.set(tekrarAnahtari, result, IDEMPOTENCY_TTL_SECONDS);
     // Stok değişti: vitrin listesi bayatlamasın.
     await this.cache.deleteByPrefix("catalog:");
     return result;

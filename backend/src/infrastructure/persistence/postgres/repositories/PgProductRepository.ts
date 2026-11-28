@@ -159,7 +159,7 @@ export class PgProductRepository implements ProductRepository {
    */
   async lockForOrder(productIds: readonly string[]): Promise<Map<string, Row>> {
     const { rows } = await this.db.query(
-      `SELECT p.id, p.name, p.price_cents AS "priceCents", p.stock, p.status,
+      `SELECT p.id, p.name, p.sku, p.price_cents AS "priceCents", p.stock, p.status,
               p.image_url AS "imageUrl", p.store_id AS "storeId",
               s.name AS "storeName", s.status AS "storeStatus"
        FROM products p

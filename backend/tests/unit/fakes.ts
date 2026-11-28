@@ -101,6 +101,7 @@ function createStore(seed: Partial<FakeState> = {}) {
         s.carts = s.carts.filter((cart) => cart.id !== cartId);
         s.cartItems = s.cartItems.filter((item) => item.cartId !== cartId);
       },
+      lockActive: async (cartId: string) => s.carts.find((c) => c.id === cartId && (c.status ?? "active") === "active") ?? null,
       markConverted: async (cartId: string, orderId: string) => {
         const cart = satir(s.carts.find((c) => c.id === cartId), `sepet ${cartId}`);
         cart.status = "converted";

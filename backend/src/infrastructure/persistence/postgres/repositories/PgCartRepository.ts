@@ -84,6 +84,15 @@ export class PgCartRepository implements CartRepository {
     await this.db.query("DELETE FROM carts WHERE id = $1", [cartId]);
   }
 
+  async lockActive(cartId: string): Promise<Row | null> {
+    // READ COMMITTED'da kilit beklenip alınınca WHERE yeniden değerlendirilir:
+    // öbür istek sepeti 'converted' yaptıysa satır dönmez.
+    const { rows } = await this.db.query(`SELECT ${COLUMNS} FROM carts WHERE id = $1 AND status = 'active' FOR UPDATE`, [
+      cartId
+    ]);
+    return rows[0] || null;
+  }
+
   async markConverted(cartId: string, orderId: string): Promise<void> {
     await this.db.query(
       "UPDATE carts SET status = 'converted', converted_order_id = $1, updated_at = NOW() WHERE id = $2",

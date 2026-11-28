@@ -2327,6 +2327,110 @@ async function magazaciGir() {
   return { magazaci, storeId };
 }
 
+/** Testin kendi ürünü: fiyatı, stoğu ve stok kodu testin denetiminde. */
+async function denemeUrunu(fiyat = "100.00", stok = 10) {
+  const { magazaci, storeId } = await magazaciGir();
+  const sku = `SKU-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+  const govde = {
+    name: `Sipariş Deneme ${sku}`,
+    description: "Sipariş testi ürünü.",
+    price: fiyat,
+    stock: stok,
+    sku,
+    imageUrl: "/images/urunler/ssd.png",
+    status: "active"
+  };
+  const urun = await magazaci.post(`/api/stores/${storeId}/products`, govde);
+  assert.equal(urun.status, 201, JSON.stringify(urun.data));
+  const stokOku = async () =>
+    (await magazaci.get(`/api/stores/${storeId}/products?pageSize=100&q=${encodeURIComponent(sku)}`)).data.items[0].stock as number;
+  return { magazaci, storeId, urun: urun.data, govde, sku, stokOku };
+}
+
+test("çift tıklama: aynı sepetten eşzamanlı iki istek tek sipariş açar, stok bir kez düşer", opts, async () => {
+  const { urun, stokOku } = await denemeUrunu("100.00", 10);
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+
+  const [a, b] = await Promise.all([misafir.post("/api/orders", checkout()), misafir.post("/api/orders", checkout())]);
+  const durumlar = [a.status, b.status].sort();
+  assert.equal(durumlar.filter((d) => d === 201).length, 1, `tek sipariş açılmalı: ${durumlar}`);
+  assert.ok(durumlar.some((d) => d === 400 || d === 409), "ikinci istek reddedilir");
+  assert.equal(await stokOku(), 8, "stok yalnızca bir kez düştü");
+});
+
+test("Idempotency-Key: aynı deneme tekrarlanınca ilk siparişin yanıtı döner, yeni sipariş açılmaz", opts, async () => {
+  const { urun, stokOku } = await denemeUrunu("50.00", 10);
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const anahtar = { "Idempotency-Key": `deneme-${crypto.randomUUID()}` };
+
+  const ilk = await misafir.post("/api/orders", checkout(), anahtar);
+  assert.equal(ilk.status, 201, JSON.stringify(ilk.data));
+  const tekrar = await misafir.post("/api/orders", checkout(), anahtar);
+  assert.equal(tekrar.status, 201, "tekrar ilk yanıtı alır");
+  assert.equal(tekrar.data.orderId, ilk.data.orderId);
+  assert.equal(tekrar.data.orderNumber, ilk.data.orderNumber);
+  assert.equal(await stokOku(), 9, "ikinci sipariş açılmadı");
+
+  // Başka bir alıcı (başka e-posta) aynı anahtarla başkasının siparişini alamaz.
+  const baska = new Client(app.base);
+  await baska.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const baskaYanit = await baska.post(
+    "/api/orders",
+    checkout({ contact: { email: "baska-alici@example.com", fullName: "Başka Alıcı", phone: "0555 000 33 44" } }),
+    anahtar
+  );
+  assert.equal(baskaYanit.status, 201);
+  assert.notEqual(baskaYanit.data.orderId, ilk.data.orderId, "anahtar alıcıya bağlı");
+
+  assert.equal((await new Client(app.base).post("/api/orders", checkout(), { "Idempotency-Key": "kisa" })).status, 400);
+});
+
+test("fiyat değiştiyse sipariş açılmaz, yeni toplam döner; onaylanınca açılır", opts, async () => {
+  const { magazaci, storeId, urun, govde } = await denemeUrunu("100.00", 10);
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+  const ekrandaki = (await misafir.get("/api/cart")).data.subtotal.cents;
+  assert.equal(ekrandaki, 20000);
+
+  // Alıcı ödeme sayfasındayken mağaza fiyatı değiştiriyor.
+  const zam = await magazaci.put(`/api/stores/${storeId}/products/${urun.id}`, { ...govde, price: "120.00" });
+  assert.equal(zam.status, 200, JSON.stringify(zam.data));
+
+  const eski = await misafir.post("/api/orders", checkout({ expectedTotalCents: ekrandaki }));
+  assert.equal(eski.status, 409, JSON.stringify(eski.data));
+  assert.equal(eski.data.details?.reason, "price_changed");
+  assert.equal(eski.data.details?.totalCents, 24000, "yeni toplam bildirilir");
+
+  const yeni = await misafir.post("/api/orders", checkout({ expectedTotalCents: 24000 }));
+  assert.equal(yeni.status, 201, JSON.stringify(yeni.data));
+  assert.equal(yeni.data.total.cents, 24000);
+
+  // Alan göndermeyen (eski) istemciler etkilenmez; geçersiz değer reddedilir.
+  const eskiIstemci = new Client(app.base);
+  await eskiIstemci.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  assert.equal((await eskiIstemci.post("/api/orders", checkout({ expectedTotalCents: "yuz" }))).status, 400);
+  assert.equal((await eskiIstemci.post("/api/orders", checkout())).status, 201);
+});
+
+test("sipariş satırı stok kodunu o anki haliyle saklar; ürün değişse de geçmiş sipariş değişmez", opts, async () => {
+  const { magazaci, storeId, urun, govde, sku } = await denemeUrunu("75.00", 5);
+  const alici = new Client(app.base);
+  assert.ok((await alici.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  await alici.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await alici.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+
+  await magazaci.put(`/api/stores/${storeId}/products/${urun.id}`, { ...govde, name: "Yeni Ad", sku: `${sku}-YENI`, price: "999.00" });
+
+  const detay = (await alici.get(`/api/me/orders/${siparis.data.orderNumber}`)).data;
+  const kalem = detay.packages.flatMap((p: Row) => p.items).find((i: Row) => i.productId === urun.id);
+  assert.equal(kalem.sku, sku, "stok kodu sipariş anındaki");
+  assert.equal(kalem.name, govde.name, "ad sipariş anındaki");
+  assert.equal(kalem.unitPrice.cents, 7500, "fiyat sipariş anındaki");
+});
+
 test("son gelenler: taslaktan yayına alınan ürün şeridin başına gelir", opts, async () => {
   const { magazaci, storeId } = await magazaciGir();
   const ad = `Son Gelen Deneme ${Date.now()}`;

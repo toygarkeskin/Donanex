@@ -26,7 +26,8 @@ export function orderRoutes({ commands, queries, config, limiters }: Pick<RouteC
       new PlaceOrderCommand({
         userId: req.auth?.userId ?? null,
         guestCartId: req.guestCartId,
-        checkout: req.body
+        checkout: req.body,
+        idempotencyKey: req.get("idempotency-key") ?? null
       }),
       req.context()
     );

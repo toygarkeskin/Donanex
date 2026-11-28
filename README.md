@@ -168,7 +168,7 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**176 test** — 77 entegrasyon, 89 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
+**180 test** — 81 entegrasyon, 89 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
 veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,

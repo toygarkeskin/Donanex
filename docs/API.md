@@ -223,3 +223,16 @@ Yanıt: `{ imageUrl: "/yuklenen/<32 onaltılık>.png", contentType, size }`
 
 Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün kaydında
 `imageUrl` alanına yazılabilir.
+
+## Sipariş verme: tekrar koruması ve fiyat onayı
+
+`POST /api/orders`
+
+- **`Idempotency-Key` başlığı** (isteğe bağlı, 16–100 karakter: harf, rakam, `-`, `_`): aynı
+  deneme 15 dakika içinde tekrarlanırsa yeni sipariş açılmaz, ilk siparişin yanıtı döner. Anahtar
+  alıcıya bağlı (giriş yapmışsa kullanıcı, misafirse iletişim e-postası).
+- **`expectedTotalCents`** (gövdede, isteğe bağlı): istemcinin ekranda gösterdiği toplam. Sunucunun
+  o an hesapladığı toplam farklıysa sipariş açılmaz: `409`,
+  `details: { reason: "price_changed", expectedTotalCents, totalCents }`. Kullanıcı yeni toplamı
+  görüp yeniden onaylar.
+- Aynı sepetten eşzamanlı iki istek tek sipariş açar (sepet satırı kilitlenir); ikinci istek `409`.

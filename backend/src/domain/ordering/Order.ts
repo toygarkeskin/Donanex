@@ -31,6 +31,7 @@ export interface Checkout {
 export interface LockedProduct {
   readonly id: string;
   readonly name: string;
+  readonly sku?: string | null;
   readonly imageUrl: string;
   readonly priceCents: number;
   readonly stock: number;
@@ -43,6 +44,8 @@ export interface LockedProduct {
 export interface OrderItem {
   readonly productId: string;
   readonly productName: string;
+  /** Sipariş anındaki stok kodu (sonradan değişse de geçmiş sipariş bozulmaz). */
+  readonly productSku: string | null;
   readonly productImageUrl: string;
   readonly unitPrice: Money;
   readonly quantity: number;
@@ -134,6 +137,7 @@ export class Order {
       const item: OrderItem = {
         productId: product.id,
         productName: product.name,
+        productSku: product.sku ?? null,
         productImageUrl: product.imageUrl,
         unitPrice,
         quantity: line.quantity,

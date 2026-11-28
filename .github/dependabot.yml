@@ -1,0 +1,41 @@
+# Dependabot: bağımlılık güncellemelerini HAFTALIK çekme isteği olarak önerir.
+# Kendi başına birleştirmez; her öneri CI'dan geçmeli ve elle onaylanmalı.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: test
+    groups:
+      geliştirme:
+        dependency-type: development
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    target-branch: test
+    groups:
+      geliştirme:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    target-branch: test
+
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    target-branch: test
+
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule:
+      interval: weekly
+    target-branch: test

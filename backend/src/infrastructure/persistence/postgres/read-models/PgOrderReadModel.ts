@@ -11,6 +11,7 @@ const ITEMS = `
     SELECT json_agg(json_build_object(
       'productId', oi.product_id,
       'name', oi.product_name,
+      'sku', oi.product_sku,
       'imageUrl', oi.product_image_url,
       'quantity', oi.quantity,
       'unitPrice', ${money("oi.unit_price_cents")},

@@ -188,6 +188,11 @@ export interface CartRepository {
   replaceLines(cartId: string, lines: readonly CartLine[]): Promise<void>;
   remove(cartId: string): Promise<void>;
   markConverted(cartId: string, orderId: string): Promise<void>;
+  /**
+   * Sipariş için sepeti KİLİTLER; sepet artık etkin değilse (aynı anda gelen
+   * öbür istek siparişe dönüştürdüyse) null döner.
+   */
+  lockActive(cartId: string): Promise<Row | null>;
   touch(cartId: string): Promise<void>;
   purgeAbandonedGuestCarts(before: Date): Promise<number>;
 }
