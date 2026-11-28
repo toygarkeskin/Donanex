@@ -8,8 +8,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#12151b",
-  "theme_color": "#12151b",
+  "background_color": "#1a1e25",
+  "theme_color": "#1a1e25",
   "categories": ["shopping"],
   "icons": [
     {

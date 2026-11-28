@@ -3,6 +3,13 @@ import { createPinia } from "pinia";
 import App from "./App.vue";
 import router from "./router";
 import { useAuthStore, connectUnauthorizedHandler } from "./stores/auth";
+/*
+ * Kurumsal yazı tipi Inter (Donanex Kurumsal Kimlik v1.0, s.11). Değişken
+ * yazı tipi tek dosyada bütün kalınlıkları taşıyor; kendi sunucumuzdan
+ * geliyor (Google Fonts değil): ziyaretçinin IP adresi üçüncü tarafa gitmiyor.
+ * Lisans: SIL Open Font License 1.1.
+ */
+import "@fontsource-variable/inter";
 import "./style.css";
 
 const app = createApp(App);
