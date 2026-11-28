@@ -126,6 +126,12 @@ const routes = [
         name: "store-order",
         component: () => import("../views/store/OrderDetailView.vue")
       },
+      { path: ":storeSlug/iadeler", name: "store-returns", component: () => import("../views/store/ReturnsView.vue") },
+      {
+        path: ":storeSlug/iadeler/:returnRef",
+        name: "store-return",
+        component: () => import("../views/store/ReturnDetailView.vue")
+      },
       { path: ":storeSlug/calisanlar", name: "store-members", component: () => import("../views/store/MembersView.vue") },
       { path: ":storeSlug/talepler", name: "store-tickets", component: () => import("../views/store/TicketsView.vue") },
       { path: ":storeSlug/ayarlar", name: "store-settings", component: () => import("../views/store/SettingsView.vue") },
@@ -197,6 +203,8 @@ const SAYFA_BASLIKLARI = {
   "account-addresses": "Adreslerim",
   "account-settings": "Ayarlar",
   "store-account-settings": "Hesap ayarları",
+  "store-returns": "İadeler",
+  "store-return": "İade talebi",
   "store-account-security": "Güvenlik",
   "admin-account-settings": "Hesap ayarları",
   "admin-account-security": "Güvenlik",

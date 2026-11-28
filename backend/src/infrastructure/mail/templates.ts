@@ -244,6 +244,75 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     };
   },
 
+  /*
+   * İade talepleri: e-posta yalnızca MÜŞTERİYE. Mağaza panelde ve zilde görüyor.
+   * Bağlantılar giriş gerektiren sipariş sayfasına gidiyor (talep yalnızca
+   * hesabı olan müşteri tarafından açılabiliyor).
+   */
+  "return.requested": ({ fullName, orderNumber, reference, items }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    const liste = (Array.isArray(items) ? items : []).map((i: any) => `${i.quantity} × ${i.name}`);
+    return {
+      subject: `İade talebiniz alındı — ${reference}`,
+      text: `Merhaba ${fullName},\n\n${orderNumber} siparişiniz için iade talebiniz (${reference}) alındı:\n${liste.join("\n")}\n\nMağaza talebi inceleyip size dönecek. Onaylanmadan ürünü kargoya vermeyin.\n\n${link}`,
+      html: layout(
+        "İade talebiniz alındı",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(orderNumber)}</strong> siparişiniz için iade talebiniz (<strong>${escapeHtml(reference)}</strong>) alındı.</p>
+         <ul>${liste.map((s: string) => `<li>${escapeHtml(s)}</li>`).join("")}</ul>
+         <p>Mağaza talebi inceleyip size dönecek. <strong>Onaylanmadan ürünü kargoya vermeyin.</strong></p>
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
+  "return.approved": ({ fullName, orderNumber, reference, storeNote }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    return {
+      subject: `İade talebiniz onaylandı — ${reference}`,
+      text: `Merhaba ${fullName},\n\n${reference} numaralı iade talebiniz onaylandı. Ürünü faturasıyla birlikte, orijinal kutusunda mağazaya gönderin; ürün mağazaya ulaşıp kontrol edilince para iadeniz yapılacak.${storeNote ? `\n\nMağazanın notu: ${storeNote}` : ""}\n\n${link}`,
+      html: layout(
+        "İade talebiniz onaylandı",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(reference)}</strong> numaralı iade talebiniz onaylandı. Ürünü faturasıyla birlikte, orijinal kutusunda mağazaya gönderin. Ürün mağazaya ulaşıp kontrol edilince para iadeniz yapılacak.</p>
+         ${storeNote ? `<p style="color:#6b7280;font-size:13px;margin-bottom:4px">Mağazanın notu</p><blockquote style="margin:0;padding:10px 14px;background:#f6f7f9">${escapeHtml(storeNote)}</blockquote>` : ""}
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
+  "return.rejected": ({ fullName, orderNumber, reference, storeNote }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    return {
+      subject: `İade talebiniz reddedildi — ${reference}`,
+      text: `Merhaba ${fullName},\n\n${reference} numaralı iade talebiniz mağaza tarafından reddedildi.\n\nGerekçe: ${storeNote ?? "-"}\n\nKarara itiraz etmek için destek talebi açabilirsiniz: ${publicUrl}/destek\n\n${link}`,
+      html: layout(
+        "İade talebiniz reddedildi",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(reference)}</strong> numaralı iade talebiniz mağaza tarafından reddedildi.</p>
+         <p style="color:#6b7280;font-size:13px;margin-bottom:4px">Gerekçe</p>
+         <blockquote style="margin:0 0 12px;padding:10px 14px;background:#f6f7f9">${escapeHtml(storeNote ?? "-")}</blockquote>
+         <p>Karara itiraz etmek için destek talebi açabilirsiniz.</p>
+         ${button(`${publicUrl}/destek`, "Destek talebi aç")}`
+      )
+    };
+  },
+
+  "return.completed": ({ fullName, orderNumber, reference, refundCents }, { publicUrl }) => {
+    const tutar = liraBicimi((Number(refundCents) / 100).toFixed(2));
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    return {
+      subject: `İadeniz tamamlandı — ${reference}`,
+      text: `Merhaba ${fullName},\n\n${reference} numaralı iadeniz tamamlandı. ${tutar} ödemenizi yaptığınız yönteme iade edildi; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.\n\n${link}`,
+      html: layout(
+        "İadeniz tamamlandı",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(reference)}</strong> numaralı iadeniz tamamlandı. <strong>${escapeHtml(tutar)}</strong> ödemenizi yaptığınız yönteme iade edildi; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.</p>
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
   "store.approved": ({ name }, { publicUrl }) => ({
     subject: "Mağaza başvurunuz onaylandı",
     text: `${name} mağazanız onaylandı. Artık ürün ekleyip satış yapabilirsiniz.\n\nPanel: ${publicUrl}/magaza`,

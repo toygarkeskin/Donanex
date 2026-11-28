@@ -297,6 +297,73 @@ const templates: Record<string, Template> = {
     ];
   },
 
+  /* İade talepleri: yeni talep mağazaya; karar ve sonuç müşteriye. */
+  "return.requested": ({ payload }) => {
+    const drafts: NotificationDraft[] = [
+      {
+        scope: "store",
+        scopeId: payload.storeId,
+        kind: "return.requested",
+        title: "Yeni iade talebi",
+        body: `${payload.reference} — ${payload.orderNumber} siparişi için. Onaylayın ya da gerekçeyle reddedin.`,
+        url: `/magaza/${payload.storeId}/iadeler/${encodeURIComponent(String(payload.reference))}`
+      }
+    ];
+    if (payload.userId) {
+      drafts.push({
+        scope: "user",
+        scopeId: payload.userId,
+        kind: "return.requested",
+        title: "İade talebiniz alındı",
+        body: `${payload.reference} — mağaza inceleyip size dönecek.`,
+        url: siparisYolu(payload.orderNumber)
+      });
+    }
+    return drafts;
+  },
+
+  "return.approved": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "return.approved",
+            title: "İade talebiniz onaylandı",
+            body: `${payload.reference} — ürünü mağazaya gönderebilirsiniz.`,
+            url: siparisYolu(payload.orderNumber)
+          }
+        ]
+      : [],
+
+  "return.rejected": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "return.rejected",
+            title: "İade talebiniz reddedildi",
+            body: `${payload.reference} — gerekçe sipariş sayfanızda.`,
+            url: siparisYolu(payload.orderNumber)
+          }
+        ]
+      : [],
+
+  "return.completed": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "return.completed",
+            title: "İadeniz tamamlandı",
+            body: `${payload.reference} — ${liraBicimi((Number(payload.refundCents) / 100).toFixed(2))} iade edildi.`,
+            url: siparisYolu(payload.orderNumber)
+          }
+        ]
+      : [],
+
   "support.ticket_opened": ({ aggregateId, payload }) => {
     const drafts: NotificationDraft[] = [];
     if (payload.userId) {

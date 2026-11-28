@@ -129,6 +129,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz |
 | `GET /api/me/tickets` · `GET /api/me/tickets/:ticketId` | Destek talepleri (ayrıntı ekleri de listeler) |
 | `POST /api/me/tickets/:ticketId/ekler` · `GET …/ekler/:ekId` | Talep eki: ham gövde (PNG/JPEG/WebP/PDF, en fazla 5 MB, talep başına 5), dosya adı `X-Dosya-Adi` başlığında URL kodlu. Tür baytlardan doğrulanır. İndirme `attachment` olarak, yalnızca talebi görebilene. Mağaza (`/api/stores/:storeId/tickets/:id/ekler`) ve yönetim (`/api/admin/tickets/:id/ekler`) için aynı uçlar var |
+| `GET /api/me/returns` · `POST /api/me/returns` | İade talepleri (aşağıda **İade**) |
 | `POST /api/me/store-application` | Mağaza açma başvurusu (onaya düşer) |
 | `POST /api/support/tickets` | Destek talebi; misafir de açabilir |
 | `GET /api/me/notifications` · `…/unread-count` | Bildirimler; liste okunmamış sayısını da döndürür |
@@ -153,7 +154,9 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `POST …/gorseller` | `catalog:product:write` (ürün görseli yükleme) |
 | `DELETE …/products/:productId` | `catalog:product:delete` (siparişte geçen ürün arşivlenir, silinmez) |
 | `GET …/orders` · `GET …/orders/:packageId` | `order:read` |
-| `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil` |
+| `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
+| `GET …/returns` · `GET …/returns/:iade` | `order:read`. Liste `?status=requested\|approved\|rejected\|completed`; açık talepler önce. `:iade` kimlik ya da `IA-2026-001000` |
+| `POST …/returns/:iade/decision` · `…/complete` | `order:refund` |
 | `GET/POST …/members` | `store:member:manage` |
 | `GET …/tickets` · `PUT …/tickets/:ticketId` | `support:read` / `support:respond`. Liste `?q=` (konu ve mesajda Türkçe tam metin; `DT-000123` yazılırsa doğrudan o talep), `?status=`, `?priority=` (`urgent`/`high`/`normal`/`low`) alır; tanınmayan süzgeç 400. Sıra: durum, öncelik, tarih. `PUT` gövdesinde `priority` verilmezse mevcut öncelik korunur |
 | `GET …/notifications` · `…/unread-count` · `POST …/notifications/:id/read` · `…/read-all` | `notification:read` (mağazanın ORTAK kutusu: okundu işareti de ortak) |
@@ -261,3 +264,22 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 | `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
 | `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |
 | `POST /api/me/email/verification` | Yeni e-posta doğrulama bağlantısı gönderir (3 gün geçerli; önceki bağlantı geçersiz olur). Adres zaten doğrulanmışsa göndermez: `{ sent: false, alreadyVerified: true }`. 15 dakikada 5 istek. |
+
+## İade (cayma)
+
+Müşteri teslim edilen paket için **teslimden itibaren 14 gün** içinde talep açar; mağaza onaylar ya
+da gerekçeyle reddeder; ürün geri gelince her kalemi işaretleyip tamamlar.
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/me/returns` | `{ packageId, reason, note?, items: [{ productId, quantity }] }`. Sebepler: `defective`, `wrong_item`, `not_as_described`, `damaged_in_shipping`, `changed_mind`, `other` (`other` için `note` zorunlu). Paket teslim edilmemişse, süre dolduysa, pakette açık talep varsa ya da adet satın alınandan (önceki reddedilmemiş talepler düşülür) fazlaysa `409`. Başkasının paketi `404`. Yanıt `{ id, reference: "IA-2026-001000" }` |
+| `GET /api/me/returns` | Müşterinin talepleri. Sipariş detayında her paket ayrıca `deliveredAt`, `returnableUntil`, `refunded` ve `returns[]` taşır (misafir takibinde bunlar yok) |
+| `POST /api/stores/:storeId/returns/:iade/decision` | `{ decision: "approve" \| "reject", note? }`; ret için `note` zorunlu (müşteriye e-postayla gider) |
+| `POST /api/stores/:storeId/returns/:iade/complete` | `{ items: [{ productId, condition: "resaleable" \| "damaged" }] }`, talepteki her ürün tam bir kez. Yalnızca `resaleable` stoğa döner. Para iadesi (`refunds`, yalnızca eklenen kayıt) kalemlerin satın alındığı fiyattan yazılır. Paketteki her şey iade edildiyse paket `refunded` olur. Yanıt `{ refundCents, restocked, packageStatus }` |
+
+Paketi elle `refunded` yapmak (`PATCH …/orders/:packageId/status`) paketin kalan tutarı için `manual`
+para iadesi kaydı yazar ve **stoğu geri vermez**; açık iade talebi varken `409`. İptal (`cancelled`)
+eskisi gibi stoğu geri verir.
+
+Olaylar: `return.requested` (mağazaya bildirim, müşteriye e-posta), `return.approved`,
+`return.rejected`, `return.completed` (müşteriye e-posta ve bildirim).

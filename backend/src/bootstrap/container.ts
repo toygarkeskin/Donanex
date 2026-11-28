@@ -37,6 +37,7 @@ import { PgCatalogReadModel } from "../infrastructure/persistence/postgres/read-
 import { PgStoreReadModel } from "../infrastructure/persistence/postgres/read-models/PgStoreReadModel";
 import { PgCartReadModel } from "../infrastructure/persistence/postgres/read-models/PgCartReadModel";
 import { PgOrderReadModel } from "../infrastructure/persistence/postgres/read-models/PgOrderReadModel";
+import { PgReturnReadModel } from "../infrastructure/persistence/postgres/read-models/PgReturnReadModel";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
@@ -101,6 +102,7 @@ export function buildContainer(
     storeReadModel: new PgStoreReadModel(pool),
     cartReadModel: new PgCartReadModel(pool),
     orderReadModel: new PgOrderReadModel(pool),
+    returnReadModel: new PgReturnReadModel(pool),
     userReadModel: new PgUserReadModel(pool),
     supportReadModel: new PgSupportReadModel(pool),
     notificationReadModel: new PgNotificationReadModel(pool),

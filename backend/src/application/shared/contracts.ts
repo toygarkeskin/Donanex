@@ -259,6 +259,29 @@ export interface OrderRepository {
   recordPayment(payment: Row): Promise<void>;
 }
 
+/** İade talebi ve para iadesi kayıtları. Referans: kimlik (UUID) ya da iade numarası. */
+export interface ReturnRepository {
+  nextReference(): Promise<string>;
+  /** Müşterinin kendi paketini kilitler (sipariş sahibi koşulu sorgunun parçası). */
+  lockPackageForUser(packageId: string, userId: string): Promise<Row | null>;
+  /**
+   * Paketteki her ürün için satın alınan adet, fiyat ve şimdiye kadar iade
+   * edilen ya da açık talepte duran adet (reddedilenler sayılmaz).
+   */
+  listReturnableItems(packageId: string): Promise<Row[]>;
+  create(input: Row): Promise<Row>;
+  lockForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
+  listItems(returnId: string): Promise<Row[]>;
+  decide(returnId: string, status: string, storeNote: string | null): Promise<Row>;
+  complete(returnId: string, refundCents: number, conditions: ReadonlyMap<string, string>): Promise<Row>;
+  hasOpen(packageId: string): Promise<boolean>;
+  /** Paketteki her kalem TAMAMLANMIŞ iadelerle tamamen geri geldi mi? */
+  isFullyReturned(packageId: string): Promise<boolean>;
+  refundedCents(packageId: string): Promise<number>;
+  /** Para iadesi kaydı: yalnızca eklenir. */
+  recordRefund(refund: Row): Promise<void>;
+}
+
 export interface SupportRepository {
   createTicket(ticket: Row): Promise<Row>;
   findTicket(ticketId: string, storeId?: string | null): Promise<Row | null>;
@@ -413,6 +436,7 @@ export interface Repositories {
   readonly brands: BrandRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
+  readonly returns: ReturnRepository;
   readonly support: SupportRepository;
   readonly notifications: NotificationRepository;
   readonly feedback: FeedbackRepository;
@@ -505,6 +529,12 @@ export interface OrderReadModel {
   getForStore(ref: OrderRef, storeId: string): Promise<Row | null>;
   listForAdmin(filters: ListFilters): Promise<Row>;
   getForAdmin(ref: OrderRef): Promise<Row | null>;
+}
+
+export interface ReturnReadModel {
+  listForStore(storeId: string, filters: ListFilters): Promise<Row>;
+  getForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
+  listForUser(userId: string, filters: ListFilters): Promise<Row>;
 }
 
 export interface UserReadModel {
@@ -725,6 +755,7 @@ export interface Services {
   readonly storeReadModel: StoreReadModel;
   readonly cartReadModel: CartReadModel;
   readonly orderReadModel: OrderReadModel;
+  readonly returnReadModel: ReturnReadModel;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;

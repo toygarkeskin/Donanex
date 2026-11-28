@@ -12,6 +12,12 @@ import * as CancelOrder from "./commands/CancelOrder";
 import * as UpdatePackageStatus from "./commands/UpdatePackageStatus";
 import * as UpdatePackageShipping from "./commands/UpdatePackageShipping";
 import * as ExpireUnpaidOrders from "./commands/ExpireUnpaidOrders";
+import * as RequestReturn from "./commands/RequestReturn";
+import * as DecideReturn from "./commands/DecideReturn";
+import * as CompleteReturn from "./commands/CompleteReturn";
+import * as ListStoreReturns from "./queries/ListStoreReturns";
+import * as GetStoreReturn from "./queries/GetStoreReturn";
+import * as ListMyReturns from "./queries/ListMyReturns";
 import * as GetCart from "./queries/GetCart";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
@@ -34,6 +40,9 @@ export = defineContext({
     UpdatePackageStatus,
     UpdatePackageShipping,
     ExpireUnpaidOrders,
+    RequestReturn,
+    DecideReturn,
+    CompleteReturn,
   },
   queries: {
     GetCart,
@@ -44,5 +53,8 @@ export = defineContext({
     GetStoreOrder,
     ListAdminOrders,
     GetAdminOrder,
+    ListStoreReturns,
+    GetStoreReturn,
+    ListMyReturns,
   }
 });

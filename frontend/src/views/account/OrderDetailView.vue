@@ -10,6 +10,7 @@ import OrderPackages from "../../components/OrderPackages.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import IadeTalebiFormu from "../../components/IadeTalebiFormu.vue";
 
 const route = useRoute();
 const toast = useToastStore();
@@ -18,6 +19,14 @@ const order = ref(null);
 const loading = ref(true);
 const confirming = ref(false);
 const cancelling = ref(false);
+/** İade penceresinde açık olan paket (yoksa kapalı). */
+const iadePaketi = ref(null);
+
+async function iadeGonderildi(sonuc) {
+  iadePaketi.value = null;
+  toast.success(sonuc.message);
+  await load();
+}
 
 /** Müşteri yalnızca hazırlanmamış paketleri iptal edebilir. */
 const CANCELLABLE = ["pending", "preparing"];
@@ -83,7 +92,7 @@ onMounted(load);
     </AlertBox>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <OrderPackages :packages="order.packages" />
+      <OrderPackages :packages="order.packages" iade-istenebilir @iade="iadePaketi = $event" />
 
       <aside class="card h-fit p-5 text-sm">
         <h2 class="text-base font-semibold text-ink-900">Teslimat</h2>
@@ -102,6 +111,8 @@ onMounted(load);
         </template>
       </aside>
     </div>
+
+    <IadeTalebiFormu :paket="iadePaketi" @kapat="iadePaketi = null" @gonderildi="iadeGonderildi" />
 
     <ConfirmDialog
       :open="confirming"

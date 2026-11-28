@@ -27,7 +27,9 @@ import {
 import {
   ListMyOrdersQuery,
   GetMyOrderQuery,
-  CancelOrderCommand
+  CancelOrderCommand,
+  RequestReturnCommand,
+  ListMyReturnsQuery
 } from "../../../application/ordering";
 import { ApplyForStoreCommand } from "../../../application/stores";
 import {
@@ -222,6 +224,20 @@ export function accountRoutes({
       req.context()
     );
     res.json({ ...result, message: "Siparişiniz iptal edildi." });
+  });
+
+  /* ----- iadeler ----- */
+
+  router.get("/returns", async (req, res) => {
+    res.json(await queries.ask(new ListMyReturnsQuery({ userId: kullanici(req), filters: req.query })));
+  });
+
+  router.post("/returns", async (req, res) => {
+    const talep = await commands.execute<Sonuc>(
+      new RequestReturnCommand({ userId: kullanici(req), packageId: req.body?.packageId, data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...talep, message: `İade talebiniz alındı (${talep.reference}). Mağaza inceleyip size e-postayla dönecek.` });
   });
 
   /* ----- destek ----- */

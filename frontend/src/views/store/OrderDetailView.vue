@@ -11,6 +11,8 @@ import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
+import IadeListesi from "../../components/IadeListesi.vue";
 
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
@@ -33,6 +35,20 @@ const NEXT = {
 };
 
 const nextStatuses = computed(() => NEXT[pkg.value?.status] || []);
+
+/*
+ * Elle "iade edildi" geri alınamaz ve para iadesi kaydı yazar; stok geri
+ * alınmaz. Bu yüzden onay soruluyor ve ne olacağı açıkça yazılıyor.
+ */
+const elleIadeSor = ref(false);
+const kalanTutar = computed(() => Number(pkg.value?.subtotal?.cents || 0) - Number(pkg.value?.refunded?.cents || 0));
+const acikIade = computed(() => (pkg.value?.returns || []).some((r) => ["requested", "approved"].includes(r.status)));
+const iadeBaglantisi = (r) => ({ name: "store-return", params: { ...magazaParams.value, returnRef: r.reference } });
+
+function durumSec(status) {
+  if (status === "refunded") elleIadeSor.value = true;
+  else setStatus(status);
+}
 
 async function load() {
   loading.value = true;
@@ -131,6 +147,14 @@ onMounted(load);
           </ul>
         </section>
 
+        <section v-if="pkg.returns?.length" class="card p-5">
+          <h2 class="text-base font-semibold text-ink-900">İade talepleri</h2>
+          <div class="mt-3"><IadeListesi :iadeler="pkg.returns" :baglanti="iadeBaglantisi" /></div>
+          <p v-if="Number(pkg.refunded?.cents) > 0" class="mt-3 text-sm text-ink-600">
+            Bu paket için toplam para iadesi: <strong class="text-ink-900">{{ money(pkg.refunded) }}</strong>
+          </p>
+        </section>
+
         <section class="card p-5">
           <h2 class="text-base font-semibold text-ink-900">Kargo bilgileri</h2>
           <form class="mt-4 space-y-4" @submit.prevent="saveShipping">
@@ -176,12 +200,15 @@ onMounted(load);
               type="button"
               class="btn-secondary justify-start"
               :disabled="savingStatus || (pkg.orderStatus === 'pending_payment' && status !== 'cancelled')"
-              @click="setStatus(status)"
+              @click="durumSec(status)"
             >
               {{ PACKAGE_STATUS[status].label }}
             </button>
           </div>
           <p v-else class="mt-3 text-sm text-ink-500">Bu paket son durumunda.</p>
+          <p v-if="pkg.status === 'delivered'" class="mt-3 text-xs text-ink-500">
+            Müşteri teslimden sonra 14 gün içinde iade talebi açabilir; talepler İadeler sayfasında.
+          </p>
         </section>
 
         <section class="card p-5 text-sm">
@@ -202,5 +229,19 @@ onMounted(load);
         </section>
       </aside>
     </div>
+
+    <ConfirmDialog
+      :open="elleIadeSor"
+      :busy="savingStatus"
+      title="Paket iade edildi olarak işaretlensin mi?"
+      :message="
+        acikIade
+          ? 'Bu pakette açık bir iade talebi var. Önce talebi sonuçlandırın.'
+          : `Kalan ${money(kalanTutar)} için para iadesi kaydı yazılır ve geri alınamaz. Stok geri ALINMAZ: geri gelen ürünü iade talebi üzerinden stoğa alın.`
+      "
+      confirm-label="İade edildi olarak işaretle"
+      @confirm="acikIade ? (elleIadeSor = false) : setStatus('refunded').then(() => (elleIadeSor = false))"
+      @cancel="elleIadeSor = false"
+    />
   </div>
 </template>

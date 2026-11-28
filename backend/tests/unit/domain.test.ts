@@ -275,6 +275,7 @@ test("Paket yaşam döngüsü basamak atlamaya izin vermez", () => {
   assert.throws(() => assertPackageTransition(PackageStatus.CANCELLED, PackageStatus.PREPARING), ConflictError);
   assert.equal(releasesStock(PackageStatus.CANCELLED), true);
   assert.equal(releasesStock(PackageStatus.SHIPPED), false);
+  assert.equal(releasesStock(PackageStatus.REFUNDED), false, "iade stoğu kalem kalem, ürün geri gelince döner");
   assert.equal(canCustomerCancel(PackageStatus.SHIPPED), false);
   assert.equal(canCustomerCancel(PackageStatus.PREPARING), true);
 });

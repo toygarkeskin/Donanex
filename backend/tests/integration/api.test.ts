@@ -2930,3 +2930,148 @@ test("soru-cevap: müşteri sorar, yalnızca satıcı yanıtlar, soran haber al�
   assert.match(String(bildirim.bildirim.url), /#sorular$/);
   assert.ok(await app.outbox.waitFor((m) => m.subject.startsWith("Sorunuz yanıtlandı")), "e-posta da gider");
 });
+
+/* ================================================= iade (cayma) akışı */
+
+test("iade: teslimden sonra talep, ret, onay, kalem kalem stoğa kabul, para iadesi, paket iade edildi", opts, async () => {
+  const a = await denemeUrunu("100.00", 10);
+  const b = await denemeUrunu("50.00", 10);
+  const { magazaci, storeId } = a;
+
+  const email = `iade${Date.now()}@example.com`;
+  const musteri = new Client(app.base);
+  assert.equal((await musteri.post("/api/auth/register", { fullName: "İade Deneme", email, password: "IadeTest2026" })).status, 201);
+  assert.ok((await musteri.signIn(email, "IadeTest2026")).ok);
+
+  await musteri.post("/api/cart/items", { productId: a.urun.id, quantity: 2 });
+  await musteri.post("/api/cart/items", { productId: b.urun.id, quantity: 1 });
+  const iletisim = { email, fullName: "İade Deneme", phone: "0555 000 77 88" };
+  const siparis = await musteri.post("/api/orders", checkout({ contact: iletisim }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+  const no = siparis.data.orderNumber as string;
+  const paketYolu = `/api/stores/${storeId}/orders/${no}`;
+  const paketId = (await magazaci.get(paketYolu)).data.packageId as string;
+  const stokA = await a.stokOku();
+  const stokB = await b.stokOku();
+
+  // Teslim edilmeden talep açılamaz.
+  const kalem = (urun: Row, quantity: number) => ({ productId: urun.id, quantity });
+  const erken = await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(a.urun, 1)] });
+  assert.equal(erken.status, 409, JSON.stringify(erken.data));
+
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    assert.equal((await magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+  }
+  const detay = (await musteri.get(`/api/me/orders/${no}`)).data;
+  assert.ok(detay.packages[0].returnableUntil, "son iade tarihi gösterilir");
+  assert.deepEqual(detay.packages[0].returns, []);
+
+  // Başkası bu paket için talep açamaz.
+  const yabanci = new Client(app.base);
+  assert.ok((await yabanci.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await yabanci.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(a.urun, 1)] })).status, 404);
+
+  // Doğrulama: fazla adet, "diğer" açıklamasız.
+  assert.equal((await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(a.urun, 3)] })).status, 409);
+  assert.equal((await musteri.post("/api/me/returns", { packageId: paketId, reason: "other", items: [kalem(a.urun, 1)] })).status, 400);
+
+  // 1) Talep, ret (gerekçe zorunlu). Reddedilen adet yeniden istenebilir.
+  const sira1 = app.outbox.messages.length;
+  const ilk = await musteri.post("/api/me/returns", { packageId: paketId, reason: "changed_mind", items: [kalem(a.urun, 1)] });
+  assert.equal(ilk.status, 201, JSON.stringify(ilk.data));
+  assert.match(ilk.data.reference, /^IA-\d{4}-\d{6}$/);
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.includes(ilk.data.reference), 5000, sira1), "talep e-postası");
+  assert.equal(
+    (await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(b.urun, 1)] })).status,
+    409,
+    "pakette aynı anda tek açık talep"
+  );
+  const kararYolu = (ref: string) => `/api/stores/${storeId}/returns/${ref}`;
+  assert.equal((await magazaci.post(`${kararYolu(ilk.data.reference)}/complete`, { items: [] })).status, 409, "onaysız tamamlanmaz");
+  assert.equal((await magazaci.post(`${kararYolu(ilk.data.reference)}/decision`, { decision: "reject" })).status, 400, "ret gerekçesiz olmaz");
+  const ret = await magazaci.post(`${kararYolu(ilk.data.reference)}/decision`, { decision: "reject", note: "Ambalaj açılmış." });
+  assert.equal(ret.status, 200, JSON.stringify(ret.data));
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.startsWith("İade talebiniz reddedildi"), 5000, sira1));
+  assert.equal((await musteri.post(`${kararYolu(ilk.data.reference)}/decision`, { decision: "approve" })).status, 403, "müşteri karar veremez");
+
+  // 2) Talep, onay; elle "iade edildi" engellenir; tamamla (yeniden satılabilir).
+  const ikinci = await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", note: "Açılmıyor.", items: [kalem(a.urun, 1)] });
+  assert.equal(ikinci.status, 201, JSON.stringify(ikinci.data));
+  const liste = (await magazaci.get(`/api/stores/${storeId}/returns?status=requested`)).data;
+  assert.ok(liste.items.some((r: Row) => r.reference === ikinci.data.reference), "mağaza listesinde");
+  assert.equal((await magazaci.get(kararYolu(ikinci.data.reference))).data.items[0].quantity, 1);
+  assert.equal((await magazaci.post(`${kararYolu(ikinci.data.reference)}/decision`, { decision: "approve" })).status, 200);
+  assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "refunded" })).status, 409, "açık talep varken elle iade yok");
+  const tamam = await magazaci.post(`${kararYolu(ikinci.data.reference)}/complete`, {
+    items: [{ productId: a.urun.id, condition: "resaleable" }]
+  });
+  assert.equal(tamam.status, 200, JSON.stringify(tamam.data));
+  assert.equal(Number(tamam.data.refundCents), 10000);
+  assert.equal(tamam.data.packageStatus, "delivered", "paketin kalanı müşteride");
+  assert.equal(await a.stokOku(), stokA + 1, "yeniden satılabilir ürün stoğa döndü");
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.startsWith("İadeniz tamamlandı"), 5000, sira1));
+
+  // Cayma süresi dolduysa talep açılamaz.
+  await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '15 days' WHERE id = $1", [paketId]);
+  const gec = await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(b.urun, 1)] });
+  assert.equal(gec.status, 409);
+  assert.match(String(gec.data.message), /süresi doldu/);
+  await app.pool.query("UPDATE order_packages SET delivered_at = NOW() WHERE id = $1", [paketId]);
+
+  // 3) Kalan her şey: biri hasarlı, stoğa girmez; paket "iade edildi" olur.
+  const ucuncu = await musteri.post("/api/me/returns", {
+    packageId: paketId,
+    reason: "damaged_in_shipping",
+    items: [kalem(a.urun, 1), kalem(b.urun, 1)]
+  });
+  assert.equal(ucuncu.status, 201, JSON.stringify(ucuncu.data));
+  await magazaci.post(`${kararYolu(ucuncu.data.reference)}/decision`, { decision: "approve" });
+  const eksik = await magazaci.post(`${kararYolu(ucuncu.data.reference)}/complete`, { items: [{ productId: a.urun.id, condition: "damaged" }] });
+  assert.equal(eksik.status, 400, "her kalem işaretlenmeli");
+  const son = await magazaci.post(`${kararYolu(ucuncu.data.reference)}/complete`, {
+    items: [
+      { productId: a.urun.id, condition: "damaged" },
+      { productId: b.urun.id, condition: "resaleable" }
+    ]
+  });
+  assert.equal(son.status, 200, JSON.stringify(son.data));
+  assert.equal(son.data.packageStatus, "refunded");
+  assert.equal(await a.stokOku(), stokA + 1, "hasarlı ürün stoğa girmedi");
+  assert.equal(await b.stokOku(), stokB + 1);
+
+  const sonDetay = (await musteri.get(`/api/me/orders/${no}`)).data;
+  assert.equal(sonDetay.packages[0].status, "refunded");
+  assert.equal(sonDetay.packages[0].refunded.cents, 25000, "iki iade: 100 + (100 + 50)");
+  assert.equal(sonDetay.packages[0].returns.length, 3);
+  const iadeler = await app.pool.query("SELECT kind, amount_cents FROM refunds WHERE package_id = $1 ORDER BY created_at", [paketId]);
+  assert.deepEqual(
+    iadeler.rows.map((r) => [r.kind, Number(r.amount_cents)]),
+    [
+      ["return", 10000],
+      ["return", 15000]
+    ]
+  );
+  assert.equal((await musteri.post("/api/me/returns", { packageId: paketId, reason: "defective", items: [kalem(b.urun, 1)] })).status, 409);
+  assert.equal((await musteri.get("/api/me/returns")).data.total, 3);
+});
+
+test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {
+  const { magazaci, storeId, urun, stokOku } = await denemeUrunu("80.00", 10);
+  const alici = new Client(app.base);
+  assert.ok((await alici.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await alici.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+  const siparis = await alici.post("/api/orders", checkout());
+  await alici.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+  const paketYolu = `/api/stores/${storeId}/orders/${siparis.data.orderNumber}`;
+  for (const status of ["preparing", "shipped", "delivered"]) await magazaci.patch(`${paketYolu}/status`, { status });
+  const stok = await stokOku();
+  assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "refunded" })).status, 200);
+  assert.equal(await stokOku(), stok);
+  const paketId = (await magazaci.get(paketYolu)).data.packageId;
+  const kayit = await app.pool.query("SELECT kind, amount_cents FROM refunds WHERE package_id = $1", [paketId]);
+  assert.deepEqual(
+    kayit.rows.map((r) => [r.kind, Number(r.amount_cents)]),
+    [["manual", 16000]]
+  );
+});

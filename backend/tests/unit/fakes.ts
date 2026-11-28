@@ -43,6 +43,8 @@ function createStore(seed: Partial<FakeState> = {}) {
     packages: [],
     orderItems: [],
     payments: [],
+    refunds: [],
+    returnRequests: [],
     outbox: [],
     audit: [],
     ...seed
@@ -182,6 +184,18 @@ function createStore(seed: Partial<FakeState> = {}) {
       },
       recordPayment: async (payment: Row) => {
         s.payments.push(payment);
+      }
+    },
+
+    // Yalnızca elle iade (UpdatePackageStatus) için gerekenler; iade talebi
+    // akışı veritabanıyla entegrasyon testinde sınanıyor.
+    returns: {
+      hasOpen: async (packageId: string) =>
+        s.returnRequests.some((r) => r.packageId === packageId && ["requested", "approved"].includes(r.status)),
+      refundedCents: async (packageId: string) =>
+        s.refunds.filter((r) => r.packageId === packageId).reduce((t, r) => t + r.amountCents, 0),
+      recordRefund: async (refund: Row) => {
+        s.refunds.push(refund);
       }
     },
 

@@ -4,6 +4,16 @@ import type { Pool } from "pg";
 import { escapeLike, money, binder, paginate } from "./sql";
 import type { ListFilters, OrderReadModel, Row } from "../../../../application/shared/contracts";
 import type { OrderRef } from "../../../../domain/ordering/orderReference";
+import { RETURN_WINDOW_DAYS } from "../../../../domain/ordering/ReturnRequest";
+import { PACKAGE_RETURNS } from "./PgReturnReadModel";
+
+/** Paketin iade bilgisi: teslim anı, son iade tarihi, iade edilen tutar, talepler. */
+const PACKAGE_RETURN_FIELDS = `
+  'deliveredAt', op.delivered_at,
+  'returnableUntil', CASE WHEN op.status = 'delivered' AND op.delivered_at IS NOT NULL
+                          THEN op.delivered_at + INTERVAL '${RETURN_WINDOW_DAYS} days' END,
+  'refunded', ${money("(SELECT COALESCE(SUM(rf.amount_cents), 0) FROM refunds rf WHERE rf.package_id = op.id)")},
+  'returns', ${PACKAGE_RETURNS("op.id")}`;
 
 /** Bir paketin ürün satırları — alt sorgu olarak JSON üretir. */
 const ITEMS = `
@@ -20,8 +30,14 @@ const ITEMS = `
     FROM order_items oi WHERE oi.package_id = op.id
   ), '[]'::json)`;
 
-/** Siparişin mağaza bazlı paketleri. */
-const PACKAGES = `
+/**
+ * Siparişin mağaza bazlı paketleri.
+ *
+ * İade alanları (talepler, notlar, iade tutarı) yalnızca hesaba bağlı
+ * görünümlerde var; takip koduyla açılan misafir takibinde YOK: takip yanıtı
+ * kişisel ya da serbest metin taşımıyor.
+ */
+const paketler = (iadeli: boolean): string => `
   COALESCE((
     SELECT json_agg(json_build_object(
       'id', op.id,
@@ -33,12 +49,14 @@ const PACKAGES = `
       'carrier', op.carrier,
       'trackingNumber', op.tracking_number,
       'trackingUrl', op.tracking_url,
-      'items', ${ITEMS}
+      'items', ${ITEMS}${iadeli ? `, ${PACKAGE_RETURN_FIELDS}` : ""}
     ) ORDER BY st.name)
     FROM order_packages op
     JOIN stores st ON st.id = op.store_id
     WHERE op.order_id = o.id
   ), '[]'::json)`;
+const PACKAGES = paketler(true);
+const PACKAGES_PUBLIC = paketler(false);
 
 const SUMMARY = `
   o.id, o.order_number AS "orderNumber", o.status, o.placed_at AS "placedAt",
@@ -100,7 +118,7 @@ export class PgOrderReadModel implements OrderReadModel {
    */
   async getByTrackingCode(orderNumber: string, trackingCodeHash: string): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `SELECT ${SUMMARY}, ${PACKAGES} AS packages
+      `SELECT ${SUMMARY}, ${PACKAGES_PUBLIC} AS packages
        FROM orders o
        WHERE o.order_number = $1 AND o.tracking_code_hash = $2`,
       [orderNumber, trackingCodeHash]
@@ -147,7 +165,10 @@ export class PgOrderReadModel implements OrderReadModel {
               o.status AS "orderStatus", o.note,
               o.contact_full_name AS "customerName", o.contact_phone AS "customerPhone",
               o.shipping_address AS "shippingAddress",
-              ${ITEMS} AS items
+              ${ITEMS} AS items,
+              op.delivered_at AS "deliveredAt",
+              ${money("(SELECT COALESCE(SUM(rf.amount_cents), 0) FROM refunds rf WHERE rf.package_id = op.id)")} AS refunded,
+              ${PACKAGE_RETURNS("op.id")} AS returns
        FROM order_packages op
        JOIN orders o ON o.id = op.order_id
        WHERE ${REFERANS("op.id")} AND op.store_id = $3`,

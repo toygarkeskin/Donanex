@@ -80,6 +80,48 @@ export const PACKAGE_STATUS = {
   refunded: { label: "İade edildi", tone: "bad" }
 };
 
+export const RETURN_STATUS = {
+  requested: { label: "İnceleniyor", tone: "warn" },
+  approved: { label: "Onaylandı, ürün bekleniyor", tone: "info" },
+  rejected: { label: "Reddedildi", tone: "bad" },
+  completed: { label: "Tamamlandı", tone: "good" }
+};
+
+/** İade sebepleri; sunucudaki ReturnReason ile aynı anahtarlar. */
+export const RETURN_REASONS = {
+  defective: "Ürün arızalı / çalışmıyor",
+  wrong_item: "Yanlış ürün gönderildi",
+  not_as_described: "Ürün açıklamayla uyuşmuyor",
+  damaged_in_shipping: "Kargoda hasar görmüş",
+  changed_mind: "Vazgeçtim (cayma hakkı)",
+  other: "Diğer"
+};
+
+export const ITEM_CONDITION = {
+  resaleable: { label: "Yeniden satılabilir", tone: "good" },
+  damaged: { label: "Hasarlı", tone: "bad" }
+};
+
+/** Bir paketteki ürünlerden iade istenebilecek adet: reddedilmemiş taleplerdekiler düşülür. */
+export function iadeEdilebilirAdet(pkg, productId) {
+  const kalem = (pkg.items || []).find((i) => i.productId === productId);
+  if (!kalem) return 0;
+  const istenen = (pkg.returns || [])
+    .filter((r) => r.status !== "rejected")
+    .flatMap((r) => r.items)
+    .filter((i) => i.productId === productId)
+    .reduce((t, i) => t + i.quantity, 0);
+  return Math.max(0, kalem.quantity - istenen);
+}
+
+/** Paket için şimdi yeni iade talebi açılabilir mi? */
+export function iadeAcilabilir(pkg, simdi = Date.now()) {
+  if (pkg.status !== "delivered" || !pkg.returnableUntil) return false;
+  if (new Date(pkg.returnableUntil).getTime() < simdi) return false;
+  if ((pkg.returns || []).some((r) => r.status === "requested" || r.status === "approved")) return false;
+  return (pkg.items || []).some((i) => iadeEdilebilirAdet(pkg, i.productId) > 0);
+}
+
 export const PRODUCT_STATUS = {
   draft: { label: "Taslak", tone: "neutral" },
   active: { label: "Yayında", tone: "good" },

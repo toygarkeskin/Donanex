@@ -12,7 +12,8 @@ const ORDER_LOCK = `
 const PACKAGE = `
   id, order_id AS "orderId", store_id AS "storeId", status,
   subtotal_cents AS "subtotalCents", stock_released AS "stockReleased",
-  carrier, tracking_number AS "trackingNumber", tracking_url AS "trackingUrl"`;
+  carrier, tracking_number AS "trackingNumber", tracking_url AS "trackingUrl",
+  delivered_at AS "deliveredAt"`;
 
 export class PgOrderRepository implements OrderRepository {
   private readonly db: Db;
@@ -177,7 +178,11 @@ export class PgOrderRepository implements OrderRepository {
 
   async setPackageStatus(packageId: string, status: string): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `UPDATE order_packages SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING ${PACKAGE}`,
+      // Teslim anı ayrıca tutuluyor: cayma (iade) süresi ondan sayılıyor.
+      `UPDATE order_packages
+       SET status = $1::varchar, updated_at = NOW(),
+           delivered_at = CASE WHEN $1::varchar = 'delivered' THEN NOW() ELSE delivered_at END
+       WHERE id = $2 RETURNING ${PACKAGE}`,
       [status, packageId]
     );
     return rows[0] || null;

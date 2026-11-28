@@ -1,8 +1,9 @@
 <script setup>
 import AppIcon from "./AppIcon.vue";
-import { money, formatDate, safeUrl, PACKAGE_STATUS } from "../lib/format";
+import { money, formatDate, safeUrl, PACKAGE_STATUS, iadeAcilabilir } from "../lib/format";
 import StatusBadge from "./StatusBadge.vue";
 import ProductImage from "./ProductImage.vue";
+import IadeListesi from "./IadeListesi.vue";
 
 /**
  * Siparişin mağaza bazlı paketleri. Çok satıcılı yapıda bir sipariş birden
@@ -10,8 +11,11 @@ import ProductImage from "./ProductImage.vue";
  */
 defineProps({
   packages: { type: Array, default: () => [] },
-  showStore: { type: Boolean, default: true }
+  showStore: { type: Boolean, default: true },
+  // Müşterinin kendi sipariş sayfası: iade talebi açılabilir.
+  iadeIstenebilir: { type: Boolean, default: false }
 });
+const emit = defineEmits(["iade"]);
 </script>
 
 <template>
@@ -54,6 +58,31 @@ defineProps({
           Kargo takip sayfasını aç →
         </a>
       </footer>
+
+      <!-- İade: talepler ve yeni talep düğmesi (yalnızca müşterinin kendi sayfasında). -->
+      <div
+        v-if="pkg.returns?.length || (iadeIstenebilir && pkg.status === 'delivered' && pkg.returnableUntil)"
+        class="space-y-3 border-t border-ink-100 px-4 py-3"
+      >
+        <div v-if="iadeIstenebilir && pkg.returnableUntil" class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm text-ink-600">
+            <AppIcon name="iade" :size="16" class="text-ink-400" />
+            <template v-if="new Date(pkg.returnableUntil).getTime() < Date.now()">
+              İade süresi {{ formatDate(pkg.returnableUntil, false) }} tarihinde doldu
+            </template>
+            <template v-else>
+              Son iade tarihi: <strong class="text-ink-800">{{ formatDate(pkg.returnableUntil) }}</strong>
+            </template>
+          </p>
+          <button v-if="iadeAcilabilir(pkg)" type="button" class="btn-secondary text-sm" @click="emit('iade', pkg)">
+            İade talebi oluştur
+          </button>
+        </div>
+        <IadeListesi :iadeler="pkg.returns || []" />
+        <p v-if="Number(pkg.refunded?.cents) > 0" class="text-sm text-ink-600">
+          Bu paket için toplam iade: <strong class="text-ink-900">{{ money(pkg.refunded) }}</strong>
+        </p>
+      </div>
     </section>
   </div>
 </template>

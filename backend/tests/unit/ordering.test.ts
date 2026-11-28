@@ -341,17 +341,38 @@ test("Paket durumu basamak atlayamaz, teslimde sipariş tamamlanır", async () =
   assert.equal(store.state.orders[0].status, "completed", "tüm paketler teslim olunca sipariş tamamlanır");
 });
 
-test("İade edilen paketin stoğu geri döner", async () => {
+test("Elle iade edilen paketin stoğu geri DÖNMEZ, kalan tutar için para iadesi kaydedilir", async () => {
   const { bus, store, stock } = setup();
   const { order } = await placeOrder(bus);
   await bus.execute<Row>(new ProcessPaymentCommand({ orderId: order.orderId, trackingCode: TRACKING_CODE, outcome: "success" }));
 
   const pkg = store.state.packages[0];
   const context = storeContext(S1);
+  const once = stock(P1);
   for (const status of ["preparing", "shipped", "delivered", "refunded"]) {
     await bus.execute<Row>(new UpdatePackageStatusCommand({ storeId: S1, packageId: pkg.id, status }), context);
   }
-  assert.equal(stock(P1), 5);
+  assert.equal(stock(P1), once, "teslim edilmiş ürün geri gelmeyebilir; stoğa iade talebiyle alınır");
+  assert.equal(store.state.refunds.length, 1);
+  assert.equal(store.state.refunds[0].kind, "manual");
+  assert.equal(store.state.refunds[0].amountCents, pkg.subtotalCents);
+});
+
+test("Açık iade talebi varken paket elle iade edilemez", async () => {
+  const { bus, store } = setup();
+  const { order } = await placeOrder(bus);
+  await bus.execute<Row>(new ProcessPaymentCommand({ orderId: order.orderId, trackingCode: TRACKING_CODE, outcome: "success" }));
+  const pkg = store.state.packages[0];
+  const context = storeContext(S1);
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    await bus.execute<Row>(new UpdatePackageStatusCommand({ storeId: S1, packageId: pkg.id, status }), context);
+  }
+  store.state.returnRequests.push({ packageId: pkg.id, status: "requested" });
+  await assert.rejects(
+    bus.execute<Row>(new UpdatePackageStatusCommand({ storeId: S1, packageId: pkg.id, status: "refunded" }), context),
+    ConflictError
+  );
+  assert.equal(store.state.refunds.length, 0);
 });
 
 /* ------------------------------------------------- süresi dolan sipariş */

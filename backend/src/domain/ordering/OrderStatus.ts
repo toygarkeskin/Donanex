@@ -55,11 +55,15 @@ const PACKAGE_TRANSITIONS: Readonly<Record<PackageStatusKind, readonly PackageSt
   [PackageStatus.REFUNDED]: []
 });
 
-/** Bu durumlara geçen paketin ayırdığı stok ürüne geri verilir. */
-const STOCK_RELEASING: readonly PackageStatusKind[] = Object.freeze([
-  PackageStatus.CANCELLED,
-  PackageStatus.REFUNDED
-]);
+/**
+ * Bu durumlara geçen paketin ayırdığı stok ürüne geri verilir.
+ *
+ * Yalnızca İPTAL: ürün mağazadan hiç çıkmadı. İADE (refunded) stoğu otomatik
+ * geri VERMİYOR: teslim edilmiş ürün geri gelmeyebilir ya da hasarlı
+ * gelebilir. Stoğa geri kabul iade talebinde kalem kalem, mağaza ürünü
+ * "yeniden satılabilir" işaretlediğinde yapılıyor (bkz. CompleteReturn).
+ */
+const STOCK_RELEASING: readonly PackageStatusKind[] = Object.freeze([PackageStatus.CANCELLED]);
 
 /** Müşteri kendi siparişini yalnızca hazırlık başlamadan iptal edebilir. */
 const CUSTOMER_CANCELLABLE: readonly PackageStatusKind[] = Object.freeze([

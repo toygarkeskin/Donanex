@@ -8,7 +8,7 @@ import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { changePackageStatus } from "../services/releaseStock";
 import { orderReference } from "../../../domain/ordering/orderReference";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
+import type { Cache, IdGenerator, Row, UnitOfWork } from "../../shared/contracts";
 
 export class UpdatePackageStatusCommand extends Command {
   readonly storeId: string;
@@ -30,10 +30,12 @@ export class UpdatePackageStatusCommand extends Command {
 export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCommand, Row, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly cache: Cache;
+  private readonly ids: IdGenerator;
 
-  constructor({ unitOfWork, cache }: { unitOfWork: UnitOfWork; cache: Cache }) {
+  constructor({ unitOfWork, cache, ids }: { unitOfWork: UnitOfWork; cache: Cache; ids: IdGenerator }) {
     this.unitOfWork = unitOfWork;
     this.cache = cache;
+    this.ids = ids;
   }
 
   async handle(
@@ -59,6 +61,29 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
         throw new ConflictError("Ödeme tamamlanmadan paket hazırlanamaz.");
       }
 
+      /*
+       * Elle "iade edildi": paketin kalan tutarı için para iadesi kaydı yazılır,
+       * stok GERİ VERİLMEZ (ürün geri gelmemiş ya da hasarlı olabilir; geri
+       * gelen ürün iade talebiyle kalem kalem stoğa alınır). Açık talep varken
+       * yapılamaz: aynı kalem iki kez iade edilirdi.
+       */
+      if (status === PackageStatus.REFUNDED && pkg.status !== PackageStatus.REFUNDED) {
+        if (await repos.returns.hasOpen(pkg.id)) {
+          throw new ConflictError("Bu pakette açık bir iade talebi var; önce talebi sonuçlandırın.");
+        }
+        const kalan = Number(pkg.subtotalCents) - (await repos.returns.refundedCents(pkg.id));
+        if (kalan > 0 && pkg.status === PackageStatus.DELIVERED) {
+          await repos.returns.recordRefund({
+            id: this.ids.uuid(),
+            orderId: order.id,
+            packageId: pkg.id,
+            returnId: null,
+            amountCents: kalan,
+            kind: "manual"
+          });
+        }
+      }
+
       const updated = await changePackageStatus(repos, { order, pkg, status });
 
       await repos.outbox.add(
@@ -82,7 +107,7 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
       return updated;
     });
 
-    // İptal ve iade stoğu geri verir.
+    // İptal stoğu geri verir.
     await this.cache.deleteByPrefix("catalog:");
     return result;
   }

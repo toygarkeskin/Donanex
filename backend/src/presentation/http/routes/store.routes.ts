@@ -20,7 +20,11 @@ import {
   ListStoreOrdersQuery,
   GetStoreOrderQuery,
   UpdatePackageStatusCommand,
-  UpdatePackageShippingCommand
+  UpdatePackageShippingCommand,
+  ListStoreReturnsQuery,
+  GetStoreReturnQuery,
+  DecideReturnCommand,
+  CompleteReturnCommand
 } from "../../../application/ordering";
 import {
   GetStoreForMemberQuery,
@@ -233,6 +237,44 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
       req.context()
     );
     res.json({ ...result, message: "Kargo bilgileri kaydedildi." });
+  });
+
+  /* ----- iadeler ----- */
+
+  router.get("/:storeId/returns", may("order:read"), async (req, res) => {
+    res.json(
+      await queries.ask(new ListStoreReturnsQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context())
+    );
+  });
+
+  router.get("/:storeId/returns/:returnRef", may("order:read"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetStoreReturnQuery({ storeId: yol(req, "storeId"), returnRef: yol(req, "returnRef") }),
+        req.context()
+      )
+    );
+  });
+
+  router.post("/:storeId/returns/:returnRef/decision", may("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new DecideReturnCommand({
+        storeId: yol(req, "storeId"),
+        returnRef: yol(req, "returnRef"),
+        decision: req.body?.decision,
+        note: req.body?.note
+      }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.status === "approved" ? "İade onaylandı." : "İade reddedildi." });
+  });
+
+  router.post("/:storeId/returns/:returnRef/complete", may("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new CompleteReturnCommand({ storeId: yol(req, "storeId"), returnRef: yol(req, "returnRef"), items: req.body?.items }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "İade tamamlandı; para iadesi kaydedildi." });
   });
 
   /* ----- çalışanlar ----- */
