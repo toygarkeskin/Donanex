@@ -260,3 +260,4 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 | `DELETE /api/me/sessions/:id` | Oturumu uzaktan kapatır; o oturumun erişim jetonu hemen `401` alır, yenileme jetonları iptal. Başkasının oturumu `404`. |
 | `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
 | `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |
+| `POST /api/me/email/verification` | Yeni e-posta doğrulama bağlantısı gönderir (3 gün geçerli; önceki bağlantı geçersiz olur). Adres zaten doğrulanmışsa göndermez: `{ sent: false, alreadyVerified: true }`. 15 dakikada 5 istek. |

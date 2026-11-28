@@ -88,7 +88,7 @@ const templates: Record<string, Template> = {
       kind: "user.registered",
       title: "Donanex'a hoş geldiniz",
       body: "Hesabınız oluşturuldu. E-posta adresinizi doğrulayarak tüm özellikleri kullanabilirsiniz.",
-      url: "/hesabim/profil"
+      url: "/hesabim/ayarlar"
     }
   ],
 
@@ -108,7 +108,7 @@ const templates: Record<string, Template> = {
       kind: "user.password_changed",
       title: "Parolanız değiştirildi",
       body: "Diğer cihazlardaki oturumlarınız kapatıldı. Bu işlemi siz yapmadıysanız destek ekibine yazın.",
-      url: "/hesabim/profil"
+      url: "/hesabim/ayarlar"
     }
   ],
 
@@ -119,7 +119,7 @@ const templates: Record<string, Template> = {
       kind: "user.passkey_added",
       title: "Yeni passkey eklendi",
       body: `"${String(payload.passkeyName ?? "")}" ile artık parolasız giriş yapabilirsiniz. Siz eklemediyseniz hemen silin.`,
-      url: "/hesabim/profil"
+      url: "/hesabim/ayarlar"
     }
   ],
 
@@ -141,7 +141,7 @@ const templates: Record<string, Template> = {
       kind: "user.passkey_removed",
       title: "Passkey silindi",
       body: `"${String(payload.passkeyName ?? "")}" artık giriş için kullanılamaz. Siz silmediyseniz parolanızı değiştirin.`,
-      url: "/hesabim/profil"
+      url: "/hesabim/ayarlar"
     }
   ],
 

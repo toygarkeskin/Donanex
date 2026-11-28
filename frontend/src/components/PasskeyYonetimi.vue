@@ -9,7 +9,7 @@ import AlertBox from "./AlertBox.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 
 /*
- * Passkey yönetimi (Hesap bilgilerim). Ekle, adlandır, sil.
+ * Passkey yönetimi (Ayarlar). Ekle, adlandır, sil.
  *
  * Her cihaz ayrı bir passkey: telefon, iş bilgisayarı… Eşitlenen passkey'ler
  * (iCloud Anahtar Zinciri, Google Parola Yöneticisi) o hesabın bütün

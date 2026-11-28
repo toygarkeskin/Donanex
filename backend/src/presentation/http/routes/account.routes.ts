@@ -21,7 +21,8 @@ import {
   GetSecurityOverviewQuery,
   RevokeSessionCommand,
   RevokeOtherSessionsCommand,
-  ForgetTrustedDevicesCommand
+  ForgetTrustedDevicesCommand,
+  ResendEmailVerificationCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -68,6 +69,15 @@ export function accountRoutes({
       req.context()
     );
     res.json({ ...profile, message: "Bilgileriniz güncellendi." });
+  });
+
+  /** Doğrulama bağlantısını yeniden gönderir (önceki bağlantı geçersiz olur). */
+  router.post("/email/verification", limiters.emailVerification, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new ResendEmailVerificationCommand({ userId: kullanici(req) }), req.context());
+    res.json({
+      ...sonuc,
+      message: sonuc.alreadyVerified ? "E-posta adresiniz zaten doğrulanmış." : `Doğrulama bağlantısı ${sonuc.email} adresine gönderildi.`
+    });
   });
 
   /* ----- güvenlik merkezi (yalnızca kendi hesabı) ----- */

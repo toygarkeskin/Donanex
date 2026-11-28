@@ -249,8 +249,8 @@ async function signOut() {
                 <RouterLink :to="{ name: 'account-tickets' }" class="block px-4 py-2 text-sm hover:bg-ink-50">
                   Destek Taleplerim
                 </RouterLink>
-                <RouterLink :to="{ name: 'account-profile' }" class="block px-4 py-2 text-sm hover:bg-ink-50">
-                  Hesap Bilgilerim
+                <RouterLink :to="{ name: 'account-settings' }" class="block px-4 py-2 text-sm hover:bg-ink-50">
+                  Ayarlar
                 </RouterLink>
 
                 <hr class="my-1 border-ink-200" />

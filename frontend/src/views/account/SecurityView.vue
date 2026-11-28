@@ -7,14 +7,17 @@ import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
-import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
+import { RouterLink } from "vue-router";
+import { useHesapRotalari } from "../../lib/hesapRotalari";
 
 /*
- * Güvenlik merkezi: puan ve öneriler, açık oturumlar (uzaktan kapatma),
- * passkey'ler, hatırlanan cihazlar ve son güvenlik olayları. Hepsi
- * kullanıcının kendi verisi; puan sunucuda gerçek kontrollere göre hesaplanıyor.
+ * Güvenlik merkezi: puan ve öneriler, açık oturumlar (uzaktan kapatma) ve
+ * son güvenlik olayları. Hepsi kullanıcının kendi verisi; puan sunucuda
+ * gerçek kontrollere göre hesaplanıyor. Değiştirilebilen ayarlar (parola,
+ * e-posta doğrulama, passkey, hatırlanan cihazlar) Ayarlar sayfasında.
  */
 const toast = useToastStore();
+const rotalar = useHesapRotalari();
 const veri = ref(null);
 const hata = ref("");
 const kapatilacak = ref(null);
@@ -101,16 +104,6 @@ async function digerleriniKapat() {
   }
 }
 
-async function cihazlariUnut() {
-  try {
-    const r = await api.delete("/me/trusted-devices");
-    toast.success(r.message);
-    await yukle();
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
-
 onMounted(yukle);
 </script>
 
@@ -190,18 +183,11 @@ onMounted(yukle);
         </ul>
       </section>
 
-      <PasskeyYonetimi @degisti="yukle" />
-
-      <!-- Hatırlanan cihazlar -->
-      <section class="card flex flex-wrap items-center justify-between gap-3 p-5">
-        <div>
-          <h2 class="text-base font-semibold text-ink-900">Hatırlanan cihazlar</h2>
-          <p class="mt-1 text-sm text-ink-500">
-            "Bu cihazı 30 gün hatırla" seçilen {{ veri.trustedDeviceCount }} cihazda giriş kodu sorulmuyor.
-          </p>
-        </div>
-        <button v-if="veri.trustedDeviceCount" type="button" class="btn-secondary" @click="cihazlariUnut">Hepsini unut</button>
-      </section>
+      <AlertBox tone="info">
+        {{ veri.passkeyCount }} passkey, {{ veri.trustedDeviceCount }} hatırlanan cihaz. Passkey eklemek, parolayı
+        değiştirmek, e-postayı doğrulamak ve iki adımlı doğrulama için
+        <RouterLink :to="{ ...rotalar.ayarlar, hash: '#iki-adim' }" class="font-semibold underline">Ayarlar</RouterLink>.
+      </AlertBox>
 
       <!-- Olaylar -->
       <section class="card p-5" aria-labelledby="olay-baslik">

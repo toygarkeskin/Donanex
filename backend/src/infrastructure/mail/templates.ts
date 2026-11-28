@@ -87,6 +87,27 @@ const templates: Record<string, Template> = {
     };
   },
 
+  "user.email_verification_requested": ({ fullName, verificationToken }, { publicUrl }) => {
+    const link = `${publicUrl}/eposta-dogrula#token=${verificationToken}`;
+    return {
+      subject: "E-posta adresinizi doğrulayın",
+      text: `Merhaba ${fullName},
+
+E-posta adresinizi doğrulamak için:
+
+${link}
+
+Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık çalışmaz.`,
+      html: layout(
+        "E-posta doğrulama",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p>Hesap ayarlarınızdan yeni bir doğrulama bağlantısı istediniz.</p>
+         ${button(link, "E-postamı doğrula")}
+         <p style="color:#6b7280;font-size:13px">Bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık çalışmaz. Bu isteği siz yapmadıysanız yok sayabilirsiniz.</p>`
+      )
+    };
+  },
+
   "user.password_reset_requested": ({ fullName, resetToken }, { publicUrl }) => {
     // Jeton "#" sonrasında taşınır: sunucu günlüklerine ve Referer başlığına düşmez.
     const link = `${publicUrl}/parola-sifirla#token=${resetToken}`;
@@ -116,13 +137,13 @@ const templates: Record<string, Template> = {
 
   "user.passkey_added": ({ fullName, passkeyName }, { publicUrl }) => ({
     subject: "Hesabınıza yeni passkey eklendi",
-    text: `Merhaba ${fullName},\n\nHesabınıza "${passkeyName}" adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin ve passkey'i silin: ${publicUrl}/hesabim/profil`,
+    text: `Merhaba ${fullName},\n\nHesabınıza "${passkeyName}" adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin ve passkey'i silin: ${publicUrl}/hesabim/ayarlar`,
     html: layout(
       "Yeni passkey eklendi",
       `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
        <p>Hesabınıza <strong>${escapeHtml(passkeyName)}</strong> adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.</p>
        <p><strong>Bu işlemi siz yapmadıysanız</strong> hemen parolanızı değiştirin ve passkey'i silin.</p>
-       ${button(`${publicUrl}/hesabim/profil`, "Güvenlik ayarlarına git")}`
+       ${button(`${publicUrl}/hesabim/ayarlar`, "Güvenlik ayarlarına git")}`
     )
   }),
 
@@ -144,7 +165,7 @@ const templates: Record<string, Template> = {
 
   "user.passkey_removed": ({ fullName, passkeyName }, { publicUrl }) => ({
     subject: "Hesabınızdan bir passkey silindi",
-    text: `Merhaba ${fullName},\n\nHesabınızdan "${passkeyName}" adlı passkey silindi. O cihazla artık parolasız giriş yapılamaz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/hesabim/profil`,
+    text: `Merhaba ${fullName},\n\nHesabınızdan "${passkeyName}" adlı passkey silindi. O cihazla artık parolasız giriş yapılamaz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/hesabim/ayarlar`,
     html: layout(
       "Passkey silindi",
       `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>

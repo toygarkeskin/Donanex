@@ -75,10 +75,30 @@ const storeLinks = computed(() => {
 });
 
 const links = computed(() => (isAdminPanel.value ? adminLinks : storeLinks.value));
+
+/*
+ * Kişisel hesap bağlantıları: her panelde aynı, panelin İÇİNDE açılıyor.
+ * Mağaza panelindeki "Ayarlar" mağazanın ayarı; bu ikisi kişinin kendi
+ * hesabı (parola, e-posta doğrulama, iki adımlı doğrulama, oturumlar).
+ */
+const hesapLinks = computed(() => {
+  if (isAdminPanel.value) {
+    return [
+      { name: "admin-account-settings", label: "Hesap ayarları", icon: "hesap" },
+      { name: "admin-account-security", label: "Güvenlik", icon: "kalkan" }
+    ];
+  }
+  if (!storeSlug.value) return [];
+  const params = { storeSlug: storeSlug.value };
+  return [
+    { name: "store-account-settings", label: "Hesap ayarları", icon: "hesap", params },
+    { name: "store-account-security", label: "Güvenlik", icon: "kalkan", params }
+  ];
+});
 const title = computed(() => (isAdminPanel.value ? "Yönetim Paneli" : activeStore.value?.name || "Mağaza Paneli"));
 
 /** Sayfanın kendi başlığı: menüde vurgulu olan bağlantının adı. */
-const sayfaBasligi = computed(() => links.value.find((link) => aktifMi(link))?.label ?? "");
+const sayfaBasligi = computed(() => [...links.value, ...hesapLinks.value].find((link) => aktifMi(link))?.label ?? "");
 
 /*
  * Panelin bildirim kutusu.
@@ -201,6 +221,24 @@ async function signOut() {
           {{ link.label }}
         </RouterLink>
 
+        <div v-if="hesapLinks.length" class="mt-6">
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-night-muted">Hesabım</p>
+          <RouterLink
+            v-for="link in hesapLinks"
+            :key="link.name"
+            :to="{ name: link.name, params: link.params }"
+            class="relative mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition"
+            :class="aktifMi(link) ? 'bg-white/10 text-white' : 'text-night-muted hover:bg-white/5 hover:text-white'"
+            active-class=""
+            exact-active-class=""
+            @click="sidebarOpen = false"
+          >
+            <span v-if="aktifMi(link)" class="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-500" aria-hidden="true" />
+            <AppIcon :name="link.icon" :size="19" :class="aktifMi(link) ? 'text-brand-200' : ''" />
+            {{ link.label }}
+          </RouterLink>
+        </div>
+
         <div v-if="!isAdminPanel && auth.stores.length > 1" class="mt-6">
           <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-night-muted">Diğer mağazalarım</p>
           <RouterLink
@@ -301,8 +339,11 @@ async function signOut() {
                 <p class="truncate text-sm font-medium text-ink-900">{{ auth.displayName }}</p>
                 <p class="truncate text-xs text-ink-500">{{ title }}</p>
               </div>
-              <RouterLink :to="{ name: 'account-profile' }" class="block px-4 py-2 text-sm hover:bg-ink-50">
-                Hesap bilgilerim
+              <RouterLink
+                :to="hesapLinks[0] ? { name: hesapLinks[0].name, params: hesapLinks[0].params } : { name: 'account-settings' }"
+                class="block px-4 py-2 text-sm hover:bg-ink-50"
+              >
+                Hesap ayarları
               </RouterLink>
               <RouterLink :to="{ name: 'home' }" class="block px-4 py-2 text-sm hover:bg-ink-50">
                 Siteye dön

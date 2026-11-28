@@ -59,7 +59,9 @@ const routes = [
             component: () => import("../views/account/OrderDetailView.vue")
           },
           { path: "adresler", name: "account-addresses", component: () => import("../views/account/AddressesView.vue") },
-          { path: "profil", name: "account-profile", component: () => import("../views/account/ProfileView.vue") },
+          { path: "ayarlar", name: "account-settings", component: () => import("../views/account/SettingsView.vue") },
+          // Eski adres: e-postalardaki ve bildirimlerdeki bağlantılar çalışmaya devam etsin.
+          { path: "profil", name: "account-profile", redirect: { name: "account-settings" } },
           { path: "guvenlik", name: "account-security", component: () => import("../views/account/SecurityView.vue") },
           { path: "talepler", name: "account-tickets", component: () => import("../views/account/TicketsView.vue") },
           {
@@ -126,7 +128,18 @@ const routes = [
       },
       { path: ":storeSlug/calisanlar", name: "store-members", component: () => import("../views/store/MembersView.vue") },
       { path: ":storeSlug/talepler", name: "store-tickets", component: () => import("../views/store/TicketsView.vue") },
-      { path: ":storeSlug/ayarlar", name: "store-settings", component: () => import("../views/store/SettingsView.vue") }
+      { path: ":storeSlug/ayarlar", name: "store-settings", component: () => import("../views/store/SettingsView.vue") },
+      // Kişisel ayarlar panelin içinde de açılıyor (mağaza ayarlarından ayrı).
+      {
+        path: ":storeSlug/hesap-ayarlari",
+        name: "store-account-settings",
+        component: () => import("../views/account/SettingsView.vue")
+      },
+      {
+        path: ":storeSlug/hesap-guvenligi",
+        name: "store-account-security",
+        component: () => import("../views/account/SecurityView.vue")
+      }
     ]
   },
 
@@ -144,7 +157,9 @@ const routes = [
         name: "admin-order",
         component: () => import("../views/admin/OrderDetailView.vue")
       },
-      { path: "talepler", name: "admin-tickets", component: () => import("../views/admin/TicketsView.vue") }
+      { path: "talepler", name: "admin-tickets", component: () => import("../views/admin/TicketsView.vue") },
+      { path: "hesap-ayarlari", name: "admin-account-settings", component: () => import("../views/account/SettingsView.vue") },
+      { path: "hesap-guvenligi", name: "admin-account-security", component: () => import("../views/account/SecurityView.vue") }
     ]
   },
 
@@ -180,7 +195,11 @@ const SAYFA_BASLIKLARI = {
   "account-orders": "Siparişlerim",
   "account-order": "Sipariş detayı",
   "account-addresses": "Adreslerim",
-  "account-profile": "Hesap bilgilerim",
+  "account-settings": "Ayarlar",
+  "store-account-settings": "Hesap ayarları",
+  "store-account-security": "Güvenlik",
+  "admin-account-settings": "Hesap ayarları",
+  "admin-account-security": "Güvenlik",
   "account-security": "Güvenlik",
   "account-tickets": "Destek taleplerim",
   "account-store-application": "Mağaza başvurusu",

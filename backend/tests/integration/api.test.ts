@@ -1412,6 +1412,42 @@ test("güvenlik merkezi: oturumlar, uzaktan kapatma (erişim jetonu hemen düşe
   assert.equal((await new Client(app.base).get("/api/me/security")).status, 401, "giriş gerekir");
 });
 
+test("e-posta doğrulama bağlantısı ayarlardan yeniden gönderilir; eskisi geçersiz olur", opts, async () => {
+  const email = `dogrula${Date.now()}@example.com`;
+  const parola = "DogrulaTest2026";
+  const istemci = new Client(app.base);
+  assert.equal((await istemci.post("/api/auth/register", { fullName: "Doğrulama Deneme", email, password: parola })).status, 201);
+  const ilk = await app.outbox.waitFor((m) => m.to === email && m.subject.includes("hoş geldiniz"));
+  assert.ok(ilk, "kayıt e-postası");
+  const eskiJeton = ilk.text.match(/#token=([a-f0-9]{64})/)![1];
+  assert.ok((await istemci.signIn(email, parola)).ok);
+  assert.equal((await istemci.get("/api/me")).data.emailVerified, false);
+
+  assert.equal((await new Client(app.base).post("/api/me/email/verification", {})).status, 401, "giriş gerekir");
+
+  const sira = app.outbox.messages.length;
+  const gonder = await istemci.post("/api/me/email/verification", {});
+  assert.equal(gonder.status, 200, JSON.stringify(gonder.data));
+  assert.equal(gonder.data.sent, true);
+  const yeni = await app.outbox.waitFor((m) => m.to === email && m.subject === "E-posta adresinizi doğrulayın", 5000, sira);
+  assert.ok(yeni, "yeni doğrulama e-postası");
+  const yeniJeton = yeni.text.match(/#token=([a-f0-9]{64})/)![1];
+  assert.notEqual(yeniJeton, eskiJeton);
+
+  assert.equal((await anon.post("/api/auth/email/verify", { token: eskiJeton })).status, 400, "eski bağlantı geçersiz");
+  assert.equal((await anon.post("/api/auth/email/verify", { token: yeniJeton })).status, 200);
+  assert.equal((await istemci.get("/api/me")).data.emailVerified, true);
+
+  // Doğrulanmış adrese bir şey gönderilmez.
+  const sonra = app.outbox.messages.length;
+  const tekrar = await istemci.post("/api/me/email/verification", {});
+  assert.equal(tekrar.status, 200);
+  assert.equal(tekrar.data.alreadyVerified, true);
+  assert.equal(tekrar.data.sent, false);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(app.outbox.messages.slice(sonra).filter((m) => m.to === email).length, 0);
+});
+
 /* ---------------------------------------------------- müşteri hesabı */
 
 test("müşteri profilini, adresini ve siparişlerini yönetir", opts, async () => {

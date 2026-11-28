@@ -68,14 +68,16 @@ Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
 **Kayıt olduğunda sepeti kaybolmaz.** Misafir sepeti hesaba taşınır; aynı ürün iki sepette de
 varsa adetler toplanır.
 
-**Müşteri** — sipariş geçmişi, sipariş iptali, adres defteri, profil, parola değiştirme,
+**Müşteri** — sipariş geçmişi, sipariş iptali, adres defteri, Ayarlar (ad ve telefon, e-posta
+doğrulama bağlantısını yeniden gönderme, parola, iki adımlı doğrulama, passkey; müşteri, mağaza ve
+yönetim panelinde aynı sayfa),
 güvenlik merkezi (açık oturumlar ve uzaktan kapatma, güvenlik puanı, son güvenlik olayları,
 yeni cihazdan giriş bildirimi),
 parola sıfırlama, destek talepleri, fotoğraflı ürün yorumu, ürün sorusu
 
 **Giriş** — parola ve ardından e-postaya gelen 6 haneli kod; "bu cihazı 30 gün hatırla"
 seçilirse o cihazda kod bir daha sorulmaz. **Passkey** ile parola ve kod olmadan, parmak izi / yüz
-tanıma / cihaz PIN'iyle giriş (her cihaz ayrı passkey; Hesap bilgilerim'den eklenir, adlandırılır, silinir)
+tanıma / cihaz PIN'iyle giriş (her cihaz ayrı passkey; Ayarlar'dan eklenir, adlandırılır, silinir)
 
 **Telefon uygulaması** — [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil)
 (Expo / React Native) aynı API'yle alışverişin tamamını yapar: ürünler, sepet, sipariş, ödeme,

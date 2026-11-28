@@ -17,6 +17,7 @@ import * as ChangePassword from "./commands/ChangePassword";
 import * as RequestPasswordReset from "./commands/RequestPasswordReset";
 import * as ResetPassword from "./commands/ResetPassword";
 import * as VerifyEmail from "./commands/VerifyEmail";
+import * as ResendEmailVerification from "./commands/ResendEmailVerification";
 import * as UpdateProfile from "./commands/UpdateProfile";
 import * as SaveAddress from "./commands/SaveAddress";
 import * as DeleteAddress from "./commands/DeleteAddress";
@@ -56,6 +57,7 @@ const context = defineContext({
     RequestPasswordReset,
     ResetPassword,
     VerifyEmail,
+    ResendEmailVerification,
     UpdateProfile,
     SaveAddress,
     DeleteAddress,
