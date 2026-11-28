@@ -132,6 +132,12 @@ const routes = [
         name: "store-return",
         component: () => import("../views/store/ReturnDetailView.vue")
       },
+      { path: ":storeSlug/garanti", name: "store-warranty", component: () => import("../views/store/WarrantyView.vue") },
+      {
+        path: ":storeSlug/garanti/:claimRef",
+        name: "store-warranty-claim",
+        component: () => import("../views/store/WarrantyDetailView.vue")
+      },
       { path: ":storeSlug/calisanlar", name: "store-members", component: () => import("../views/store/MembersView.vue") },
       { path: ":storeSlug/talepler", name: "store-tickets", component: () => import("../views/store/TicketsView.vue") },
       { path: ":storeSlug/ayarlar", name: "store-settings", component: () => import("../views/store/SettingsView.vue") },
@@ -205,6 +211,8 @@ const SAYFA_BASLIKLARI = {
   "store-account-settings": "Hesap ayarları",
   "store-returns": "İadeler",
   "store-return": "İade talebi",
+  "store-warranty": "Garanti talepleri",
+  "store-warranty-claim": "Garanti talebi",
   "store-account-security": "Güvenlik",
   "admin-account-settings": "Hesap ayarları",
   "admin-account-security": "Güvenlik",

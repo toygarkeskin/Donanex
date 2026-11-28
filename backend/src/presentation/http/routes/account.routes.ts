@@ -29,7 +29,9 @@ import {
   GetMyOrderQuery,
   CancelOrderCommand,
   RequestReturnCommand,
-  ListMyReturnsQuery
+  ListMyReturnsQuery,
+  RequestWarrantyClaimCommand,
+  ListMyWarrantyClaimsQuery
 } from "../../../application/ordering";
 import { ApplyForStoreCommand } from "../../../application/stores";
 import {
@@ -238,6 +240,20 @@ export function accountRoutes({
       req.context()
     );
     res.status(201).json({ ...talep, message: `İade talebiniz alındı (${talep.reference}). Mağaza inceleyip size e-postayla dönecek.` });
+  });
+
+  /* ----- garanti ----- */
+
+  router.get("/warranty-claims", async (req, res) => {
+    res.json(await queries.ask(new ListMyWarrantyClaimsQuery({ userId: kullanici(req), filters: req.query })));
+  });
+
+  router.post("/warranty-claims", async (req, res) => {
+    const talep = await commands.execute<Sonuc>(
+      new RequestWarrantyClaimCommand({ userId: kullanici(req), packageId: req.body?.packageId, data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...talep, message: `Garanti talebiniz alındı (${talep.reference}). Mağaza inceleyip size e-postayla dönecek.` });
   });
 
   /* ----- destek ----- */

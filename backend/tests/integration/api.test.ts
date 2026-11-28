@@ -3056,6 +3056,99 @@ test("iade: teslimden sonra talep, ret, onay, kalem kalem stoğa kabul, para iad
   assert.equal((await musteri.get("/api/me/returns")).data.total, 3);
 });
 
+test("garanti: talep, ret, kabul; onarım / değişim (stoktan düşer) / para iadesi; süre ve iade kuralları", opts, async () => {
+  const a = await denemeUrunu("200.00", 10);
+  const b = await denemeUrunu("40.00", 1);
+  const { magazaci, storeId } = a;
+
+  const email = `garanti${Date.now()}@example.com`;
+  const musteri = new Client(app.base);
+  assert.equal((await musteri.post("/api/auth/register", { fullName: "Garanti Deneme", email, password: "GarantiTest2026" })).status, 201);
+  assert.ok((await musteri.signIn(email, "GarantiTest2026")).ok);
+  await musteri.post("/api/cart/items", { productId: a.urun.id, quantity: 3 });
+  await musteri.post("/api/cart/items", { productId: b.urun.id, quantity: 1 });
+  const siparis = await musteri.post("/api/orders", checkout({ contact: { email, fullName: "Garanti Deneme", phone: "0555 000 88 99" } }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+  const no = siparis.data.orderNumber as string;
+  const paketYolu = `/api/stores/${storeId}/orders/${no}`;
+  const paketId = (await magazaci.get(paketYolu)).data.packageId as string;
+  const talepAc = (govde: Row) => musteri.post("/api/me/warranty-claims", { packageId: paketId, ...govde });
+  const ariza = "Ürün bir süre sonra açılmıyor, ışık yanmıyor.";
+
+  assert.equal((await talepAc({ productId: a.urun.id, description: ariza })).status, 409, "teslimden önce olmaz");
+  for (const status of ["preparing", "shipped", "delivered"]) await magazaci.patch(`${paketYolu}/status`, { status });
+  assert.ok((await musteri.get(`/api/me/orders/${no}`)).data.packages[0].warrantyUntil, "garanti bitişi gösterilir");
+
+  assert.equal((await talepAc({ productId: a.urun.id, description: "bozuk" })).status, 400, "açıklama kısa");
+  assert.equal((await talepAc({ productId: a.urun.id, quantity: 4, description: ariza })).status, 409, "satın alınandan fazla");
+
+  // Süre dolduysa talep açılamaz (teslim 2 yıl + 1 gün önce).
+  await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '2 years 1 day' WHERE id = $1", [paketId]);
+  const gec = await talepAc({ productId: a.urun.id, description: ariza });
+  assert.equal(gec.status, 409);
+  assert.match(String(gec.data.message), /Garanti süresi doldu/);
+  await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '200 days' WHERE id = $1", [paketId]);
+
+  // 1) Talep, aynı üründe ikinci açık talep olmaz; ret gerekçeli.
+  const sira = app.outbox.messages.length;
+  const ilk = await talepAc({ productId: a.urun.id, description: ariza });
+  assert.equal(ilk.status, 201, JSON.stringify(ilk.data));
+  assert.match(ilk.data.reference, /^GT-\d{4}-\d{6}$/);
+  assert.equal((await talepAc({ productId: a.urun.id, quantity: 3, description: ariza })).status, 409, "açık talepteki adet düşülür");
+  const yol = (ref: string) => `/api/stores/${storeId}/warranty-claims/${ref}`;
+  assert.equal((await magazaci.post(`${yol(ilk.data.reference)}/resolve`, { resolution: "replaced" })).status, 409, "kabulsüz sonuç yok");
+  assert.equal((await magazaci.post(`${yol(ilk.data.reference)}/decision`, { decision: "reject" })).status, 400);
+  assert.equal(
+    (await magazaci.post(`${yol(ilk.data.reference)}/decision`, { decision: "reject", note: "Sıvı teması, garanti dışı." })).status,
+    200
+  );
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.startsWith("Garanti talebiniz reddedildi"), 5000, sira));
+  assert.equal((await musteri.post(`${yol(ilk.data.reference)}/decision`, { decision: "approve" })).status, 403, "müşteri karar veremez");
+
+  // 2) Kabul + onarım (not zorunlu): stok değişmez, para iadesi yok.
+  const stokA = await a.stokOku();
+  const onarim = await talepAc({ productId: a.urun.id, description: ariza });
+  await magazaci.post(`${yol(onarim.data.reference)}/decision`, { decision: "approve" });
+  assert.equal((await magazaci.post(`${yol(onarim.data.reference)}/resolve`, { resolution: "repaired" })).status, 400, "onarım notu zorunlu");
+  const onarildi = await magazaci.post(`${yol(onarim.data.reference)}/resolve`, { resolution: "repaired", note: "Güç kartı değişti." });
+  assert.equal(onarildi.status, 200, JSON.stringify(onarildi.data));
+  assert.equal(await a.stokOku(), stokA);
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.startsWith("Garanti talebiniz sonuçlandı"), 5000, sira));
+
+  // 3) Değişim: yeni ürün stoktan düşer; stok yetmezse 409.
+  const degisim = await talepAc({ productId: a.urun.id, quantity: 2, description: ariza });
+  await magazaci.post(`${yol(degisim.data.reference)}/decision`, { decision: "approve" });
+  assert.equal((await magazaci.post(`${yol(degisim.data.reference)}/resolve`, { resolution: "replaced" })).status, 200);
+  assert.equal(await a.stokOku(), stokA - 2, "değişim ürünü stoktan düştü");
+
+  const stoksuz = await talepAc({ productId: b.urun.id, description: ariza });
+  await magazaci.post(`${yol(stoksuz.data.reference)}/decision`, { decision: "approve", note: "Kargoyla gönderin." });
+  assert.equal(await b.stokOku(), 0);
+  const yetmez = await magazaci.post(`${yol(stoksuz.data.reference)}/resolve`, { resolution: "replaced" });
+  assert.equal(yetmez.status, 409);
+  assert.match(String(yetmez.data.message), /stok yok/);
+
+  // 4) Para iadesi: satın alma fiyatından, değiştirilemez kayıt.
+  const iade = await magazaci.post(`${yol(stoksuz.data.reference)}/resolve`, { resolution: "refunded" });
+  assert.equal(iade.status, 200, JSON.stringify(iade.data));
+  assert.equal(Number(iade.data.refundCents), 4000);
+  const kayit = await app.pool.query("SELECT kind, amount_cents, warranty_claim_id FROM refunds WHERE package_id = $1", [paketId]);
+  assert.deepEqual(
+    kayit.rows.map((r) => [r.kind, Number(r.amount_cents), r.warranty_claim_id]),
+    [["warranty", 4000, stoksuz.data.id]]
+  );
+
+  // Listeler ve sipariş detayı.
+  const liste = (await magazaci.get(`/api/stores/${storeId}/warranty-claims?status=resolved`)).data;
+  assert.equal(liste.items.filter((r: Row) => r.orderNumber === no).length, 3);
+  const detay = (await musteri.get(`/api/me/orders/${no}`)).data.packages[0];
+  assert.equal(detay.warrantyClaims.length, 4);
+  assert.equal(detay.refunded.cents, 4000);
+  assert.equal((await musteri.get("/api/me/warranty-claims")).data.total, 4);
+  assert.equal((await new Client(app.base).get("/api/me/warranty-claims")).status, 401);
+});
+
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {
   const { magazaci, storeId, urun, stokOku } = await denemeUrunu("80.00", 10);
   const alici = new Client(app.base);

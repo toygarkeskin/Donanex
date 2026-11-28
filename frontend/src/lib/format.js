@@ -122,6 +122,41 @@ export function iadeAcilabilir(pkg, simdi = Date.now()) {
   return (pkg.items || []).some((i) => iadeEdilebilirAdet(pkg, i.productId) > 0);
 }
 
+export const WARRANTY_STATUS = {
+  requested: { label: "İnceleniyor", tone: "warn" },
+  approved: { label: "Kabul edildi, ürün bekleniyor", tone: "info" },
+  rejected: { label: "Reddedildi", tone: "bad" },
+  resolved: { label: "Sonuçlandı", tone: "good" }
+};
+
+export const WARRANTY_RESOLUTION = {
+  repaired: "Onarıldı",
+  replaced: "Yenisiyle değiştirildi",
+  refunded: "Ücreti iade edildi"
+};
+
+/** Garanti talebi açılabilecek adet: tamamlanmış iadeler ve açık garanti talepleri düşülür. */
+export function garantiAdet(pkg, productId) {
+  const kalem = (pkg.items || []).find((i) => i.productId === productId);
+  if (!kalem) return 0;
+  const iade = (pkg.returns || [])
+    .filter((r) => r.status === "completed")
+    .flatMap((r) => r.items)
+    .filter((i) => i.productId === productId)
+    .reduce((t, i) => t + i.quantity, 0);
+  const acik = (pkg.warrantyClaims || [])
+    .filter((w) => w.productId === productId && (w.status === "requested" || w.status === "approved"))
+    .reduce((t, w) => t + w.quantity, 0);
+  return Math.max(0, kalem.quantity - iade - acik);
+}
+
+/** Paket için şimdi garanti talebi açılabilir mi? */
+export function garantiAcilabilir(pkg, simdi = Date.now()) {
+  if (pkg.status !== "delivered" || !pkg.warrantyUntil) return false;
+  if (new Date(pkg.warrantyUntil).getTime() < simdi) return false;
+  return (pkg.items || []).some((i) => garantiAdet(pkg, i.productId) > 0);
+}
+
 export const PRODUCT_STATUS = {
   draft: { label: "Taslak", tone: "neutral" },
   active: { label: "Yayında", tone: "good" },

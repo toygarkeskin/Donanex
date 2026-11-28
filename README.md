@@ -68,7 +68,7 @@ Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
 **Kayıt olduğunda sepeti kaybolmaz.** Misafir sepeti hesaba taşınır; aynı ürün iki sepette de
 varsa adetler toplanır.
 
-**Müşteri** — sipariş geçmişi, sipariş iptali, teslimden sonra 14 gün içinde iade talebi, adres defteri, Ayarlar (ad ve telefon, e-posta
+**Müşteri** — sipariş geçmişi, sipariş iptali, teslimden sonra 14 gün içinde iade talebi, 2 yıl içinde garanti (arıza) bildirimi, adres defteri, Ayarlar (ad ve telefon, e-posta
 doğrulama bağlantısını yeniden gönderme, parola, iki adımlı doğrulama, passkey; müşteri, mağaza ve
 yönetim panelinde aynı sayfa),
 güvenlik merkezi (açık oturumlar ve uzaktan kapatma, güvenlik puanı, son güvenlik olayları,
@@ -85,7 +85,7 @@ siparişlerim, bildirimler. Mağaza ve yönetim panelleri web'de kalır.
 
 **Mağaza Sahibi / Çalışanı** — kendi mağazasının panosu, ürün ekleme/düzenleme/arşivleme,
 **CSV ile toplu ürün aktarma** (önizlemeli, satır satır doğrulamalı), **panelden görsel yükleme**
-(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), çalışan yönetimi,
+(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), **garanti talepleri** (kabul / gerekçeli ret; onarım, stoktan düşen değişim ya da para iadesi), çalışan yönetimi,
 destek talepleri
 
 **Her rolde** — üst menüdeki tek düğmeyle **açık/koyu tema**; tercih tarayıcıda saklanır,

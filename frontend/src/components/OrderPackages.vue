@@ -1,9 +1,10 @@
 <script setup>
 import AppIcon from "./AppIcon.vue";
-import { money, formatDate, safeUrl, PACKAGE_STATUS, iadeAcilabilir } from "../lib/format";
+import { money, formatDate, safeUrl, PACKAGE_STATUS, iadeAcilabilir, garantiAcilabilir } from "../lib/format";
 import StatusBadge from "./StatusBadge.vue";
 import ProductImage from "./ProductImage.vue";
 import IadeListesi from "./IadeListesi.vue";
+import GarantiListesi from "./GarantiListesi.vue";
 
 /**
  * Siparişin mağaza bazlı paketleri. Çok satıcılı yapıda bir sipariş birden
@@ -15,7 +16,7 @@ defineProps({
   // Müşterinin kendi sipariş sayfası: iade talebi açılabilir.
   iadeIstenebilir: { type: Boolean, default: false }
 });
-const emit = defineEmits(["iade"]);
+const emit = defineEmits(["iade", "garanti"]);
 </script>
 
 <template>
@@ -61,7 +62,7 @@ const emit = defineEmits(["iade"]);
 
       <!-- İade: talepler ve yeni talep düğmesi (yalnızca müşterinin kendi sayfasında). -->
       <div
-        v-if="pkg.returns?.length || (iadeIstenebilir && pkg.status === 'delivered' && pkg.returnableUntil)"
+        v-if="pkg.returns?.length || pkg.warrantyClaims?.length || (iadeIstenebilir && pkg.status === 'delivered' && pkg.returnableUntil)"
         class="space-y-3 border-t border-ink-100 px-4 py-3"
       >
         <div v-if="iadeIstenebilir && pkg.returnableUntil" class="flex flex-wrap items-center justify-between gap-2">
@@ -79,6 +80,16 @@ const emit = defineEmits(["iade"]);
           </button>
         </div>
         <IadeListesi :iadeler="pkg.returns || []" />
+        <GarantiListesi :talepler="pkg.warrantyClaims || []" />
+        <div v-if="iadeIstenebilir && pkg.warrantyUntil" class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-sm text-ink-600">
+            <AppIcon name="garanti" :size="16" class="text-ink-400" />
+            Garanti bitişi: <strong class="text-ink-800">{{ formatDate(pkg.warrantyUntil, false) }}</strong>
+          </p>
+          <button v-if="garantiAcilabilir(pkg)" type="button" class="btn-ghost text-sm" @click="emit('garanti', pkg)">
+            Arıza bildir (garanti)
+          </button>
+        </div>
         <p v-if="Number(pkg.refunded?.cents) > 0" class="text-sm text-ink-600">
           Bu paket için toplam iade: <strong class="text-ink-900">{{ money(pkg.refunded) }}</strong>
         </p>

@@ -128,6 +128,11 @@ defineProps({
     </template>
 
     <!-- Sipariş takibi: kargo kolisi -->
+    <!-- Garanti: anahtar (onarım). -->
+    <template v-else-if="name === 'garanti'">
+      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z" />
+    </template>
+
     <!-- İade: geri dönen ok ve kutu. -->
     <template v-else-if="name === 'iade'">
       <path d="M9 14 4 9l5-5" />

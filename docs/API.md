@@ -130,6 +130,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `GET /api/me/tickets` · `GET /api/me/tickets/:ticketId` | Destek talepleri (ayrıntı ekleri de listeler) |
 | `POST /api/me/tickets/:ticketId/ekler` · `GET …/ekler/:ekId` | Talep eki: ham gövde (PNG/JPEG/WebP/PDF, en fazla 5 MB, talep başına 5), dosya adı `X-Dosya-Adi` başlığında URL kodlu. Tür baytlardan doğrulanır. İndirme `attachment` olarak, yalnızca talebi görebilene. Mağaza (`/api/stores/:storeId/tickets/:id/ekler`) ve yönetim (`/api/admin/tickets/:id/ekler`) için aynı uçlar var |
 | `GET /api/me/returns` · `POST /api/me/returns` | İade talepleri (aşağıda **İade**) |
+| `GET /api/me/warranty-claims` · `POST /api/me/warranty-claims` | Garanti talepleri (aşağıda **Garanti**) |
 | `POST /api/me/store-application` | Mağaza açma başvurusu (onaya düşer) |
 | `POST /api/support/tickets` | Destek talebi; misafir de açabilir |
 | `GET /api/me/notifications` · `…/unread-count` | Bildirimler; liste okunmamış sayısını da döndürür |
@@ -157,6 +158,8 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
 | `GET …/returns` · `GET …/returns/:iade` | `order:read`. Liste `?status=requested\|approved\|rejected\|completed`; açık talepler önce. `:iade` kimlik ya da `IA-2026-001000` |
 | `POST …/returns/:iade/decision` · `…/complete` | `order:refund` |
+| `GET …/warranty-claims` · `GET …/warranty-claims/:garanti` | `order:read`. `:garanti` kimlik ya da `GT-2026-001000`; ayrıntı ürünün güncel stoğunu da verir |
+| `POST …/warranty-claims/:garanti/decision` · `…/resolve` | `order:refund` |
 | `GET/POST …/members` | `store:member:manage` |
 | `GET …/tickets` · `PUT …/tickets/:ticketId` | `support:read` / `support:respond`. Liste `?q=` (konu ve mesajda Türkçe tam metin; `DT-000123` yazılırsa doğrudan o talep), `?status=`, `?priority=` (`urgent`/`high`/`normal`/`low`) alır; tanınmayan süzgeç 400. Sıra: durum, öncelik, tarih. `PUT` gövdesinde `priority` verilmezse mevcut öncelik korunur |
 | `GET …/notifications` · `…/unread-count` · `POST …/notifications/:id/read` · `…/read-all` | `notification:read` (mağazanın ORTAK kutusu: okundu işareti de ortak) |
@@ -283,3 +286,18 @@ eskisi gibi stoğu geri verir.
 
 Olaylar: `return.requested` (mağazaya bildirim, müşteriye e-posta), `return.approved`,
 `return.rejected`, `return.completed` (müşteriye e-posta ve bildirim).
+
+## Garanti
+
+Teslim edilen paketteki ürün için **teslimden itibaren 2 yıl** içinde arıza bildirilir. Tek talep tek
+ürün içindir; aynı üründe açık talep varken yenisi açılamaz. Tamamlanmış iadeyle geri verilen adet düşülür.
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/me/warranty-claims` | `{ packageId, productId, quantity?, description }` (açıklama 10–2000 karakter). Teslim edilmemiş paket, süre dolması, fazla adet ya da açık talep `409`; başkasının paketi `404` |
+| `POST /api/stores/:storeId/warranty-claims/:garanti/decision` | `{ decision: "approve" \| "reject", note? }`; ret için `note` zorunlu |
+| `POST /api/stores/:storeId/warranty-claims/:garanti/resolve` | `{ resolution: "repaired" \| "replaced" \| "refunded", note? }`. Onarımda `note` zorunlu. Değişimde yeni ürün stoktan düşer (stok yetmezse `409`). Para iadesinde satın alma fiyatından `refunds` kaydı (`kind: "warranty"`) yazılır. Arızalı ürün hiçbir sonuçta stoğa dönmez |
+
+Sipariş detayında her paket `warrantyUntil` ve `warrantyClaims[]` taşır (misafir takibinde yok).
+Olaylar: `warranty.requested` (mağazaya bildirim), `warranty.approved`, `warranty.rejected`,
+`warranty.resolved` (müşteriye e-posta ve bildirim).

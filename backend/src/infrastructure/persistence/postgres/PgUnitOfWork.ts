@@ -17,6 +17,7 @@ import { PgPasskeyRepository } from "./repositories/PgPasskeyRepository";
 import { PgCartRepository } from "./repositories/PgCartRepository";
 import { PgOrderRepository } from "./repositories/PgOrderRepository";
 import { PgReturnRepository } from "./repositories/PgReturnRepository";
+import { PgWarrantyRepository } from "./repositories/PgWarrantyRepository";
 import { PgSupportRepository } from "./repositories/PgSupportRepository";
 import { PgNotificationRepository } from "./repositories/PgNotificationRepository";
 import { PgFeedbackRepository } from "./repositories/PgFeedbackRepository";
@@ -66,6 +67,7 @@ export class PgUnitOfWork implements UnitOfWork {
       carts: new PgCartRepository(client),
       orders: new PgOrderRepository(client),
       returns: new PgReturnRepository(client),
+      warranty: new PgWarrantyRepository(client),
       support: new PgSupportRepository(client),
       notifications: new PgNotificationRepository(client),
       feedback: new PgFeedbackRepository(client),

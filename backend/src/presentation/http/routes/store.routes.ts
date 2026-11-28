@@ -24,7 +24,11 @@ import {
   ListStoreReturnsQuery,
   GetStoreReturnQuery,
   DecideReturnCommand,
-  CompleteReturnCommand
+  CompleteReturnCommand,
+  ListStoreWarrantyClaimsQuery,
+  GetStoreWarrantyClaimQuery,
+  DecideWarrantyClaimCommand,
+  ResolveWarrantyClaimCommand
 } from "../../../application/ordering";
 import {
   GetStoreForMemberQuery,
@@ -275,6 +279,44 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
       req.context()
     );
     res.json({ ...sonuc, message: "İade tamamlandı; para iadesi kaydedildi." });
+  });
+
+  /* ----- garanti ----- */
+
+  router.get("/:storeId/warranty-claims", may("order:read"), async (req, res) => {
+    res.json(
+      await queries.ask(new ListStoreWarrantyClaimsQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context())
+    );
+  });
+
+  router.get("/:storeId/warranty-claims/:claimRef", may("order:read"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetStoreWarrantyClaimQuery({ storeId: yol(req, "storeId"), claimRef: yol(req, "claimRef") }),
+        req.context()
+      )
+    );
+  });
+
+  router.post("/:storeId/warranty-claims/:claimRef/decision", may("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new DecideWarrantyClaimCommand({
+        storeId: yol(req, "storeId"),
+        claimRef: yol(req, "claimRef"),
+        decision: req.body?.decision,
+        note: req.body?.note
+      }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.status === "approved" ? "Garanti talebi kabul edildi." : "Garanti talebi reddedildi." });
+  });
+
+  router.post("/:storeId/warranty-claims/:claimRef/resolve", may("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new ResolveWarrantyClaimCommand({ storeId: yol(req, "storeId"), claimRef: yol(req, "claimRef"), data: req.body }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Garanti talebi sonuçlandı." });
   });
 
   /* ----- çalışanlar ----- */

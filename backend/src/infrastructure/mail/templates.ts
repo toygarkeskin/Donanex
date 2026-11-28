@@ -313,6 +313,72 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     };
   },
 
+  /* Garanti talepleri: e-posta yalnızca MÜŞTERİYE. */
+  "warranty.requested": ({ fullName, orderNumber, reference, productName }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    return {
+      subject: `Garanti talebiniz alındı — ${reference}`,
+      text: `Merhaba ${fullName},\n\n"${productName}" için garanti talebiniz (${reference}) alındı. Mağaza inceleyip size dönecek; kabul edilmeden ürünü göndermeyin.\n\n${link}`,
+      html: layout(
+        "Garanti talebiniz alındı",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(productName)}</strong> için garanti talebiniz (<strong>${escapeHtml(reference)}</strong>) alındı.</p>
+         <p>Mağaza inceleyip size dönecek. <strong>Kabul edilmeden ürünü göndermeyin.</strong></p>
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
+  "warranty.approved": ({ fullName, orderNumber, reference, productName, storeNote }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    return {
+      subject: `Garanti talebiniz kabul edildi — ${reference}`,
+      text: `Merhaba ${fullName},\n\n"${productName}" için garanti talebiniz kabul edildi. Ürünü faturasıyla birlikte mağazaya gönderin; inceleme sonucunda ürün onarılacak, değiştirilecek ya da ücreti iade edilecek.${storeNote ? `\n\nMağazanın notu: ${storeNote}` : ""}\n\n${link}`,
+      html: layout(
+        "Garanti talebiniz kabul edildi",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(productName)}</strong> için garanti talebiniz (<strong>${escapeHtml(reference)}</strong>) kabul edildi. Ürünü faturasıyla birlikte mağazaya gönderin; inceleme sonucunda ürün onarılacak, değiştirilecek ya da ücreti iade edilecek.</p>
+         ${storeNote ? `<p style="color:#6b7280;font-size:13px;margin-bottom:4px">Mağazanın notu</p><blockquote style="margin:0;padding:10px 14px;background:#f6f7f9">${escapeHtml(storeNote)}</blockquote>` : ""}
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
+  "warranty.rejected": ({ fullName, reference, productName, storeNote }, { publicUrl }) => ({
+    subject: `Garanti talebiniz reddedildi — ${reference}`,
+    text: `Merhaba ${fullName},\n\n"${productName}" için garanti talebiniz (${reference}) mağaza tarafından reddedildi.\n\nGerekçe: ${storeNote ?? "-"}\n\nKarara itiraz etmek için destek talebi açabilirsiniz: ${publicUrl}/destek`,
+    html: layout(
+      "Garanti talebiniz reddedildi",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p><strong>${escapeHtml(productName)}</strong> için garanti talebiniz (<strong>${escapeHtml(reference)}</strong>) mağaza tarafından reddedildi.</p>
+       <p style="color:#6b7280;font-size:13px;margin-bottom:4px">Gerekçe</p>
+       <blockquote style="margin:0 0 12px;padding:10px 14px;background:#f6f7f9">${escapeHtml(storeNote ?? "-")}</blockquote>
+       <p>Karara itiraz etmek için destek talebi açabilirsiniz.</p>
+       ${button(`${publicUrl}/destek`, "Destek talebi aç")}`
+    )
+  }),
+
+  "warranty.resolved": ({ fullName, orderNumber, reference, productName, resolution, storeNote, refundCents }, { publicUrl }) => {
+    const link = `${publicUrl}/hesabim/siparisler/${encodeURIComponent(orderNumber)}`;
+    const sonuc =
+      resolution === "repaired"
+        ? "ürününüz onarıldı ve size geri gönderiliyor"
+        : resolution === "replaced"
+          ? "ürününüz yenisiyle değiştirildi ve size gönderiliyor"
+          : `${liraBicimi((Number(refundCents) / 100).toFixed(2))} ödemenizi yaptığınız yönteme iade edildi`;
+    return {
+      subject: `Garanti talebiniz sonuçlandı — ${reference}`,
+      text: `Merhaba ${fullName},\n\n"${productName}" için garanti talebiniz (${reference}) sonuçlandı: ${sonuc}.${storeNote ? `\n\nMağazanın notu: ${storeNote}` : ""}\n\n${link}`,
+      html: layout(
+        "Garanti talebiniz sonuçlandı",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(productName)}</strong> için garanti talebiniz (<strong>${escapeHtml(reference)}</strong>) sonuçlandı: ${escapeHtml(sonuc)}.</p>
+         ${storeNote ? `<p style="color:#6b7280;font-size:13px;margin-bottom:4px">Mağazanın notu</p><blockquote style="margin:0;padding:10px 14px;background:#f6f7f9">${escapeHtml(storeNote)}</blockquote>` : ""}
+         ${button(link, "Siparişimi görüntüle")}`
+      )
+    };
+  },
+
   "store.approved": ({ name }, { publicUrl }) => ({
     subject: "Mağaza başvurunuz onaylandı",
     text: `${name} mağazanız onaylandı. Artık ürün ekleyip satış yapabilirsiniz.\n\nPanel: ${publicUrl}/magaza`,

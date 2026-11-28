@@ -11,6 +11,7 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import IadeTalebiFormu from "../../components/IadeTalebiFormu.vue";
+import GarantiTalebiFormu from "../../components/GarantiTalebiFormu.vue";
 
 const route = useRoute();
 const toast = useToastStore();
@@ -21,6 +22,13 @@ const confirming = ref(false);
 const cancelling = ref(false);
 /** İade penceresinde açık olan paket (yoksa kapalı). */
 const iadePaketi = ref(null);
+const garantiPaketi = ref(null);
+
+async function garantiGonderildi(sonuc) {
+  garantiPaketi.value = null;
+  toast.success(sonuc.message);
+  await load();
+}
 
 async function iadeGonderildi(sonuc) {
   iadePaketi.value = null;
@@ -92,7 +100,12 @@ onMounted(load);
     </AlertBox>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <OrderPackages :packages="order.packages" iade-istenebilir @iade="iadePaketi = $event" />
+      <OrderPackages
+        :packages="order.packages"
+        iade-istenebilir
+        @iade="iadePaketi = $event"
+        @garanti="garantiPaketi = $event"
+      />
 
       <aside class="card h-fit p-5 text-sm">
         <h2 class="text-base font-semibold text-ink-900">Teslimat</h2>
@@ -113,6 +126,7 @@ onMounted(load);
     </div>
 
     <IadeTalebiFormu :paket="iadePaketi" @kapat="iadePaketi = null" @gonderildi="iadeGonderildi" />
+    <GarantiTalebiFormu :paket="garantiPaketi" @kapat="garantiPaketi = null" @gonderildi="garantiGonderildi" />
 
     <ConfirmDialog
       :open="confirming"

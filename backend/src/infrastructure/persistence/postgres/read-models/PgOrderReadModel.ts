@@ -6,6 +6,8 @@ import type { ListFilters, OrderReadModel, Row } from "../../../../application/s
 import type { OrderRef } from "../../../../domain/ordering/orderReference";
 import { RETURN_WINDOW_DAYS } from "../../../../domain/ordering/ReturnRequest";
 import { PACKAGE_RETURNS } from "./PgReturnReadModel";
+import { PACKAGE_WARRANTY_CLAIMS } from "./PgWarrantyReadModel";
+import { WARRANTY_YEARS } from "../../../../domain/ordering/WarrantyClaim";
 
 /** Paketin iade bilgisi: teslim anı, son iade tarihi, iade edilen tutar, talepler. */
 const PACKAGE_RETURN_FIELDS = `
@@ -13,7 +15,10 @@ const PACKAGE_RETURN_FIELDS = `
   'returnableUntil', CASE WHEN op.status = 'delivered' AND op.delivered_at IS NOT NULL
                           THEN op.delivered_at + INTERVAL '${RETURN_WINDOW_DAYS} days' END,
   'refunded', ${money("(SELECT COALESCE(SUM(rf.amount_cents), 0) FROM refunds rf WHERE rf.package_id = op.id)")},
-  'returns', ${PACKAGE_RETURNS("op.id")}`;
+  'returns', ${PACKAGE_RETURNS("op.id")},
+  'warrantyUntil', CASE WHEN op.status = 'delivered' AND op.delivered_at IS NOT NULL
+                        THEN op.delivered_at + INTERVAL '${WARRANTY_YEARS} years' END,
+  'warrantyClaims', ${PACKAGE_WARRANTY_CLAIMS("op.id")}`;
 
 /** Bir paketin ürün satırları — alt sorgu olarak JSON üretir. */
 const ITEMS = `
@@ -168,7 +173,8 @@ export class PgOrderReadModel implements OrderReadModel {
               ${ITEMS} AS items,
               op.delivered_at AS "deliveredAt",
               ${money("(SELECT COALESCE(SUM(rf.amount_cents), 0) FROM refunds rf WHERE rf.package_id = op.id)")} AS refunded,
-              ${PACKAGE_RETURNS("op.id")} AS returns
+              ${PACKAGE_RETURNS("op.id")} AS returns,
+              ${PACKAGE_WARRANTY_CLAIMS("op.id")} AS "warrantyClaims"
        FROM order_packages op
        JOIN orders o ON o.id = op.order_id
        WHERE ${REFERANS("op.id")} AND op.store_id = $3`,

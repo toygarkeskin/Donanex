@@ -18,6 +18,10 @@ import * as CompleteReturn from "./commands/CompleteReturn";
 import * as ListStoreReturns from "./queries/ListStoreReturns";
 import * as GetStoreReturn from "./queries/GetStoreReturn";
 import * as ListMyReturns from "./queries/ListMyReturns";
+import * as RequestWarrantyClaim from "./commands/RequestWarrantyClaim";
+import * as DecideWarrantyClaim from "./commands/DecideWarrantyClaim";
+import * as ResolveWarrantyClaim from "./commands/ResolveWarrantyClaim";
+import * as WarrantyQueries from "./queries/WarrantyQueries";
 import * as GetCart from "./queries/GetCart";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
@@ -43,6 +47,9 @@ export = defineContext({
     RequestReturn,
     DecideReturn,
     CompleteReturn,
+    RequestWarrantyClaim,
+    DecideWarrantyClaim,
+    ResolveWarrantyClaim,
   },
   queries: {
     GetCart,
@@ -56,5 +63,9 @@ export = defineContext({
     ListStoreReturns,
     GetStoreReturn,
     ListMyReturns,
+    // Üç garanti sorgusu tek dosyada (WarrantyQueries); kayıt adları ayrı.
+    ListStoreWarrantyClaims: WarrantyQueries,
+    GetStoreWarrantyClaim: WarrantyQueries,
+    ListMyWarrantyClaims: WarrantyQueries,
   }
 });

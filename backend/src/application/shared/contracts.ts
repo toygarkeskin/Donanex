@@ -282,6 +282,18 @@ export interface ReturnRepository {
   recordRefund(refund: Row): Promise<void>;
 }
 
+/** Garanti talepleri. Para iadesi ReturnRepository.recordRefund ile yazılır. */
+export interface WarrantyRepository {
+  nextReference(): Promise<string>;
+  /** Paketteki her ürün: satın alınan, tamamlanmış iadeyle dönen ve açık garanti talebindeki adet. */
+  listClaimableItems(packageId: string): Promise<Row[]>;
+  create(input: Row): Promise<Row>;
+  lockForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
+  decide(claimId: string, status: string, storeNote: string | null): Promise<Row>;
+  resolve(claimId: string, resolution: string, storeNote: string | null, refundCents: number | null): Promise<Row>;
+  takeReplacementStock(productId: string, quantity: number): Promise<boolean>;
+}
+
 export interface SupportRepository {
   createTicket(ticket: Row): Promise<Row>;
   findTicket(ticketId: string, storeId?: string | null): Promise<Row | null>;
@@ -437,6 +449,7 @@ export interface Repositories {
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;
+  readonly warranty: WarrantyRepository;
   readonly support: SupportRepository;
   readonly notifications: NotificationRepository;
   readonly feedback: FeedbackRepository;
@@ -532,6 +545,12 @@ export interface OrderReadModel {
 }
 
 export interface ReturnReadModel {
+  listForStore(storeId: string, filters: ListFilters): Promise<Row>;
+  getForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
+  listForUser(userId: string, filters: ListFilters): Promise<Row>;
+}
+
+export interface WarrantyReadModel {
   listForStore(storeId: string, filters: ListFilters): Promise<Row>;
   getForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null>;
   listForUser(userId: string, filters: ListFilters): Promise<Row>;
@@ -756,6 +775,7 @@ export interface Services {
   readonly cartReadModel: CartReadModel;
   readonly orderReadModel: OrderReadModel;
   readonly returnReadModel: ReturnReadModel;
+  readonly warrantyReadModel: WarrantyReadModel;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;

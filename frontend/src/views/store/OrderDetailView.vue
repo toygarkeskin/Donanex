@@ -13,6 +13,7 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import IadeListesi from "../../components/IadeListesi.vue";
+import GarantiListesi from "../../components/GarantiListesi.vue";
 
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
@@ -44,6 +45,7 @@ const elleIadeSor = ref(false);
 const kalanTutar = computed(() => Number(pkg.value?.subtotal?.cents || 0) - Number(pkg.value?.refunded?.cents || 0));
 const acikIade = computed(() => (pkg.value?.returns || []).some((r) => ["requested", "approved"].includes(r.status)));
 const iadeBaglantisi = (r) => ({ name: "store-return", params: { ...magazaParams.value, returnRef: r.reference } });
+const garantiBaglantisi = (w) => ({ name: "store-warranty-claim", params: { ...magazaParams.value, claimRef: w.reference } });
 
 function durumSec(status) {
   if (status === "refunded") elleIadeSor.value = true;
@@ -153,6 +155,11 @@ onMounted(load);
           <p v-if="Number(pkg.refunded?.cents) > 0" class="mt-3 text-sm text-ink-600">
             Bu paket için toplam para iadesi: <strong class="text-ink-900">{{ money(pkg.refunded) }}</strong>
           </p>
+        </section>
+
+        <section v-if="pkg.warrantyClaims?.length" class="card p-5">
+          <h2 class="text-base font-semibold text-ink-900">Garanti talepleri</h2>
+          <div class="mt-3"><GarantiListesi :talepler="pkg.warrantyClaims" :baglanti="garantiBaglantisi" /></div>
         </section>
 
         <section class="card p-5">

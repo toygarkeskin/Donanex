@@ -364,6 +364,79 @@ const templates: Record<string, Template> = {
         ]
       : [],
 
+  /* Garanti: yeni talep mağazaya; karar ve sonuç müşteriye. */
+  "warranty.requested": ({ payload }) => {
+    const drafts: NotificationDraft[] = [
+      {
+        scope: "store",
+        scopeId: payload.storeId,
+        kind: "warranty.requested",
+        title: "Yeni garanti talebi",
+        body: `${payload.reference} — ${payload.productName}. Kabul edin ya da gerekçeyle reddedin.`,
+        url: `/magaza/${payload.storeId}/garanti/${encodeURIComponent(String(payload.reference))}`
+      }
+    ];
+    if (payload.userId) {
+      drafts.push({
+        scope: "user",
+        scopeId: payload.userId,
+        kind: "warranty.requested",
+        title: "Garanti talebiniz alındı",
+        body: `${payload.reference} — mağaza inceleyip size dönecek.`,
+        url: siparisYolu(payload.orderNumber)
+      });
+    }
+    return drafts;
+  },
+
+  "warranty.approved": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "warranty.approved",
+            title: "Garanti talebiniz kabul edildi",
+            body: `${payload.reference} — ürünü faturasıyla mağazaya gönderebilirsiniz.`,
+            url: siparisYolu(payload.orderNumber)
+          }
+        ]
+      : [],
+
+  "warranty.rejected": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "warranty.rejected",
+            title: "Garanti talebiniz reddedildi",
+            body: `${payload.reference} — gerekçe sipariş sayfanızda.`,
+            url: siparisYolu(payload.orderNumber)
+          }
+        ]
+      : [],
+
+  "warranty.resolved": ({ payload }) => {
+    if (!payload.userId) return [];
+    const sonuc =
+      payload.resolution === "repaired"
+        ? "ürününüz onarıldı"
+        : payload.resolution === "replaced"
+          ? "ürününüz yenisiyle değiştirildi"
+          : `${liraBicimi((Number(payload.refundCents) / 100).toFixed(2))} iade edildi`;
+    return [
+      {
+        scope: "user",
+        scopeId: payload.userId,
+        kind: "warranty.resolved",
+        title: "Garanti talebiniz sonuçlandı",
+        body: `${payload.reference} — ${sonuc}.`,
+        url: siparisYolu(payload.orderNumber)
+      }
+    ];
+  },
+
   "support.ticket_opened": ({ aggregateId, payload }) => {
     const drafts: NotificationDraft[] = [];
     if (payload.userId) {
