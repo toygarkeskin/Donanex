@@ -59,7 +59,8 @@ const adminLinks = [
   { name: "admin-stores", label: "Mağazalar", icon: "magaza" },
   { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar" },
   { name: "admin-orders", label: "Siparişler", icon: "kargo" },
-  { name: "admin-tickets", label: "Destek", icon: "destek" }
+  { name: "admin-tickets", label: "Destek", icon: "destek" },
+  { name: "admin-security", label: "Güvenlik", icon: "kalkan" }
 ];
 
 const storeLinks = computed(() => {
@@ -87,7 +88,7 @@ const hesapLinks = computed(() => {
   if (isAdminPanel.value) {
     return [
       { name: "admin-account-settings", label: "Hesap ayarları", icon: "hesap" },
-      { name: "admin-account-security", label: "Güvenlik", icon: "kalkan" }
+      { name: "admin-account-security", label: "Hesap güvenliği", icon: "kalkan" }
     ];
   }
   if (!storeSlug.value) return [];

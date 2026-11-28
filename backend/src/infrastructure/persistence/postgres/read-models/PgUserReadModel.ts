@@ -86,10 +86,13 @@ export class PgUserReadModel implements UserReadModel {
       `SELECT id::text AS id, action, created_at AS "createdAt", ip, user_agent AS "userAgent",
               metadata->>'yontem' AS method, metadata->>'name' AS "passkeyName"
        FROM audit_log
-       WHERE actor_user_id = $1
+       WHERE (actor_user_id = $1
          AND (action IN ('user.signed_in', 'user.password_changed', 'user.password_reset', 'user.login_code_locked',
                          'user.passkey_added', 'user.passkey_removed', 'user.passkey_renamed', 'user.passkey_failed',
-                         'user.session_revoked', 'user.other_sessions_revoked', 'user.trusted_devices_forgotten'))
+                         'user.session_revoked', 'user.other_sessions_revoked', 'user.trusted_devices_forgotten')))
+          -- Hatalı parola ve yönetici işlemleri kullanıcı adına değil, kullanıcı ÜZERİNDE kaydediliyor.
+          OR (resource_type = 'user' AND resource_id = $1::text
+              AND action IN ('user.signin_failed', 'user.signin_blocked', 'user.sessions_revoked_by_admin'))
        ORDER BY created_at DESC LIMIT $2`,
       [userId, limit]
     );

@@ -556,6 +556,12 @@ export interface WarrantyReadModel {
   listForUser(userId: string, filters: ListFilters): Promise<Row>;
 }
 
+/** Yönetici güvenlik panosu ve aranabilir güvenlik olayları. */
+export interface SecurityReadModel {
+  overview(now: Date): Promise<Row>;
+  listEvents(filters: ListFilters): Promise<Row>;
+}
+
 export interface UserReadModel {
   getProfile(userId: string): Promise<Row | null>;
   listForAdmin(filters: ListFilters): Promise<Row>;
@@ -776,6 +782,7 @@ export interface Services {
   readonly orderReadModel: OrderReadModel;
   readonly returnReadModel: ReturnReadModel;
   readonly warrantyReadModel: WarrantyReadModel;
+  readonly securityReadModel: SecurityReadModel;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;

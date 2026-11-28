@@ -177,6 +177,9 @@ Bu izinlerin kapsamı `global`'dir: mağazaya bağlı bir rol bunları **asla** 
 | `GET /api/admin/users` | `user:read` |
 | `POST /api/admin/users/:userId/roles` | `role:assign` |
 | `PATCH /api/admin/users/:userId/status` | `user:write` (son yönetici askıya alınamaz) |
+| `POST /api/admin/users/:userId/sessions/revoke` | `user:write`. Hesabın bütün oturumlarını kapatır (erişim jetonu hemen 401), yenileme jetonlarını ve hatırlanan cihazları iptal eder; hesabı askıya ALMAZ. Kendi hesabı 409 |
+| `GET /api/admin/security` | `system:audit`. 24 saat / 7 günlük hatalı parola, kilitlenen kod, passkey hatası, engellenen deneme sayıları; açık oturum, askıdaki, doğrulanmamış ve passkey kullanan hesap sayıları; son 24 saatte en çok hedef alınan 10 hesap (`targetedAccounts`) ve en çok deneme yapan 10 IP (`sourceIps`, denenen hesap sayısıyla) |
+| `GET /api/admin/security/events` | `system:audit`. Güvenlik olayları; `?q=` (e-posta, ad, IP), `?action=`, `?ip=`, `?userId=`, `?failures=1`. Geçersiz süzgeç 400. Hatalı parola denemeleri de kayıtta (kayıtsız adresler maskeli: `yo*****@ornek.com`) |
 | `GET /api/admin/stores` · `PATCH /api/admin/stores/:storeId/status` | `store:read` / `store:approve` |
 | `POST /api/admin/categories` | `catalog:category:manage` |
 | `GET /api/admin/orders` · `/:orderId` | `order:read` |

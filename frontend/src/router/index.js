@@ -170,6 +170,7 @@ const routes = [
         component: () => import("../views/admin/OrderDetailView.vue")
       },
       { path: "talepler", name: "admin-tickets", component: () => import("../views/admin/TicketsView.vue") },
+      { path: "guvenlik", name: "admin-security", component: () => import("../views/admin/SecurityView.vue") },
       { path: "hesap-ayarlari", name: "admin-account-settings", component: () => import("../views/account/SettingsView.vue") },
       { path: "hesap-guvenligi", name: "admin-account-security", component: () => import("../views/account/SecurityView.vue") }
     ]
@@ -215,6 +216,7 @@ const SAYFA_BASLIKLARI = {
   "store-warranty-claim": "Garanti talebi",
   "store-account-security": "Güvenlik",
   "admin-account-settings": "Hesap ayarları",
+  "admin-security": "Güvenlik",
   "admin-account-security": "Güvenlik",
   "account-security": "Güvenlik",
   "account-tickets": "Destek taleplerim",

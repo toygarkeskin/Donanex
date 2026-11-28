@@ -83,6 +83,22 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
   ): Promise<SignedIn | SignInCodeRequired> {
     const invalid = () => new UnauthorizedError("E-posta veya parola hatalı.");
 
+    /*
+     * Başarısız ve engellenen denemeler denetim kaydına AYRI transaction'da
+     * yazılıyor: istek hatayla bittiği için iş transaction'ı geri alınıyor,
+     * kayıt onunla birlikte kaybolmasın. Yönetici güvenlik panosu ve
+     * kullanıcının kendi güvenlik geçmişi bu kayıtlardan besleniyor.
+     *
+     * Kayıtlı olmayan adreste e-posta MASKELİ tutuluyor: saldırganın denediği
+     * adresler kişisel veri olabilir; desen görmek için maskesi yetiyor.
+     */
+    const denemeKaydet = (action: string, userId: string | null, metadata: Record<string, unknown>) =>
+      this.unitOfWork
+        .run(({ audit }) =>
+          audit.record({ actorId: null, action, resourceType: "user", resourceId: userId, metadata, context: { ...context, actorId: null } })
+        )
+        .catch(() => undefined);
+
     let normalizedEmail: string;
     try {
       normalizedEmail = requireEmail(email);
@@ -98,9 +114,13 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
     const user = await this.unitOfWork.run(({ users }) => users.findCredentialsByEmail(normalizedEmail));
 
     const ok = user ? await this.passwordHasher.verify(password, user.passwordHash) : await this.passwordHasher.verifyDummy(password);
-    if (!user || !ok) throw invalid();
+    if (!user || !ok) {
+      await denemeKaydet("user.signin_failed", user?.id ?? null, { email: maskEmail(normalizedEmail), knownAccount: Boolean(user) });
+      throw invalid();
+    }
 
     if (user.status === UserStatus.SUSPENDED) {
+      await denemeKaydet("user.signin_blocked", user.id, { email: maskEmail(normalizedEmail) });
       throw new ForbiddenError("Hesabınız askıya alınmış. Destek ekibiyle iletişime geçin.");
     }
 

@@ -38,6 +38,7 @@ import * as FinishPasskeySignIn from "./commands/FinishPasskeySignIn";
 import * as RevokeSession from "./commands/RevokeSession";
 import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
 import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
+import * as RevokeUserSessions from "./commands/RevokeUserSessions";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 
 const context = defineContext({
@@ -72,6 +73,7 @@ const context = defineContext({
     RevokeSession,
     RevokeOtherSessions,
     ForgetTrustedDevices,
+    RevokeUserSessions,
   },
   queries: {
     GetAuthorizationRequest,

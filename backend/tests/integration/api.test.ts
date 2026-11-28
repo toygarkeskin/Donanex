@@ -3149,6 +3149,68 @@ test("garanti: talep, ret, kabul; onarım / değişim (stoktan düşer) / para i
   assert.equal((await new Client(app.base).get("/api/me/warranty-claims")).status, 401);
 });
 
+test("yönetici güvenlik panosu: hatalı girişler kaydedilir, hedef hesap ve olaylar görünür, oturumlar uzaktan kapatılır", opts, async () => {
+  const email = `hedef${Date.now()}@example.com`;
+  const parola = "HedefTest2026";
+  const hedef = new Client(app.base);
+  assert.equal((await hedef.post("/api/auth/register", { fullName: "Hedef Hesap", email, password: parola })).status, 201);
+  assert.ok((await hedef.signIn(email, parola)).ok);
+  const hedefId = (await hedef.get("/api/me")).data.id as string;
+
+  // Üç hatalı parola + kayıtsız bir adres: ikisi de kayda düşer, kayıtsız adres maskeli.
+  const saldirgan = new Client(app.base);
+  for (let i = 0; i < 3; i++) {
+    const istek = await girisIstegi(saldirgan);
+    assert.equal((await saldirgan.post("/api/auth/sign-in", { email, password: `Yanlis${i}Parola`, authRequestId: istek })).status, 401);
+  }
+  const kayitsiz = `yok${Date.now()}@example.com`;
+  await saldirgan.post("/api/auth/sign-in", { email: kayitsiz, password: "Yanlis9Parola", authRequestId: await girisIstegi(saldirgan) });
+
+  // Kullanıcı kendi güvenlik geçmişinde hatalı denemeleri görür.
+  const kendi = (await hedef.get("/api/me/security")).data.events.map((e: Row) => e.action);
+  assert.ok(kendi.includes("user.signin_failed"), "kullanıcının geçmişinde");
+
+  // Yetki: müşteri ve mağaza sahibi göremez.
+  assert.equal((await hedef.get("/api/admin/security")).status, 403);
+  const { magazaci } = await magazaciGir();
+  assert.equal((await magazaci.get("/api/admin/security/events")).status, 403);
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const pano = await admin.get("/api/admin/security");
+  assert.equal(pano.status, 200, JSON.stringify(pano.data));
+  assert.ok(pano.data.failedSignIns24h >= 4);
+  assert.equal(typeof pano.data.activeSessions, "number");
+  const hedefSatiri = pano.data.targetedAccounts.find((a: Row) => a.id === hedefId);
+  assert.ok(hedefSatiri && hedefSatiri.failures >= 3, "hedef alınan hesap listede");
+  assert.ok(pano.data.sourceIps.length >= 1, "kaynak IP listesi");
+
+  const olaylar = await admin.get(`/api/admin/security/events?userId=${hedefId}&failures=1`);
+  assert.equal(olaylar.status, 200);
+  assert.equal(olaylar.data.total, 3);
+  assert.ok(olaylar.data.items.every((e: Row) => e.action === "user.signin_failed" && e.email === email));
+  const maskeli = (await admin.get(`/api/admin/security/events?action=user.signin_failed&q=${encodeURIComponent(kayitsiz.slice(0, 2))}`)).data;
+  const kayitsizOlay = maskeli.items.find((e: Row) => !e.userId);
+  assert.ok(kayitsizOlay, "kayıtsız adres denemesi de listede");
+  assert.ok(!JSON.stringify(kayitsizOlay).includes(kayitsiz), "kayıtsız adres açık yazılmaz");
+  assert.equal((await admin.get("/api/admin/security/events?action=DROP%20TABLE")).status, 400);
+  assert.equal((await admin.get("/api/admin/security/events?ip=1.2.3.4'--")).status, 400);
+
+  // Oturumları uzaktan kapat: hedefin jetonu hemen düşer; hesap askıya alınmaz.
+  assert.equal((await hedef.get("/api/me")).status, 200);
+  const kapat = await admin.post(`/api/admin/users/${hedefId}/sessions/revoke`, {});
+  assert.equal(kapat.status, 200, JSON.stringify(kapat.data));
+  assert.ok(kapat.data.revoked >= 1);
+  assert.equal((await hedef.get("/api/me")).status, 401, "erişim jetonu anında geçersiz");
+  assert.ok((await new Client(app.base).signIn(email, parola)).ok, "hesap askıda değil, yeniden girilebilir");
+  const adminId = (await admin.get("/api/me")).data.id;
+  assert.equal((await admin.post(`/api/admin/users/${adminId}/sessions/revoke`, {})).status, 409, "kendi oturumlarını buradan kapatamaz");
+  assert.equal((await hedef.post(`/api/admin/users/${adminId}/sessions/revoke`, {})).status, 401);
+  const yonetimOlayi = (await admin.get(`/api/admin/security/events?userId=${hedefId}&action=user.sessions_revoked_by_admin`)).data;
+  assert.equal(yonetimOlayi.total, 1);
+  assert.equal(yonetimOlayi.items[0].byOther, true);
+});
+
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {
   const { magazaci, storeId, urun, stokOku } = await denemeUrunu("80.00", 10);
   const alici = new Client(app.base);

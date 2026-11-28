@@ -8,7 +8,8 @@ import { Router } from "express";
 import {
   ListUsersQuery,
   AssignRoleCommand,
-  SetUserStatusCommand
+  SetUserStatusCommand,
+  RevokeUserSessionsCommand
 } from "../../../application/identity";
 import {
   ListStoresForAdminQuery,
@@ -30,7 +31,7 @@ import {
   MarkNotificationReadCommand,
   MarkAllNotificationsReadCommand
 } from "../../../application/notifications";
-import { GetDashboardQuery } from "../../../application/system";
+import { GetDashboardQuery, GetAdminSecurityOverviewQuery, ListSecurityEventsQuery } from "../../../application/system";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
 
 /** Sistem yöneticisi paneli. Her uç ayrı ayrı izin ister. */
@@ -67,6 +68,21 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
       req.context()
     );
     res.json({ ...result, message: "Hesap durumu güncellendi." });
+  });
+
+  /* ----- güvenlik ----- */
+
+  router.get("/security", requirePermission("system:audit"), async (req, res) => {
+    res.json(await queries.ask(new GetAdminSecurityOverviewQuery(), req.context()));
+  });
+
+  router.get("/security/events", requirePermission("system:audit"), async (req, res) => {
+    res.json(await queries.ask(new ListSecurityEventsQuery({ filters: req.query }), req.context()));
+  });
+
+  router.post("/users/:userId/sessions/revoke", requirePermission("user:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new RevokeUserSessionsCommand({ userId: yol(req, "userId") }), req.context());
+    res.json({ ...sonuc, message: `Kullanıcının ${sonuc.revoked} oturumu kapatıldı.` });
   });
 
   /* ----- mağazalar ----- */
