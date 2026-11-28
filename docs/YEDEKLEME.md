@@ -49,6 +49,21 @@ Deneme veritabanı silindi. Canlı veriye dokunulmadı.
 
 Çıkan sayılar canlı sistemdekilerle aynı olmalı.
 
+## Otomatik geri yükleme testi (her CI koşusu)
+
+`backend/tests/integration/backup.test.ts` yukarıdaki denemenin daha sıkısını
+her testte yapıyor: test veritabanından `yedek-al.js` ile **aynı biçimde**
+(düz `pg_dump`, gzip) yedek alır, ayrı bir veritabanına `psql` ile yükler ve
+
+- **her tablonun** satır sayısını kaynakla karşılaştırır,
+- şemayı (tablolar, kısıtlar, indeksler, diziler) birebir karşılaştırır,
+- sipariş / iade / garanti numarası sayaçlarının kaldığı yerden devam ettiğini doğrular,
+- uygulamayı geri yüklenen veritabanıyla kurar: katalog aynı okunur, demo
+  parolasıyla giriş doğrulanır (parola özetleri bozulmamış).
+
+Yeni bir göç yedekten dönülemeyen bir şey eklerse (ör. yedekte olmayan bir
+uzantı) bu test düşer ve değişiklik birleşmeden önce görülür.
+
 ## Gerçekten geri dönmek
 
 **Bu işlem veri siler:** hedef veritabanının şeması düşürülür ve yedekteki
@@ -106,8 +121,7 @@ git checkout <önceki-commit>
 docker compose up -d --build
 ```
 
-Veritabanı şeması tarafında tek bir göç dosyası var
-(`001_initial_schema.sql`), yani geri alınacak şema değişikliği yok. Şema
-değiştiren bir göç eklendiğinde geri dönüş yolu, yukarıdaki veritabanı
+Veritabanı şeması sıralı göç dosyalarıyla ilerliyor (`001` … `013`).
+Şema değiştiren bir sürümden geri dönüş yolu, yukarıdaki veritabanı
 yedeğidir — "down" göçü yazmak değil. Down göçleri çoğu zaman yazıldıkları
 gibi çalışmaz (silinen bir kolonun verisi geri gelmez), yedek ise gelir.

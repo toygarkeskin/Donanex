@@ -18,8 +18,8 @@ const valid = {
   DB_NAME: "donanex",
   DB_USER: "donanex",
   DB_PASSWORD: crypto.randomBytes(18).toString("hex"),
-  JWT_PRIVATE_KEY: keys.privateKey.replace(/\n/g, "\n"),
-  JWT_PUBLIC_KEY: keys.publicKey.replace(/\n/g, "\n"),
+  JWT_PRIVATE_KEY: keys.privateKey,
+  JWT_PUBLIC_KEY: keys.publicKey,
   TOKEN_PEPPER: "p".repeat(40)
 };
 

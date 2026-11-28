@@ -7,7 +7,8 @@ import {
   pendingAuthRequestId,
   renewAuthRequest,
   isAuthRequestExpired,
-  reloadWhenRestoredFromCache
+  reloadWhenRestoredFromCache,
+  guvenliDonus
 } from "../../lib/oauth";
 import { useCartStore } from "../../stores/cart";
 import FormField from "../../components/FormField.vue";
@@ -62,7 +63,7 @@ async function submit() {
     }
     // Bekleyen bir OAuth isteği yoksa akışı şimdi başlat: oturum zaten açık,
     // sunucu doğrudan kod üretip geri yönlendirir.
-    window.location.assign(await buildAuthorizeUrl({ returnTo: route.query.donus || "/" }));
+    window.location.assign(await buildAuthorizeUrl({ returnTo: guvenliDonus(route.query.donus) }));
   } catch (requestError) {
     error.value = requestError.message;
     submitting.value = false;

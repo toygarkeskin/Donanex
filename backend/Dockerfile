@@ -27,6 +27,9 @@ RUN npm run build
 # okur ve hata izleri derlenmiş satır numaralarını değil kaynağı gösterir.
 FROM node:26-alpine AS test
 WORKDIR /app
+# Yedekten geri yükleme testi (tests/integration/backup.test.ts) pg_dump ve psql
+# kullanıyor; istemci sunucuyla aynı ana sürümde (postgres:16) olmalı.
+RUN apk add --no-cache postgresql16-client
 COPY --from=devdeps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json tsconfig.json tsconfig.build.json ./
 COPY --chown=node:node src ./src

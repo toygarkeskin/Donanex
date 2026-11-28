@@ -131,39 +131,42 @@ export async function ensureSystemAdmin({
   return credentials;
 }
 
-/** Parolayı günlüğe ve kalıcı bir dosyaya yazar. */
+/**
+ * İlk yönetici parolasını YALNIZCA sahibinin okuyabildiği bir dosyaya yazar.
+ *
+ * Parola konsola yazılmıyor: konteyner günlükleri (docker logs, Seq) kalıcı
+ * ve geniş erişimli; parola orada aylarca okunabilir kalırdı. Konsola yalnızca
+ * e-posta ve dosyanın yeri yazılıyor. Dosya yazılamazsa (salt okunur disk)
+ * parola kaybolmasın diye o zaman bir kez konsola düşülüyor.
+ */
 function announce({ email, password, generated }: AdminCredentials, logger: Logger): void {
-  const banner = [
-    "",
-    "=".repeat(68),
-    "  SİSTEM YÖNETİCİSİ OLUŞTURULDU",
-    "=".repeat(68),
-    `  E-posta : ${email}`,
-    `  Parola  : ${password}`,
-    "",
-    generated
-      ? "  Bu parola rastgele üretildi ve bir daha GÖSTERİLMEYECEK."
-      : "  Parola BOOTSTRAP_ADMIN_PASSWORD değerinden alındı.",
-    "  İlk girişten sonra değiştirin.",
-    "=".repeat(68),
-    ""
-  ].join("\n");
-
-  console.log(banner);
-  logger.warn("Sistem yöneticisi oluşturuldu: {Email} (parola konsola ve dosyaya yazıldı)", { Email: email });
-
+  const kaynak = generated
+    ? "Parola rastgele üretildi."
+    : "Parola BOOTSTRAP_ADMIN_PASSWORD değerinden alındı.";
+  let dosya: string | null = null;
   try {
     fs.mkdirSync(VAR_DIR, { recursive: true });
-    const file = path.join(VAR_DIR, "bootstrap-admin.txt");
+    dosya = path.join(VAR_DIR, "bootstrap-admin.txt");
     fs.writeFileSync(
-      file,
+      dosya,
       `Donanex — ilk kurulum yönetici bilgileri\nOluşturulma: ${new Date().toISOString()}\n\nE-posta: ${email}\nParola : ${password}\n\nBu dosyayı güvenli bir yere taşıyıp silin.\n`,
       { mode: 0o600 }
     );
-    console.log(`  (Aynı bilgi şu dosyaya da yazıldı: ${file})\n`);
   } catch (error) {
+    dosya = null;
     const mesaj = error instanceof Error ? error.message : String(error);
     logger.warn("Yönetici bilgileri dosyaya yazılamadı: {Reason}", { Reason: mesaj });
   }
+
+  const satirlar = ["", "=".repeat(68), "  SİSTEM YÖNETİCİSİ OLUŞTURULDU", "=".repeat(68), `  E-posta : ${email}`];
+  if (dosya) {
+    satirlar.push(`  Parola  : ${dosya} dosyasında (yalnızca sahibi okuyabilir)`, `  ${kaynak}`);
+  } else {
+    // Son çare: dosya yoksa parola başka hiçbir yerde değil.
+    satirlar.push(`  Parola  : ${password}`, `  ${kaynak} Dosyaya yazılamadı; bir daha gösterilmeyecek.`);
+  }
+  satirlar.push("  İlk girişten sonra değiştirin.", "=".repeat(68), "");
+  console.log(satirlar.join("\n"));
+  logger.warn("Sistem yöneticisi oluşturuldu: {Email}", { Email: email });
 }
 

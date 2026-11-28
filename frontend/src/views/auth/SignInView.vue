@@ -7,7 +7,8 @@ import {
   pendingAuthRequestId,
   renewAuthRequest,
   isAuthRequestExpired,
-  reloadWhenRestoredFromCache
+  reloadWhenRestoredFromCache,
+  guvenliDonus
 } from "../../lib/oauth";
 import { useAuthStore } from "../../stores/auth";
 import { useCartStore } from "../../stores/cart";
@@ -57,12 +58,12 @@ const kaldir = reloadWhenRestoredFromCache();
 
 onMounted(async () => {
   if (auth.isSignedIn) {
-    window.location.replace(typeof route.query.donus === "string" ? route.query.donus : "/");
+    window.location.replace(guvenliDonus(route.query.donus));
     return;
   }
   authRequestId.value = pendingAuthRequestId();
   if (!authRequestId.value) {
-    await startLogin({ returnTo: route.query.donus || "/", replace: true });
+    await startLogin({ returnTo: guvenliDonus(route.query.donus), replace: true });
   }
 });
 

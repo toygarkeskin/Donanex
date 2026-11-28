@@ -37,7 +37,7 @@ docker compose up --build -d
 ### Giriş bilgileri
 
 **Sistem yöneticisi** ilk açılışta oluşturulur. Parola `.env` içinde verilmediyse rastgele üretilir ve
-iki yere yazılır — konsola ve konteyner içindeki bir dosyaya:
+konteyner içindeki bir dosyaya yazılır (konsolda yalnızca e-posta ve dosyanın yeri görünür; günlüklerde parola kalmasın diye):
 
 ```bash
 docker compose logs api | grep -A6 "SİSTEM YÖNETİCİSİ"

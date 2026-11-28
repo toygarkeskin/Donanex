@@ -23,6 +23,25 @@ async function challengeFor(verifier) {
 export const redirectUri = () => `${window.location.origin}/auth/callback`;
 
 /**
+ * Girişten sonra dönülecek adres: YALNIZCA bu sitenin içindeki bir yol.
+ *
+ * Adres "?donus=" ile dışarıdan geliyor; doğrulanmadan kullanılsaydı
+ * "?donus=https://kotu.site" kullanıcıyı başka siteye (açık yönlendirme),
+ * "?donus=javascript:…" ise sayfada kod çalıştırmaya (XSS) götürürdü.
+ * "/" ile başlamayan, "//" ya da "/\\" ile başlayan (başka alan adı) her şey
+ * ana sayfaya çevrilir.
+ */
+export function guvenliDonus(deger) {
+  if (typeof deger !== "string" || !deger.startsWith("/") || deger.startsWith("//") || deger.startsWith("/\\")) return "/";
+  try {
+    const url = new URL(deger, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+  } catch {
+    return "/";
+  }
+}
+
+/**
  * Yetkilendirme adresini kurar ve doğrulayıcıyı geçici olarak saklar.
  * sessionStorage kullanılır: yalnızca bu sekmede yaşar, kapanınca silinir.
  */
@@ -30,7 +49,8 @@ export async function buildAuthorizeUrl({ returnTo = "/" } = {}) {
   const verifier = randomString(48);
   const state = randomString(16);
 
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ verifier, state, returnTo }));
+  // PKCE doğrulayıcısı yalnızca bu sekmede ve giriş bitene kadar yaşıyor (bkz. SECURITY.md).
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ verifier, state, returnTo: guvenliDonus(returnTo) }));
 
   const params = new URLSearchParams({
     response_type: "code",
@@ -60,7 +80,7 @@ export async function startLogin({ replace = false, ...options } = {}) {
 /** Bekleyen girişin dönüş adresi (yeni istek açılırken korunur). */
 export function pendingReturnTo() {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}").returnTo || "/";
+    return guvenliDonus(JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}").returnTo);
   } catch {
     return "/";
   }
@@ -136,7 +156,7 @@ export async function exchangeCode({ code, state }) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error_description || "Giriş tamamlanamadı.");
 
-  return { accessToken: data.access_token, returnTo: pending.returnTo || "/" };
+  return { accessToken: data.access_token, returnTo: guvenliDonus(pending.returnTo) };
 }
 
 /** Giriş formunun bekleyen OAuth isteğini tamamlaması için. */

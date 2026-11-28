@@ -31,6 +31,8 @@ export function parseCookies(req: Request): Record<string, string> {
     const index = part.indexOf("=");
     if (index < 0) continue;
     const key = part.slice(0, index).trim();
+    // Prototip adları hiç yazılmıyor (nesne zaten prototipsiz; bu ikinci kat).
+    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
     try {
       result[key] = decodeURIComponent(part.slice(index + 1).trim());
     } catch {
