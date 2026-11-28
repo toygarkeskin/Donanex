@@ -1,5 +1,7 @@
 # Dependabot: bağımlılık güncellemelerini HAFTALIK çekme isteği olarak önerir.
 # Kendi başına birleştirmez; her öneri CI'dan geçmeli ve elle onaylanmalı.
+# NOT: Önerileri PR olarak birleştirmek "dependabot[bot]"u katkıda bulunanlara ekler;
+# bu depoda güncellemeler depo sahibinin kendi commit'iyle uygulanıyor, PR'lar bilgi amaçlı.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,6 +10,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     target-branch: test
+    ignore:
+      # Ana sürüm atlamaları (redis 6, vite 8, pinia 4, vue-router 5…) kırıcı değişiklik
+      # içerebilir; elle, ayrı bir işte yapılıyor. Yama ve küçük sürümler önerilmeye devam eder.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       geliştirme:
         dependency-type: development
@@ -18,6 +25,11 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     target-branch: test
+    ignore:
+      # Ana sürüm atlamaları (redis 6, vite 8, pinia 4, vue-router 5…) kırıcı değişiklik
+      # içerebilir; elle, ayrı bir işte yapılıyor. Yama ve küçük sürümler önerilmeye devam eder.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       geliştirme:
         dependency-type: development
