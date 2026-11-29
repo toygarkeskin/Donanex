@@ -143,7 +143,7 @@ döndürür, böylece numara deneyerek varlık öğrenilemez.
 ## İlk kurulum
 
 İlk açılışta sistem yöneticisi yoksa oluşturulur. `BOOTSTRAP_ADMIN_PASSWORD` boşsa güçlü bir parola
-üretilir ve yalnızca `/app/var/bootstrap-admin.txt` dosyasına (izin 600) yazılır; konsola parola değil dosyanın yeri yazılır. Dosya yazılamazsa parola bir kez konsola düşer.
+üretilir ve yalnızca `/app/var/bootstrap-admin.txt` dosyasına (izin 600) yazılır; konsola parola değil dosyanın yeri yazılır. Dosya yazılamazsa parola hiçbir yere yazılmaz; "Parolamı unuttum" ile yenisi alınır.
 Veritabanında yalnızca scrypt özeti durur.
 
 ```bash

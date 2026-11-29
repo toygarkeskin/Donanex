@@ -24,22 +24,25 @@ export const COOKIES = Object.freeze({
 });
 
 export function parseCookies(req: Request): Record<string, string> {
-  // Object.create(null): "constructor" ya da "__proto__" adlı bir çerez
-  // prototipe dokunamaz.
-  const result: Record<string, string> = Object.create(null);
+  /*
+   * Çerez adları istemciden geliyor; nesneye köşeli parantezle yazılmıyor.
+   * Map'e toplanıp Object.fromEntries ile nesneye çevriliyor: fromEntries her
+   * anahtarı KENDİ özelliği olarak yazar, "__proto__" adlı bir çerez
+   * prototipi değiştiremez. Prototip adları ayrıca hiç alınmıyor.
+   */
+  const ciftler = new Map<string, string>();
   for (const part of (req.headers.cookie || "").split(";")) {
     const index = part.indexOf("=");
     if (index < 0) continue;
     const key = part.slice(0, index).trim();
-    // Prototip adları hiç yazılmıyor (nesne zaten prototipsiz; bu ikinci kat).
-    if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
+    if (!key || key === "__proto__" || key === "constructor" || key === "prototype") continue;
     try {
-      result[key] = decodeURIComponent(part.slice(index + 1).trim());
+      ciftler.set(key, decodeURIComponent(part.slice(index + 1).trim()));
     } catch {
       /* bozuk çerez yok sayılır */
     }
   }
-  return result;
+  return Object.fromEntries(ciftler);
 }
 
 export interface CookieOptions {

@@ -137,7 +137,9 @@ export async function ensureSystemAdmin({
  * Parola konsola yazılmıyor: konteyner günlükleri (docker logs, Seq) kalıcı
  * ve geniş erişimli; parola orada aylarca okunabilir kalırdı. Konsola yalnızca
  * e-posta ve dosyanın yeri yazılıyor. Dosya yazılamazsa (salt okunur disk)
- * parola kaybolmasın diye o zaman bir kez konsola düşülüyor.
+ * parola HİÇBİR YERE yazılmıyor: yönetici e-postası doğrulanmış olduğu için
+ * "Parolamı unuttum" ile yenisi alınabilir, ya da BOOTSTRAP_ADMIN_PASSWORD
+ * verilerek bilinen bir parolayla kurulur.
  */
 function announce({ email, password, generated }: AdminCredentials, logger: Logger): void {
   const kaynak = generated
@@ -162,8 +164,10 @@ function announce({ email, password, generated }: AdminCredentials, logger: Logg
   if (dosya) {
     satirlar.push(`  Parola  : ${dosya} dosyasında (yalnızca sahibi okuyabilir)`, `  ${kaynak}`);
   } else {
-    // Son çare: dosya yoksa parola başka hiçbir yerde değil.
-    satirlar.push(`  Parola  : ${password}`, `  ${kaynak} Dosyaya yazılamadı; bir daha gösterilmeyecek.`);
+    satirlar.push(
+      "  Parola dosyaya YAZILAMADI ve güvenlik için konsola da yazılmadı.",
+      "  Girişte 'Parolamı unuttum' ile yeni parola alın ya da BOOTSTRAP_ADMIN_PASSWORD verin."
+    );
   }
   satirlar.push("  İlk girişten sonra değiştirin.", "=".repeat(68), "");
   console.log(satirlar.join("\n"));
