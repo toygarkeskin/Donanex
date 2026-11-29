@@ -17,6 +17,7 @@
 
 import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/AccessPolicy";
 import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
+import type { ReceiptInput, SupplierInput } from "../../domain/catalog/GoodsReceipt";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
 import type { CartLine } from "../../domain/ordering/Cart";
 import type { OrderRef } from "../../domain/ordering/orderReference";
@@ -468,6 +469,7 @@ export interface Repositories {
   readonly systemErrors: SystemErrorRepository;
   readonly stockMovements: StockMovementRepository;
   readonly coupons: CouponRepository;
+  readonly inventory: InventoryRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -654,6 +656,22 @@ export interface RequestMetricsPort {
   snapshot(): Row;
 }
 
+export interface InventoryRepository {
+  createSupplier(input: SupplierInput & { id: string; storeId: string }): Promise<Row | null>;
+  setSupplierActive(storeId: string, supplierId: string, active: boolean): Promise<Row | null>;
+  findSupplier(storeId: string, supplierId: string): Promise<Row | null>;
+  lockStoreProducts(storeId: string, productIds: readonly string[]): Promise<Row[]>;
+  nextReceiptReference(): Promise<string>;
+  createReceipt(input: ReceiptInput & { id: string; storeId: string; reference: string; createdBy: string | null }): Promise<Row>;
+}
+
+export interface InventoryReadModel {
+  listSuppliers(storeId: string): Promise<Row[]>;
+  listReceipts(storeId: string, filters: ListFilters): Promise<Row>;
+  getReceipt(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null>;
+  productCostHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
+}
+
 export interface CouponRepository {
   create(input: CouponInput & { id: string; storeId: string; createdBy: string | null }): Promise<Row | null>;
   setActive(storeId: string, couponId: string, active: boolean): Promise<Row | null>;
@@ -685,6 +703,7 @@ export interface StockMovementContext {
     | "product_created"
     | "manual_adjustment"
     | "import"
+    | "goods_receipt"
     | "seed";
   readonly referenceType?: string | null;
   readonly reference?: string | null;
@@ -879,6 +898,7 @@ export interface Services {
   readonly systemReadModel: SystemReadModel;
   readonly stockMovementReadModel: StockMovementReadModel;
   readonly couponReadModel: CouponReadModel;
+  readonly inventoryReadModel: InventoryReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

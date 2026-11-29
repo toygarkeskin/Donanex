@@ -140,6 +140,12 @@ const routes = [
         name: "store-return",
         component: () => import("../views/store/ReturnDetailView.vue")
       },
+      { path: ":storeSlug/mal-kabul", name: "store-goods-receipts", component: () => import("../views/store/GoodsReceiptsView.vue") },
+      {
+        path: ":storeSlug/mal-kabul/:receiptRef",
+        name: "store-goods-receipt",
+        component: () => import("../views/store/GoodsReceiptDetailView.vue")
+      },
       { path: ":storeSlug/kuponlar", name: "store-coupons", component: () => import("../views/store/CouponsView.vue") },
       { path: ":storeSlug/garanti", name: "store-warranty", component: () => import("../views/store/WarrantyView.vue") },
       {
@@ -223,6 +229,8 @@ const SAYFA_BASLIKLARI = {
   "store-account-settings": "Hesap ayarları",
   "store-returns": "İadeler",
   "store-coupons": "Kuponlar",
+  "store-goods-receipts": "Mal kabul",
+  "store-goods-receipt": "Mal kabul",
   "store-return": "İade talebi",
   "store-warranty": "Garanti talepleri",
   "store-warranty-claim": "Garanti talebi",

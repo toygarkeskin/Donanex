@@ -158,6 +158,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `DELETE …/products/:productId` | `catalog:product:delete` (siparişte geçen ürün arşivlenir, silinmez) |
 | `GET …/orders` · `GET …/orders/:packageId` | `order:read` |
 | `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
+| `GET/POST …/suppliers` · `PATCH …/suppliers/:supplierId` · `GET/POST …/goods-receipts` · `GET …/goods-receipts/:kabul` · `GET …/products/:productId/cost-history` | `catalog:product:write`. Ayrıntı aşağıda **Mal kabul** |
 | `GET …/coupons` · `POST …/coupons` · `PATCH …/coupons/:couponId` | Liste `store:read`; açma ve `{ active }` ile açıp kapatma `store:write` (mağaza sahibi). Ayrıntı aşağıda **Kupon** |
 | `GET …/returns` · `GET …/returns/:iade` | `order:read`. Liste `?status=requested\|approved\|rejected\|completed`; açık talepler önce. `:iade` kimlik ya da `IA-2026-001000` |
 | `POST …/returns/:iade/decision` · `…/complete` | `order:refund` |
@@ -252,6 +253,23 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - Aynı sepetten eşzamanlı iki istek tek sipariş açar (sepet satırı kilitlenir); ikinci istek `409`.
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
+
+## Mal kabul
+
+Tedarikçiden gelen ürünün stoğa girişi ve alış fiyatı. Ürünü düzenleyebilen (`catalog:product:write`,
+mağaza çalışanı dahil) kullanır. Alış fiyatı yalnızca kabul kalemlerinde durur; vitrin yanıtlarında yok.
+
+| İstek | Not |
+|---|---|
+| `POST /api/stores/:storeId/suppliers` | `{ name, taxNumber?, note? }`. Ad mağazada tekil (büyük/küçük harf duyarsız), vergi no 10–11 hane. Aynı ad `409` |
+| `PATCH /api/stores/:storeId/suppliers/:supplierId` | `{ active }`. Tedarikçi silinmez; pasif tedarikçiye kabul yapılamaz (`409`) |
+| `POST /api/stores/:storeId/goods-receipts` | `{ supplierId, invoiceNumber?, invoiceDate? (YYYY-AA-GG, ileri tarih olamaz), note?, items: [{ productId, quantity, unitCost }] }` (en fazla 100 satır, ürün tekrarı yok). Her satırın adedi stoğa eklenir; stok defterine `goods_receipt` nedeni ve `MK-2026-001000` numarasıyla yazılır. Başka mağazanın ürünü ya da tedarikçisi `404`, arşivlenmiş ürün `409`. Yanıt `{ id, reference, totalCostCents, unitCount }` |
+| `GET …/goods-receipts` | `?q=` (kabul no, fatura no, tedarikçi), `?supplierId=` |
+| `GET …/goods-receipts/:kabul` | Kimlik ya da `MK-…`; kalemler ve toplam |
+| `GET …/products/:productId/cost-history` | Alış geçmişi (en yenisi önce) ve `lastCost`, `averageCost` (adet ağırlıklı), `totalQuantity`, güncel satış `price` |
+
+Kabul değiştirilemez (veritabanı tetikleyicisi). Hatalı kabul ürün formundaki stokla düzeltilir.
+Siparişte ya da kabulde geçen ürün silinmez, arşivlenir.
 
 ## Kupon
 

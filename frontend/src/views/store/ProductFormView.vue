@@ -10,6 +10,7 @@ import FormField from "../../components/FormField.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import StokGecmisi from "../../components/StokGecmisi.vue";
+import AlisFiyatiGecmisi from "../../components/AlisFiyatiGecmisi.vue";
 
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
@@ -454,5 +455,6 @@ onMounted(load);
     </form>
 
     <StokGecmisi v-if="isEdit && !loading && storeId" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <AlisFiyatiGecmisi v-if="isEdit && !loading && storeId" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
   </div>
 </template>

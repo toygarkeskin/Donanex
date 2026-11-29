@@ -62,6 +62,11 @@ tamamlanır, hepsi iptal olduysa sipariş iptal olur.
 `order_packages.stock_released` bayrağı stoğun yalnızca bir kez iade edilmesini sağlar. Stoğu iade
 edilmiş bir paket yeniden aktif bir duruma alınamaz; aksi halde aynı stok ikinci kez satılabilirdi.
 
+**Mal kabul.** `suppliers` (mağazaya bağlı), `goods_receipts` (`MK-` numaralı başlık, toplam alış)
+ve `goods_receipt_items` (ürün, adet, birim alış). Kabul ve kalemleri yalnızca eklenebilir
+(`mal_kabul_degismez` tetikleyicisi). Stok girişi stok defterine `goods_receipt` nedeniyle yazılır.
+Ürün tablosunda maliyet sütunu yok; ortalama ve son alış fiyatı kabul kalemlerinden hesaplanır.
+
 **Kupon.** `coupons` mağazaya bağlıdır; kullanım `coupon_redemptions` tablosundadır (sipariş
 başına bir kupon, `order_id` tekil). İndirim siparişin anlık görüntüsüne yazılır:
 `orders.discount_cents`, `order_packages.discount_cents` + `coupon_code` ve satır payı

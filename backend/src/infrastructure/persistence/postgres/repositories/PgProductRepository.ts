@@ -131,10 +131,13 @@ export class PgProductRepository implements ProductRepository {
     return (result.rowCount ?? 0) > 0;
   }
 
+  /** Siparişte ya da mal kabulde geçen ürün silinmez, arşivlenir (geçmiş kayıtlar bozulmasın). */
   async isReferencedByOrders(productId: string): Promise<boolean> {
-    const { rows } = await this.db.query("SELECT EXISTS (SELECT 1 FROM order_items WHERE product_id = $1) AS used", [
-      productId
-    ]);
+    const { rows } = await this.db.query(
+      `SELECT EXISTS (SELECT 1 FROM order_items WHERE product_id = $1)
+           OR EXISTS (SELECT 1 FROM goods_receipt_items WHERE product_id = $1) AS used`,
+      [productId]
+    );
     return rows[0].used;
   }
 

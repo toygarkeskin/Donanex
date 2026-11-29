@@ -15,6 +15,7 @@ import { PgDevicePairingRepository } from "./repositories/PgDevicePairingReposit
 import { PgSystemErrorRepository } from "./repositories/PgSystemErrorRepository";
 import { PgStockMovementRepository } from "./repositories/PgStockMovementRepository";
 import { PgCouponRepository } from "./repositories/PgCouponRepository";
+import { PgInventoryRepository } from "./repositories/PgInventoryRepository";
 import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
@@ -72,6 +73,7 @@ export class PgUnitOfWork implements UnitOfWork {
       systemErrors: new PgSystemErrorRepository(client),
       stockMovements: new PgStockMovementRepository(client),
       coupons: new PgCouponRepository(client),
+      inventory: new PgInventoryRepository(client),
       stores: new PgStoreRepository(client),
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),

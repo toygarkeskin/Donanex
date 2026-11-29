@@ -1,0 +1,126 @@
+"use strict";
+
+import type { Pool } from "pg";
+import { binder, escapeLike, money, paginate } from "./sql";
+import type { InventoryReadModel, ListFilters, Row } from "../../../../application/shared/contracts";
+
+/** Tedarikçiler, mal kabuller ve alış fiyatı geçmişi. Her sorgu mağazaya bağlı. */
+export class PgInventoryReadModel implements InventoryReadModel {
+  private readonly db: Pool;
+
+  constructor(pool: Pool) {
+    this.db = pool;
+  }
+
+  async listSuppliers(storeId: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT s.id, s.name, s.tax_number AS "taxNumber", s.note, s.active,
+              COUNT(r.id)::int AS receipts,
+              ${money("COALESCE(SUM(r.total_cost_cents), 0)")} AS "totalCost",
+              MAX(r.created_at) AS "lastReceiptAt"
+       FROM suppliers s
+       LEFT JOIN goods_receipts r ON r.supplier_id = s.id
+       WHERE s.store_id = $1
+       GROUP BY s.id
+       ORDER BY s.active DESC, lower(s.name)`,
+      [storeId]
+    );
+    return rows;
+  }
+
+  async listReceipts(storeId: string, filters: ListFilters): Promise<Row> {
+    const { params, bind } = binder([storeId]);
+    const where = ["r.store_id = $1"];
+    if (filters.supplierId) where.push(`r.supplier_id = ${bind(filters.supplierId)}::uuid`);
+    if (filters.q) {
+      const term = bind(`%${escapeLike(filters.q)}%`);
+      where.push(`(r.reference ILIKE ${term} OR r.invoice_number ILIKE ${term} OR s.name ILIKE ${term})`);
+    }
+    const from = `FROM goods_receipts r JOIN suppliers s ON s.id = r.supplier_id WHERE ${where.join(" AND ")}`;
+    const count = await this.db.query(`SELECT COUNT(*)::int AS total ${from}`, params);
+    const { rows } = await this.db.query(
+      `SELECT r.id, r.reference, r.invoice_number AS "invoiceNumber", r.invoice_date::text AS "invoiceDate",
+              r.created_at AS "createdAt", s.id AS "supplierId", s.name AS "supplierName",
+              ${money("r.total_cost_cents")} AS "totalCost",
+              (SELECT COUNT(*)::int FROM goods_receipt_items i WHERE i.receipt_id = r.id) AS "lineCount",
+              (SELECT SUM(i.quantity)::int FROM goods_receipt_items i WHERE i.receipt_id = r.id) AS "unitCount"
+       ${from}
+       ORDER BY r.created_at DESC
+       LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
+      params
+    );
+    return paginate(rows, count.rows[0].total, filters);
+  }
+
+  async getReceipt(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT r.id, r.reference, r.invoice_number AS "invoiceNumber", r.invoice_date::text AS "invoiceDate",
+              r.note, r.created_at AS "createdAt", u.full_name AS "createdBy",
+              s.id AS "supplierId", s.name AS "supplierName", s.tax_number AS "supplierTaxNumber",
+              ${money("r.total_cost_cents")} AS "totalCost",
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                  'productId', i.product_id,
+                  'name', p.name,
+                  'sku', p.sku,
+                  'quantity', i.quantity,
+                  'unitCost', ${money("i.unit_cost_cents")},
+                  'lineTotal', ${money("i.unit_cost_cents * i.quantity")}
+                ) ORDER BY i.id)
+                FROM goods_receipt_items i JOIN products p ON p.id = i.product_id
+                WHERE i.receipt_id = r.id
+              ), '[]'::json) AS items
+       FROM goods_receipts r
+       JOIN suppliers s ON s.id = r.supplier_id
+       LEFT JOIN users u ON u.id = r.created_by
+       WHERE r.store_id = $1
+         AND (($2::uuid IS NOT NULL AND r.id = $2::uuid) OR ($3::text IS NOT NULL AND r.reference = $3))`,
+      [storeId, ref.id, ref.number]
+    );
+    return rows[0] || null;
+  }
+
+  /**
+   * Ürünün alış fiyatı geçmişi (en yenisi önce) ve özet: son alış fiyatı,
+   * ağırlıklı ortalama, toplam alınan adet. Satış fiyatıyla birlikte brüt
+   * kâr payını gösterebilmek için güncel satış fiyatı da döner.
+   */
+  async productCostHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null> {
+    const urun = await this.db.query("SELECT price_cents FROM products WHERE id = $1 AND store_id = $2", [productId, storeId]);
+    if (!urun.rows[0]) return null;
+    const kosul = `FROM goods_receipt_items i
+       JOIN goods_receipts r ON r.id = i.receipt_id
+       JOIN suppliers s ON s.id = r.supplier_id
+       WHERE r.store_id = $1 AND i.product_id = $2`;
+    const count = await this.db.query(`SELECT COUNT(*)::int AS total ${kosul}`, [storeId, productId]);
+    const { rows } = await this.db.query(
+      `SELECT r.reference, r.created_at AS "createdAt", r.invoice_number AS "invoiceNumber",
+              s.name AS "supplierName", i.quantity, ${money("i.unit_cost_cents")} AS "unitCost"
+       ${kosul}
+       ORDER BY r.created_at DESC, i.id DESC
+       LIMIT $3 OFFSET $4`,
+      [storeId, productId, filters.limit, filters.offset]
+    );
+    const ozet = await this.db.query(
+      `SELECT COALESCE(SUM(i.quantity), 0)::int AS "totalQuantity",
+              CASE WHEN SUM(i.quantity) > 0
+                   THEN ROUND(SUM(i.unit_cost_cents * i.quantity)::numeric / SUM(i.quantity))::bigint END AS ortalama,
+              (SELECT i2.unit_cost_cents FROM goods_receipt_items i2
+                 JOIN goods_receipts r2 ON r2.id = i2.receipt_id
+                WHERE r2.store_id = $1 AND i2.product_id = $2
+                ORDER BY r2.created_at DESC, i2.id DESC LIMIT 1) AS son
+       ${kosul}`,
+      [storeId, productId]
+    );
+    const o = ozet.rows[0];
+    const para = (c: unknown) =>
+      c === null || c === undefined ? null : { cents: Number(c), amount: (Number(c) / 100).toFixed(2), currency: "TRY" };
+    return {
+      ...paginate(rows, count.rows[0].total, filters),
+      totalQuantity: o.totalQuantity,
+      averageCost: para(o.ortalama),
+      lastCost: para(o.son),
+      price: para(urun.rows[0].price_cents)
+    };
+  }
+}

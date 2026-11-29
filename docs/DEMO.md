@@ -93,6 +93,13 @@ varsa adetler toplanır, stok sınırı aşılmaz).
 4. Ürün düzenleme sayfasının altındaki **Stok geçmişi**: her değişim nedeniyle (sipariş, iptal,
    iade, garanti değişimi, elle düzeltme) ve "defter toplamı = stok" mutabakatıyla görünür.
 
+### 4a. Mal kabul
+
+1. Mağaza paneli → **Mal kabul** → Tedarikçiler sekmesi → tedarikçi ekle.
+2. Kabuller → Yeni mal kabul: tedarikçi, ürün ara ve ekle, adet ve birim alış fiyatı → **Stoğa al**.
+3. Ürün düzenleme sayfasında **Stok geçmişi** "Mal kabul" satırını, **Alış fiyatı geçmişi** son ve
+   ortalama alışı ve brüt kâr payını gösterir.
+
 ### 4b. Kupon
 
 1. `teknoloji@donanex.test` → Mağaza paneli → **Kuponlar** → Kupon oluştur (ör. `DEMO10`, %10).

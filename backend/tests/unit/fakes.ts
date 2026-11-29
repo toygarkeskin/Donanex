@@ -202,6 +202,16 @@ function createStore(seed: Partial<FakeState> = {}) {
       }
     },
 
+    // Tedarik: birim testleri yalnızca kuralları sınar; SQL entegrasyon testinde.
+    inventory: {
+      createSupplier: async (input: Row) => ({ ...input, active: true }),
+      setSupplierActive: async () => null,
+      findSupplier: async () => null,
+      lockStoreProducts: async () => [],
+      nextReceiptReference: async () => "MK-2026-001000",
+      createReceipt: async (input: Row) => ({ id: input.id, reference: input.reference })
+    },
+
     // Kupon: sahte depo yalnızca kayıt tutar; kurallar domain üzerinden sınanır.
     coupons: {
       create: async (input: Row) => {

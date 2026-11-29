@@ -3718,3 +3718,123 @@ test("kupon: sepette kuponun mağazasından ürün yoksa ve kullanım sınırı 
   assert.equal(simdi.status, 201, JSON.stringify(simdi.data));
   assert.equal(simdi.data.total.cents, 20000 - 1500);
 });
+
+/* ========================================================== mal kabul */
+
+test("mal kabul: tedarikçi, stok girişi deftere nedeniyle, alış fiyatı geçmişi, değiştirilemez kayıt, mağaza yalıtımı", opts, async () => {
+  const { magazaci, storeId, urun, stokOku } = await denemeUrunu("150.00", 5);
+  const ikinci = await denemeUrunu("40.00", 0);
+  const ad = `Tedarikçi ${Date.now()}`;
+
+  // Tedarikçi: ad tekil (büyük/küçük harf duyarsız), vergi no biçimi.
+  assert.equal((await magazaci.post(`/api/stores/${storeId}/suppliers`, { name: ad, taxNumber: "123" })).status, 400);
+  const tedarikci = await magazaci.post(`/api/stores/${storeId}/suppliers`, { name: ad, taxNumber: "1234567890" });
+  assert.equal(tedarikci.status, 201, JSON.stringify(tedarikci.data));
+  assert.equal((await magazaci.post(`/api/stores/${storeId}/suppliers`, { name: ad.toUpperCase() })).status, 409);
+
+  // Yetki: müşteri ve başka mağaza göremez, yazamaz.
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get(`/api/stores/${storeId}/suppliers`)).status, 403);
+  const oyuncu = new Client(app.base);
+  assert.ok((await oyuncu.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await oyuncu.get(`/api/stores/${storeId}/goods-receipts`)).status, 403);
+  const oyuncuMagaza = (await oyuncu.get("/api/me")).data.stores[0].id as string;
+  const yabanciTedarikci = await oyuncu.post(`/api/stores/${oyuncuMagaza}/suppliers`, { name: `Yabancı ${Date.now()}` });
+  assert.equal(yabanciTedarikci.status, 201);
+  // Başka mağazanın ürününe stok yazılamaz; başka mağazanın tedarikçisi seçilemez.
+  const yabanciUrun = await oyuncu.post(`/api/stores/${oyuncuMagaza}/goods-receipts`, {
+    supplierId: yabanciTedarikci.data.id,
+    items: [{ productId: urun.id, quantity: 1, unitCost: "1" }]
+  });
+  assert.equal(yabanciUrun.status, 404, JSON.stringify(yabanciUrun.data));
+  assert.equal(
+    (await magazaci.post(`/api/stores/${storeId}/goods-receipts`, {
+      supplierId: yabanciTedarikci.data.id,
+      items: [{ productId: urun.id, quantity: 1, unitCost: "1" }]
+    })).status,
+    404
+  );
+
+  // Kabul: iki ürün; stok artar, toplam kuruşla.
+  const kabul = await magazaci.post(`/api/stores/${storeId}/goods-receipts`, {
+    supplierId: tedarikci.data.id,
+    invoiceNumber: "TDK2026000001",
+    invoiceDate: "2026-11-01",
+    items: [
+      { productId: urun.id, quantity: 12, unitCost: "99.90" },
+      { productId: ikinci.urun.id, quantity: 4, unitCost: "25" }
+    ]
+  });
+  assert.equal(kabul.status, 201, JSON.stringify(kabul.data));
+  assert.match(kabul.data.reference, /^MK-\d{4}-\d{6}$/);
+  assert.equal(kabul.data.totalCostCents, 12 * 9990 + 4 * 2500);
+  assert.equal(await stokOku(), 17);
+  assert.equal(await ikinci.stokOku(), 4, "stoğu 0 olan ürün kabulle satışa döner");
+
+  // İkinci kabul farklı fiyatla: alış fiyatı geçmişi ve ağırlıklı ortalama.
+  const kabul2 = await magazaci.post(`/api/stores/${storeId}/goods-receipts`, {
+    supplierId: tedarikci.data.id,
+    items: [{ productId: urun.id, quantity: 8, unitCost: "109.90" }]
+  });
+  assert.equal(kabul2.status, 201, JSON.stringify(kabul2.data));
+  const gecmis = await magazaci.get(`/api/stores/${storeId}/products/${urun.id}/cost-history`);
+  assert.equal(gecmis.status, 200, JSON.stringify(gecmis.data));
+  assert.deepEqual(
+    gecmis.data.items.map((s: Row) => [s.reference, s.quantity, s.unitCost.cents]),
+    [
+      [kabul2.data.reference, 8, 10990],
+      [kabul.data.reference, 12, 9990]
+    ]
+  );
+  assert.equal(gecmis.data.lastCost.cents, 10990);
+  assert.equal(gecmis.data.averageCost.cents, Math.round((12 * 9990 + 8 * 10990) / 20));
+  assert.equal(gecmis.data.totalQuantity, 20);
+  assert.equal(gecmis.data.price.cents, 15000);
+
+  // Stok defteri: mal kabul nedeniyle ve numarasıyla.
+  const defter = (await magazaci.get(`/api/stores/${storeId}/products/${urun.id}/stock-movements`)).data;
+  assert.deepEqual(
+    defter.items.slice(0, 2).map((m: Row) => [m.reason, m.delta, m.reference]),
+    [
+      ["goods_receipt", 8, kabul2.data.reference],
+      ["goods_receipt", 12, kabul.data.reference]
+    ]
+  );
+  assert.equal(defter.ledgerTotal, defter.currentStock);
+
+  // Ayrıntı ve liste (numara ya da arama ile).
+  const detay = await magazaci.get(`/api/stores/${storeId}/goods-receipts/${kabul.data.reference.toLowerCase()}`);
+  assert.equal(detay.status, 200, JSON.stringify(detay.data));
+  assert.equal(detay.data.supplierName, ad);
+  assert.equal(detay.data.items.length, 2);
+  assert.equal(detay.data.totalCost.cents, 12 * 9990 + 4 * 2500);
+  assert.equal((await oyuncu.get(`/api/stores/${oyuncuMagaza}/goods-receipts/${kabul.data.reference}`)).status, 404);
+  const liste = (await magazaci.get(`/api/stores/${storeId}/goods-receipts?q=TDK2026000001`)).data;
+  assert.equal(liste.items.length, 1);
+  assert.equal(liste.items[0].unitCount, 16);
+  const tedarikciler = (await magazaci.get(`/api/stores/${storeId}/suppliers`)).data.items;
+  const satir = tedarikciler.find((t: Row) => t.id === tedarikci.data.id);
+  assert.equal(satir.receipts, 2);
+
+  // Kayıt değiştirilemez (veritabanı düzeyinde).
+  await assert.rejects(app.pool.query("UPDATE goods_receipt_items SET quantity = 1 WHERE receipt_id = $1", [kabul.data.id]), /yalnızca eklenebilir/);
+  await assert.rejects(app.pool.query("DELETE FROM goods_receipts WHERE id = $1", [kabul.data.id]), /yalnızca eklenebilir/);
+
+  // Maliyet vitrine sızmaz.
+  const vitrin = JSON.stringify((await musteri.get(`/api/products?q=${encodeURIComponent(urun.name)}`)).data);
+  assert.ok(!vitrin.includes("9990") && !vitrin.includes("unitCost"), "vitrin yanıtında alış fiyatı yok");
+
+  // Pasif tedarikçiye kabul yapılamaz; kabulde geçen ürün silinmez, arşivlenir.
+  assert.equal((await magazaci.patch(`/api/stores/${storeId}/suppliers/${tedarikci.data.id}`, { active: false })).status, 200);
+  assert.equal(
+    (await magazaci.post(`/api/stores/${storeId}/goods-receipts`, {
+      supplierId: tedarikci.data.id,
+      items: [{ productId: urun.id, quantity: 1, unitCost: "1" }]
+    })).status,
+    409
+  );
+  const silme = await magazaci.delete(`/api/stores/${storeId}/products/${ikinci.urun.id}`);
+  assert.equal(silme.status, 200, JSON.stringify(silme.data));
+  assert.equal(silme.data.archived, true);
+});

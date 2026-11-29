@@ -1,0 +1,112 @@
+"use strict";
+
+import { Query, type Handler } from "../../shared/cqrs/Message";
+import { NotFoundError } from "../../../domain/shared/errors";
+import { requireUuid } from "../../../domain/shared/guards";
+import { receiptReference } from "../../../domain/catalog/GoodsReceipt";
+import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import type { InventoryReadModel, Row } from "../../shared/contracts";
+
+/*
+ * Tedarik sorguları. Alış fiyatı ticari bilgi: ürünü düzenleyebilenler
+ * (`catalog:product:write`) görür, yalnızca okuma yetkisi olan görmez.
+ */
+
+type Filtre = { page?: unknown; pageSize?: unknown; q?: unknown; supplierId?: unknown };
+
+function sayfa(filters: Filtre) {
+  const page = Math.max(1, Number(filters.page) || 1);
+  const pageSize = Math.min(100, Math.max(1, Number(filters.pageSize) || 20));
+  return { limit: pageSize, offset: (page - 1) * pageSize, page, pageSize };
+}
+
+abstract class StoreQuery extends Query {
+  readonly storeId: string;
+  readonly filters: Filtre;
+
+  constructor(input?: { storeId?: string; filters?: Filtre }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.filters = input?.filters ?? {};
+  }
+}
+
+abstract class InventoryHandler {
+  protected readonly readModel: InventoryReadModel;
+
+  constructor({ inventoryReadModel }: { inventoryReadModel: InventoryReadModel }) {
+    this.readModel = inventoryReadModel;
+  }
+
+  protected yetki(storeId: string, context: UseCaseContext): void {
+    requireUuid(storeId, "Mağaza numarası");
+    assertCan(context, "catalog:product:write", { storeId });
+  }
+}
+
+export class ListSuppliersQuery extends StoreQuery {}
+
+export class ListSuppliersHandler extends InventoryHandler implements Handler<ListSuppliersQuery, Row, UseCaseContext> {
+  async handle({ storeId }: ListSuppliersQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    return { items: await this.readModel.listSuppliers(storeId) };
+  }
+}
+
+export class ListGoodsReceiptsQuery extends StoreQuery {}
+
+export class ListGoodsReceiptsHandler extends InventoryHandler implements Handler<ListGoodsReceiptsQuery, Row, UseCaseContext> {
+  handle({ storeId, filters }: ListGoodsReceiptsQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    const q = typeof filters.q === "string" && filters.q.trim() ? filters.q.trim().slice(0, 100) : undefined;
+    const supplierId =
+      typeof filters.supplierId === "string" && filters.supplierId ? requireUuid(filters.supplierId, "Tedarikçi") : undefined;
+    return this.readModel.listReceipts(storeId, { ...sayfa(filters), q, supplierId });
+  }
+}
+
+export class GetGoodsReceiptQuery extends Query {
+  readonly storeId: string;
+  readonly receiptRef: unknown;
+
+  constructor(input?: { storeId?: string; receiptRef?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.receiptRef = input?.receiptRef;
+  }
+}
+
+export class GetGoodsReceiptHandler extends InventoryHandler implements Handler<GetGoodsReceiptQuery, Row, UseCaseContext> {
+  async handle({ storeId, receiptRef }: GetGoodsReceiptQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    const kayit = await this.readModel.getReceipt(storeId, receiptReference(receiptRef));
+    if (!kayit) throw new NotFoundError("Mal kabul kaydı bulunamadı.");
+    return kayit;
+  }
+}
+
+export class GetProductCostHistoryQuery extends Query {
+  readonly storeId: string;
+  readonly productId: string;
+  readonly filters: Filtre;
+
+  constructor(input?: { storeId?: string; productId?: string; filters?: Filtre }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.productId = input?.productId as string;
+    this.filters = input?.filters ?? {};
+  }
+}
+
+export class GetProductCostHistoryHandler
+  extends InventoryHandler
+  implements Handler<GetProductCostHistoryQuery, Row, UseCaseContext>
+{
+  async handle({ storeId, productId, filters }: GetProductCostHistoryQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    requireUuid(productId, "Ürün numarası");
+    const sonuc = await this.readModel.productCostHistory(storeId, productId, sayfa(filters));
+    if (!sonuc) throw new NotFoundError("Ürün bulunamadı.");
+    return sonuc;
+  }
+}

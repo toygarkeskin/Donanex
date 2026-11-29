@@ -15,7 +15,14 @@ import {
   AddStoreCategoryCommand,
   AddStoreBrandCommand,
   ListStoreProductsQuery,
-  ListStockMovementsQuery
+  ListStockMovementsQuery,
+  CreateSupplierCommand,
+  SetSupplierActiveCommand,
+  RecordGoodsReceiptCommand,
+  ListSuppliersQuery,
+  ListGoodsReceiptsQuery,
+  GetGoodsReceiptQuery,
+  GetProductCostHistoryQuery
 } from "../../../application/catalog";
 import {
   ListStoreOrdersQuery,
@@ -208,7 +215,7 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
     res.json({
       ...result,
       message: result.archived
-        ? "Ürün geçmiş siparişlerde geçtiği için silinmedi, arşive alındı."
+        ? "Ürün geçmiş siparişlerde ya da mal kabulde geçtiği için silinmedi, arşive alındı."
         : "Ürün silindi."
     });
   });
@@ -255,6 +262,52 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
       req.context()
     );
     res.json({ ...result, message: "Kargo bilgileri kaydedildi." });
+  });
+
+  /* ----- tedarik: tedarikçiler, mal kabul, alış fiyatı ----- */
+
+  router.get("/:storeId/suppliers", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new ListSuppliersQuery({ storeId: yol(req, "storeId") }), req.context()));
+  });
+
+  router.post("/:storeId/suppliers", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new CreateSupplierCommand({ storeId: yol(req, "storeId"), data: req.body }), req.context());
+    res.status(201).json({ ...sonuc, message: "Tedarikçi eklendi." });
+  });
+
+  router.patch("/:storeId/suppliers/:supplierId", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SetSupplierActiveCommand({ storeId: yol(req, "storeId"), supplierId: yol(req, "supplierId"), active: req.body?.active }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.active ? "Tedarikçi etkinleştirildi." : "Tedarikçi pasife alındı." });
+  });
+
+  router.get("/:storeId/goods-receipts", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new ListGoodsReceiptsQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context()));
+  });
+
+  router.post("/:storeId/goods-receipts", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new RecordGoodsReceiptCommand({ storeId: yol(req, "storeId"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: "Mal kabul kaydedildi; stok güncellendi." });
+  });
+
+  router.get("/:storeId/goods-receipts/:receiptRef", may("catalog:product:write"), async (req, res) => {
+    res.json(
+      await queries.ask(new GetGoodsReceiptQuery({ storeId: yol(req, "storeId"), receiptRef: yol(req, "receiptRef") }), req.context())
+    );
+  });
+
+  router.get("/:storeId/products/:productId/cost-history", may("catalog:product:write"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetProductCostHistoryQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), filters: req.query }),
+        req.context()
+      )
+    );
   });
 
   /* ----- kuponlar ----- */

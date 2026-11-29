@@ -22,6 +22,7 @@ const NEDEN = {
   product_created: "Ürün oluşturuldu",
   manual_adjustment: "Elle düzeltme",
   import: "CSV aktarımı",
+  goods_receipt: "Mal kabul",
   order_placed: "Sipariş",
   order_cancelled: "İptal: stoğa döndü",
   return_restock: "İade: stoğa kabul",

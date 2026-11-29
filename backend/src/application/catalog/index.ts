@@ -19,6 +19,8 @@ import * as GetBrand from "./queries/GetBrand";
 import * as ListStoreProducts from "./queries/ListStoreProducts";
 import * as ListRecommendations from "./queries/ListRecommendations";
 import * as ListStockMovements from "./queries/ListStockMovements";
+import * as Inventory from "./commands/Inventory";
+import * as InventoryQueries from "./queries/InventoryQueries";
 
 /*
  * Katalog bağlamı. Yeni bir kullanım senaryosu buraya eklenir; container.js
@@ -37,9 +39,17 @@ export = defineContext({
     CreateCategory,
     AddStoreCategory,
     AddStoreBrand,
+    // Tedarik komutları tek dosyada (Inventory).
+    CreateSupplier: Inventory,
+    SetSupplierActive: Inventory,
+    RecordGoodsReceipt: Inventory,
   },
   queries: {
     ListStockMovements,
+    ListSuppliers: InventoryQueries,
+    ListGoodsReceipts: InventoryQueries,
+    GetGoodsReceipt: InventoryQueries,
+    GetProductCostHistory: InventoryQueries,
     ListProducts,
     GetProduct,
     ListCategories,
