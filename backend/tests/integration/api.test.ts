@@ -3838,3 +3838,69 @@ test("mal kabul: tedarikçi, stok girişi deftere nedeniyle, alış fiyatı geç
   assert.equal(silme.status, 200, JSON.stringify(silme.data));
   assert.equal(silme.data.archived, true);
 });
+
+/* ================================================ kişisel veri dökümü */
+
+test("veri dökümü: kişi kendi verisini JSON indirir; şifreli alanlar çözülür, gizli özetler yok, denetime yazılır", opts, async () => {
+  const misafir = new Client(app.base);
+  assert.equal((await misafir.get("/api/me/data-export")).status, 401);
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  // Bilinen bir adres ve sipariş: dökümde açık hâliyle görünmeli.
+  const adresSatiri = `Döküm Sok. No:${Date.now() % 1000}`;
+  const adres = await musteri.post("/api/me/addresses", {
+    title: "Döküm",
+    fullName: "Döküm Deneme",
+    phone: "0555 111 22 33",
+    city: "İzmir",
+    district: "Konak",
+    line: adresSatiri
+  });
+  assert.equal(adres.status, 201, JSON.stringify(adres.data));
+  const { urun } = await denemeUrunu("12.00", 5);
+  await musteri.delete("/api/cart");
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await musteri.post(
+    "/api/orders",
+    checkout({ contact: { email: "musteri@donanex.test", fullName: "Döküm Alıcı", phone: "0555 444 55 66" } })
+  );
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+
+  const yanit = await musteri.get("/api/me/data-export");
+  assert.equal(yanit.status, 200, JSON.stringify(yanit.data).slice(0, 300));
+  assert.match(yanit.headers.get("content-disposition") ?? "", /attachment; filename="donanex-verilerim-\d{4}-\d{2}-\d{2}\.json"/);
+  assert.equal(yanit.headers.get("cache-control"), "no-store");
+  const veri = yanit.data;
+  const metin = JSON.stringify(veri);
+
+  assert.equal(veri.format, "donanex-kisisel-veri/1");
+  assert.equal(veri.account.email, "musteri@donanex.test");
+  assert.ok(veri.addresses.some((a: Row) => a.line === adresSatiri && a.phone === "0555 111 22 33"), "adres çözülmüş");
+  const s = veri.orders.find((o: Row) => o.orderNumber === siparis.data.orderNumber);
+  assert.ok(s, "sipariş dökümde");
+  assert.equal(s.contactPhone, "0555 444 55 66");
+  assert.equal(s.shippingAddress.city, "Ankara");
+  assert.equal(s.packages[0].items[0].quantity, 1);
+  for (const anahtar of ["reviews", "questions", "answers", "supportTickets", "notifications", "returns", "warrantyClaims", "cart"]) {
+    assert.ok(Array.isArray(veri[anahtar]), `${anahtar} listesi var`);
+  }
+  assert.ok(Array.isArray(veri.security.sessions) && veri.security.sessions.length > 0);
+
+  // Şifreli değer ve gizli özet sızmaz.
+  assert.ok(!metin.includes("enc:"), "şifreli ham değer yok");
+  for (const yasak of ["password_hash", "passwordHash", "token_hash", "tokenHash", "public_key", "publicKey", "code_hash", "codeHash", "session_version"]) {
+    assert.ok(!metin.includes(yasak), `${yasak} dökümde olmamalı`);
+  }
+  const ozet = (await app.pool.query("SELECT password_hash FROM users WHERE email = 'musteri@donanex.test'")).rows[0].password_hash;
+  assert.ok(!metin.includes(ozet), "parola özeti dökümde yok");
+
+  // Denetim kaydı; başka hesabın verisi karışmaz.
+  const ikinci = (await musteri.get("/api/me/data-export")).data;
+  assert.ok(ikinci.security.events.some((e: Row) => e.action === "user.data_exported"));
+  const oyuncu = new Client(app.base);
+  assert.ok((await oyuncu.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const oyuncuMetni = JSON.stringify((await oyuncu.get("/api/me/data-export")).data);
+  assert.ok(oyuncuMetni.includes("oyuncu@donanex.test"));
+  assert.ok(!oyuncuMetni.includes("musteri@donanex.test") && !oyuncuMetni.includes(adresSatiri));
+});

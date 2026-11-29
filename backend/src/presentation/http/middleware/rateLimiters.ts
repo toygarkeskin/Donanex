@@ -37,6 +37,7 @@ export interface RateLimiters {
   readonly tracking: RequestHandler;
   readonly support: RequestHandler;
   readonly storeApplication: RequestHandler;
+  readonly dataExport: RequestHandler;
 }
 
 /**
@@ -94,6 +95,8 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
     checkout: limiter("checkout", 30, `Çok fazla sipariş denemesi. ${LATER}`),
     tracking: limiter("tracking", 30, `Çok fazla takip denemesi. ${LATER}`),
     support: limiter("support", 10, `Çok fazla destek talebi gönderdiniz. ${LATER}`),
-    storeApplication: limiter("storeapp", 3, `Çok fazla mağaza başvurusu. ${LATER}`)
+    storeApplication: limiter("storeapp", 3, `Çok fazla mağaza başvurusu. ${LATER}`),
+    // Kişisel veri dökümü ağır bir sorgu ve hassas bir dosya: seyrek istenir.
+    dataExport: limiter("dataexport", 5, `Çok fazla veri indirme isteği. ${LATER}`)
   };
 }

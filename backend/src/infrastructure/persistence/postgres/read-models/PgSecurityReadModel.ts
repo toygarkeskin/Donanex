@@ -22,6 +22,7 @@ export const SECURITY_ACTIONS = [
   "user.recovery_code_used",
   "user.device_pairing_approved",
   "user.device_pairing_denied",
+  "user.data_exported",
   "user.suspended",
   "user.active",
   "role.assigned",

@@ -36,6 +36,7 @@ const OLAY = {
   "user.sessions_revoked_by_admin": "Yönetici oturumları kapattı",
   "user.recovery_code_used": "Kurtarma koduyla giriş",
   "user.recovery_codes_generated": "Kurtarma kodları yenilendi",
+  "user.data_exported": "Kişisel veriler indirildi",
   "user.device_pairing_approved": "QR ile giriş onaylandı",
   "user.device_pairing_denied": "QR giriş isteği reddedildi",
   "user.suspended": "Hesap askıya alındı",

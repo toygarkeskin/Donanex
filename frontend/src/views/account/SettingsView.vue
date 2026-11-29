@@ -86,6 +86,21 @@ async function kodlariKopyala() {
   }
 }
 
+/* Kişisel veri dökümü (KVKK erişim talebi): hesaba bağlı veriler JSON dosyası olarak iner. */
+const veriIniyor = ref(false);
+async function verileriIndir() {
+  veriIniyor.value = true;
+  try {
+    const gun = new Date().toISOString().slice(0, 10);
+    await api.download("/me/data-export", `donanex-verilerim-${gun}.json`);
+    toast.success("Verileriniz indirildi. Dosyayı güvenli bir yerde saklayın.");
+  } catch (e) {
+    toast.error(e.message);
+  } finally {
+    veriIniyor.value = false;
+  }
+}
+
 function kodlariIndir() {
   const url = URL.createObjectURL(new Blob([kodMetni()], { type: "text/plain;charset=utf-8" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: "donanex-kurtarma-kodlari.txt" });
@@ -370,6 +385,20 @@ async function cihazlariUnut() {
     </section>
 
     <PasskeyYonetimi @degisti="cihazSayisiniYukle" />
+
+    <!-- Kişisel veriler -->
+    <section id="verilerim" class="card scroll-mt-24 p-5" aria-labelledby="verilerim-baslik">
+      <h2 id="verilerim-baslik" class="text-base font-semibold text-ink-900">Verilerim</h2>
+      <p class="mt-2 text-sm text-ink-600">
+        Hesabınıza bağlı kişisel verilerinizin bir kopyasını indirin: hesap ve adres bilgileri, siparişler, iade ve
+        garanti talepleri, yorumlar, destek talepleri, bildirimler ve güvenlik geçmişi. Dosya makine tarafından
+        okunabilir (JSON). Parola ve oturum anahtarları güvenlik nedeniyle dosyada yer almaz.
+      </p>
+      <button type="button" class="btn-secondary mt-4" :disabled="veriIniyor" @click="verileriIndir">
+        {{ veriIniyor ? "Hazırlanıyor…" : "Verilerimi indir (.json)" }}
+      </button>
+      <p class="mt-2 text-xs text-ink-500">İndirme işlemi güvenlik geçmişinize kaydedilir.</p>
+    </section>
 
     <RouterLink
       :to="rotalar.guvenlik"

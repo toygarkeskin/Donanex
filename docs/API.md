@@ -126,6 +126,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 |---|---|
 | `GET /api/me` | Profil, roller, mağazalar |
 | `PUT /api/me/profile` · `PUT /api/me/password` | Profil ve parola |
+| `GET /api/me/data-export` | Kişisel veri dökümü (JSON, `attachment`, `Cache-Control: no-store`, 15 dakikada en fazla 5). Hesap ve roller, adresler, siparişler (teslimat bilgisi çözülmüş), iade, garanti, yorum, soru-cevap, destek talepleri, bildirimler, aktif sepet, oturumlar, passkey adları ve güvenlik olayları. Parola özeti, belirteç özetleri, passkey açık anahtarları ve kurtarma kodu özetleri **yer almaz**. Her indirme `user.data_exported` olarak denetime yazılır |
 | `GET/POST /api/me/addresses` · `PUT/DELETE /api/me/addresses/:addressId` | Adres defteri |
 | `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz |
 | `GET /api/me/tickets` · `GET /api/me/tickets/:ticketId` | Destek talepleri (ayrıntı ekleri de listeler) |

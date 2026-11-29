@@ -25,7 +25,9 @@ import {
   ResendEmailVerificationCommand,
   GenerateRecoveryCodesCommand,
   InspectDevicePairingCommand,
-  ApproveDevicePairingCommand
+  ApproveDevicePairingCommand,
+  ExportMyDataQuery,
+  RecordDataExportCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -76,6 +78,19 @@ export function accountRoutes({
       req.context()
     );
     res.json({ ...profile, message: "Bilgileriniz güncellendi." });
+  });
+
+  /**
+   * Kişisel veri dökümü (KVKK erişim talebi): hesaba bağlı veriler JSON
+   * dosyası olarak iner. Önce denetim kaydı yazılır; yanıt önbelleğe alınmaz.
+   */
+  router.get("/data-export", limiters.dataExport, async (req, res) => {
+    await commands.execute(new RecordDataExportCommand({ userId: kullanici(req) }), req.context());
+    const veri = await queries.ask<Sonuc>(new ExportMyDataQuery({ userId: kullanici(req) }), req.context());
+    const gun = String(veri.generatedAt).slice(0, 10);
+    res.set("Cache-Control", "no-store");
+    res.set("Content-Disposition", `attachment; filename="donanex-verilerim-${gun}.json"`);
+    res.type("application/json").send(JSON.stringify(veri, null, 2));
   });
 
   /** Doğrulama bağlantısını yeniden gönderir (önceki bağlantı geçersiz olur). */

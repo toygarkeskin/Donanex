@@ -100,7 +100,7 @@ export class PgUserReadModel implements UserReadModel {
                          'user.passkey_added', 'user.passkey_removed', 'user.passkey_renamed', 'user.passkey_failed',
                          'user.session_revoked', 'user.other_sessions_revoked', 'user.trusted_devices_forgotten',
                          'user.recovery_codes_generated', 'user.recovery_code_used',
-                         'user.device_pairing_approved', 'user.device_pairing_denied')))
+                         'user.device_pairing_approved', 'user.device_pairing_denied', 'user.data_exported')))
           -- Hatalı parola ve yönetici işlemleri kullanıcı adına değil, kullanıcı ÜZERİNDE kaydediliyor.
           OR (resource_type = 'user' AND resource_id = $1::text
               AND action IN ('user.signin_failed', 'user.signin_blocked', 'user.sessions_revoked_by_admin'))

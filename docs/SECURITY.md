@@ -93,6 +93,9 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
 - **Mağaza komisyonu/ödeşme yok.** Çok satıcılı bir donanexın mali tarafı modellenmedi.
 - **Hukuki metinler yok.** KVKK aydınlatma metni, mesafeli satış sözleşmesi, iade koşulları
   işletmeden gelmelidir.
+- **KVKK: erişim var, silme yok.** Kişi verisinin dökümünü Ayarlar → Verilerim'den indirir
+  (`GET /api/me/data-export`). Hesap silme / anonimleştirme yapılmadı: sipariş ve fatura kayıtlarının
+  ne kadar saklanacağı hukuki bir karar. Bu teknik araç KVKK'ya uyumu tek başına sağlamaz.
 - **Tek dil.** Arayüz yalnızca Türkçedir.
 
 ## Güvenlik açığı bildirimi

@@ -42,10 +42,13 @@ import * as RevokeUserSessions from "./commands/RevokeUserSessions";
 import * as GenerateRecoveryCodes from "./commands/GenerateRecoveryCodes";
 import * as DevicePairing from "./commands/DevicePairing";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
+import * as ExportMyData from "./queries/ExportMyData";
+import * as RecordDataExport from "./commands/RecordDataExport";
 
 const context = defineContext({
   name: "identity",
   commands: {
+    RecordDataExport,
     RegisterUser,
     SignIn,
     VerifySignInCode,
@@ -84,6 +87,7 @@ const context = defineContext({
     PollDevicePairing: DevicePairing,
   },
   queries: {
+    ExportMyData,
     GetAuthorizationRequest,
     ResolveAccessPolicy,
     GetCurrentUser,

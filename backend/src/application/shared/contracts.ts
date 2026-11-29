@@ -656,6 +656,11 @@ export interface RequestMetricsPort {
   snapshot(): Row;
 }
 
+/** Kişinin kendi verisinin dökümü (KVKK erişim talebi). */
+export interface PersonalDataReadModel {
+  exportForUser(userId: string): Promise<Row | null>;
+}
+
 export interface InventoryRepository {
   createSupplier(input: SupplierInput & { id: string; storeId: string }): Promise<Row | null>;
   setSupplierActive(storeId: string, supplierId: string, active: boolean): Promise<Row | null>;
@@ -899,6 +904,7 @@ export interface Services {
   readonly stockMovementReadModel: StockMovementReadModel;
   readonly couponReadModel: CouponReadModel;
   readonly inventoryReadModel: InventoryReadModel;
+  readonly personalDataReadModel: PersonalDataReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
