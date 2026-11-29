@@ -27,6 +27,7 @@ import * as Coupons from "./commands/Coupons";
 import * as CouponQueries from "./queries/CouponQueries";
 import * as ReconciliationQueries from "./queries/ReconciliationQueries";
 import * as RiskQueries from "./queries/RiskQueries";
+import * as AnalyticsQueries from "./queries/AnalyticsQueries";
 import * as ReviewOrderRisk from "./commands/ReviewOrderRisk";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
@@ -82,5 +83,7 @@ export = defineContext({
     GetPlatformReconciliation: ReconciliationQueries,
     ListRiskOrders: RiskQueries,
     GetOrderRisk: RiskQueries,
+    GetStoreAnalytics: AnalyticsQueries,
+    GetPlatformAnalytics: AnalyticsQueries,
   }
 });

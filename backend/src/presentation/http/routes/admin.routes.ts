@@ -22,7 +22,8 @@ import {
   GetPlatformReconciliationQuery,
   ListRiskOrdersQuery,
   GetOrderRiskQuery,
-  ReviewOrderRiskCommand
+  ReviewOrderRiskCommand,
+  GetPlatformAnalyticsQuery
 } from "../../../application/ordering";
 import {
   ListTicketsQuery,
@@ -133,6 +134,12 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
     const category = await commands.execute(new CreateCategoryCommand({ data: req.body }), req.context());
     res.status(201).json(category);
+  });
+
+  /* ----- analitik ----- */
+
+  router.get("/analytics", requirePermission("order:read"), async (req, res) => {
+    res.json(await queries.ask(new GetPlatformAnalyticsQuery({ days: req.query.days }), req.context()));
   });
 
   /* ----- risk (yalnızca inceleme desteği; otomatik işlem yok) ----- */

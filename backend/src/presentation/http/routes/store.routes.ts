@@ -44,7 +44,8 @@ import {
   CreateCouponCommand,
   SetCouponActiveCommand,
   ListStoreCouponsQuery,
-  GetStoreReconciliationQuery
+  GetStoreReconciliationQuery,
+  GetStoreAnalyticsQuery
 } from "../../../application/ordering";
 import {
   GetStoreForMemberQuery,
@@ -348,6 +349,12 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
         req.context()
       )
     );
+  });
+
+  /* ----- analitik ----- */
+
+  router.get("/:storeId/analytics", may("order:read"), async (req, res) => {
+    res.json(await queries.ask(new GetStoreAnalyticsQuery({ storeId: yol(req, "storeId"), days: req.query.days }), req.context()));
   });
 
   /* ----- mutabakat ----- */

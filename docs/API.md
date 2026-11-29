@@ -256,6 +256,22 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
 
+## Analitik
+
+`GET /api/stores/:storeId/analytics?days=7|30|90` (mağaza, `order:read`; çalışan dahil) ve
+`GET /api/admin/analytics?days=…` (sistem genelinde `order:read`). Varsayılan 30 gün; başka değer
+`400`. Satış = ödemesi alınmış siparişin iptal edilmemiş paketleri; tutar satırın kupon
+indirimi düşülmüş hâli, komisyon öncesi, kuruş.
+
+- Mağaza: `summary` (`revenue`, `units`, `productsSold`, `customers`, `returningCustomers`),
+  `topProducts` (10), `categories`, `returnRates` (en az 3 satılan, tamamlanmış iade / satılan),
+  `stockForecast` (son 30 günün satış hızına göre 14 gün içinde tükenebilecekler: `dailySales`,
+  `daysLeft`).
+- Platform: `summary` (`orders`, `collected`, `averageOrder`, `newUsers`), `topStores`, `categories`.
+
+Yanıtlarda müşteri kişisel verisi yoktur; müşteriler yalnızca sayılır (hesap ya da misafir e-postası
+sayımda ayırt edici olarak kullanılır, yanıta girmez).
+
 ## Ürün varyantları
 
 Her varyant, kendi stok kodu (SKU), stoğu ve fiyatı olan ayrı bir ürün satırıdır; varyant grubu

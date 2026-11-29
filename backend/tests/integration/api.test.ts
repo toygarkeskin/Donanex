@@ -4147,3 +4147,56 @@ test("varyant: grup ve kardeş varyant ayrı SKU/stok/fiyatla; vitrinde tek kart
   const kalan = await app.pool.query("SELECT COUNT(*)::int AS n FROM product_variant_groups WHERE id = $1", [grup.data.id]);
   assert.equal(kalan.rows[0].n, 0);
 });
+
+/* ========================================================== analitik */
+
+test("analitik: en çok satanlar, kategori, stok tükenme tahmini ve müşteri sayısı; kişisel veri yok; yetki ve dönem doğrulaması", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("100.00", 4);
+  const yol = `/api/stores/${storeId}/analytics`;
+  const once = (await magazaci.get(yol)).data;
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await musteri.delete("/api/cart");
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 3 });
+  const siparis = await musteri.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  assert.equal((await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" })).status, 200);
+
+  const sonra = await magazaci.get(yol);
+  assert.equal(sonra.status, 200, JSON.stringify(sonra.data));
+  const a = sonra.data;
+  assert.equal(a.days, 30);
+  assert.equal(a.summary.revenue - once.summary.revenue, 30000);
+  assert.equal(a.summary.units - once.summary.units, 3);
+  const satir = a.topProducts.find((p: Row) => p.id === urun.id);
+  assert.ok(satir, "en çok satanlarda");
+  assert.deepEqual([satir.units, satir.revenue], [3, 30000]);
+  assert.ok(a.categories.some((k: Row) => k.category === "Kategorisiz" && k.revenue >= 30000));
+  // 30 günde 3 adet → günde 0,1; kalan 1 adet → 10 gün.
+  const tahmin = a.stockForecast.find((p: Row) => p.id === urun.id);
+  assert.ok(tahmin, "tükenecekler listesinde");
+  assert.deepEqual([tahmin.stock, tahmin.daysLeft], [1, 10]);
+  assert.ok(a.summary.customers >= 1);
+  assert.ok(Array.isArray(a.returnRates));
+  assert.ok(!JSON.stringify(a).includes("musteri@donanex.test"), "kişisel veri yok");
+
+  // Dönem ve yetki.
+  assert.equal((await magazaci.get(`${yol}?days=15`)).status, 400);
+  assert.equal((await magazaci.get(`${yol}?days=7`)).data.days, 7);
+  const calisan = new Client(app.base);
+  assert.ok((await calisan.signIn("calisan@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await calisan.get(yol)).status, 200, "sipariş görebilen çalışan görür");
+  const oyuncu = new Client(app.base);
+  assert.ok((await oyuncu.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await oyuncu.get(yol)).status, 403);
+  assert.equal((await musteri.get("/api/admin/analytics")).status, 403);
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const platform = await admin.get("/api/admin/analytics?days=90");
+  assert.equal(platform.status, 200, JSON.stringify(platform.data));
+  assert.ok(platform.data.summary.orders >= 1 && platform.data.summary.collected >= 30000);
+  assert.ok(platform.data.topStores.some((s: Row) => s.revenue >= 30000));
+  assert.ok(!JSON.stringify(platform.data).includes("musteri@donanex.test"));
+});

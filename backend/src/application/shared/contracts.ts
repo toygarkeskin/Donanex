@@ -659,6 +659,11 @@ export interface RequestMetricsPort {
   snapshot(): Row;
 }
 
+export interface AnalyticsReadModel {
+  storeAnalytics(storeId: string, days: number): Promise<Row>;
+  platformAnalytics(days: number): Promise<Row>;
+}
+
 export interface VariantReadModel {
   forProduct(storeId: string, productId: string): Promise<Row | null>;
 }
@@ -950,6 +955,7 @@ export interface Services {
   readonly reconciliationReadModel: ReconciliationReadModel;
   readonly riskReadModel: RiskReadModel;
   readonly variantReadModel: VariantReadModel;
+  readonly analyticsReadModel: AnalyticsReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

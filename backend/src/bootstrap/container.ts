@@ -50,6 +50,7 @@ import { PgPersonalDataReadModel } from "../infrastructure/persistence/postgres/
 import { PgReconciliationReadModel } from "../infrastructure/persistence/postgres/read-models/PgReconciliationReadModel";
 import { PgRiskReadModel } from "../infrastructure/persistence/postgres/read-models/PgRiskReadModel";
 import { PgVariantReadModel } from "../infrastructure/persistence/postgres/read-models/PgVariantReadModel";
+import { PgAnalyticsReadModel } from "../infrastructure/persistence/postgres/read-models/PgAnalyticsReadModel";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
@@ -127,6 +128,7 @@ export function buildContainer(
     reconciliationReadModel: new PgReconciliationReadModel(pool),
     riskReadModel: new PgRiskReadModel(pool),
     variantReadModel: new PgVariantReadModel(pool),
+    analyticsReadModel: new PgAnalyticsReadModel(pool),
     requestMetrics: new RequestMetrics(),
     userReadModel: new PgUserReadModel(pool, cipher),
     supportReadModel: new PgSupportReadModel(pool),
