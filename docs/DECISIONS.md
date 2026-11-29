@@ -811,3 +811,17 @@ kilitlenme, oturum kapatma, hatırlanan cihazlar); kayıtlarda parola, kod ya da
 **Kapsam dışı (bilerek):** "Yapay zekâ ile tehdit algılama" ve yönetici güvenlik paneli ayrı bir
 iş. Kural tabanlı sinyaller (başarısız denemeler, yeni cihaz) bu fazın verisiyle zaten var;
 yapay zekâ kimlik doğrulamanın yerine geçmeyecek, yalnızca inceleme desteği olacak.
+
+## 51. Stok defteri veritabanı tetikleyicisiyle yazılır
+
+**Sorun:** stok sipariş, iptal, iade, garanti değişimi, form ve CSV ile değişiyor; "bu ürünün
+stoğu neden 7" sorusunun cevabı yoktu.
+
+**Karar:** hareketi uygulama değil, `products.stock` üzerindeki tetikleyici yazar. Uygulama
+yalnızca nedeni transaction'a özel bir ayarla bildirir. Böylece unutulan bir çağrı yeri hareketi
+kaybetmez, en kötü ihtimalle `unspecified` nedenle yazılır; entegrasyon testi bu nedenin hiç
+oluşmadığını ve her ürünün defter toplamının stoğa eşit olduğunu denetler. Defter yalnızca
+eklenebilir; düzeltme ters yönde yeni bir hareketle yapılır.
+
+**Bedel:** iş kuralı kısmen SQL'de; tetikleyici göç dosyasında belgelenmiş ve testle korunuyor.
+

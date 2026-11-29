@@ -14,7 +14,8 @@ import {
   UploadProductImageCommand,
   AddStoreCategoryCommand,
   AddStoreBrandCommand,
-  ListStoreProductsQuery
+  ListStoreProductsQuery,
+  ListStockMovementsQuery
 } from "../../../application/catalog";
 import {
   ListStoreOrdersQuery,
@@ -83,6 +84,16 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
   });
 
   /* ----- ürünler ----- */
+
+  // Ürünün stok hareket defteri (en yenisi önce) ve mutabakat toplamı.
+  router.get("/:storeId/products/:productId/stock-movements", may("catalog:product:read"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new ListStockMovementsQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), filters: req.query }),
+        req.context()
+      )
+    );
+  });
 
   router.get("/:storeId/products", may("catalog:product:read"), async (req, res) => {
     res.json(

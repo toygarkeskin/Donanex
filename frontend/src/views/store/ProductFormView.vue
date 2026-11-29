@@ -9,6 +9,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import StokGecmisi from "../../components/StokGecmisi.vue";
 
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
@@ -451,5 +452,7 @@ onMounted(load);
         </RouterLink>
       </div>
     </form>
+
+    <StokGecmisi v-if="isEdit && !loading && storeId" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
   </div>
 </template>

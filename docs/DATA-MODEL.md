@@ -62,6 +62,14 @@ tamamlanır, hepsi iptal olduysa sipariş iptal olur.
 `order_packages.stock_released` bayrağı stoğun yalnızca bir kez iade edilmesini sağlar. Stoğu iade
 edilmiş bir paket yeniden aktif bir duruma alınamaz; aksi halde aynı stok ikinci kez satılabilirdi.
 
+**Stok defteri.** `products.stock` her değiştiğinde `stok_hareketi_yaz` tetikleyicisi
+`stock_movements` tablosuna bir satır yazar: fark (`delta`), sonraki stok, neden ve ilgili kayıt.
+Nedeni uygulama aynı transaction içinde `set_config('donanex.stok_hareketi', …, true)` ile
+bildirir (`order_placed`, `order_cancelled`, `return_restock`, `warranty_replacement`,
+`product_created`, `manual_adjustment`, `import`, `seed`); bildirilmezse `unspecified` yazılır.
+Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). Göç anındaki stok
+`opening_balance` olarak yazıldığı için her ürünün defter toplamı mevcut stoğa eşittir.
+
 ## Tablolar
 
 ### Kimlik

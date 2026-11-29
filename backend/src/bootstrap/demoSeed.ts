@@ -237,6 +237,7 @@ export async function eksikUrunleriTamamla({
           imageUrl,
           status: ProductStatus.ACTIVE
         });
+        await repos.stockMovements.setContext({ reason: "seed" });
         await repos.products.create({ ...product, slug });
         sayac++;
       }
@@ -335,6 +336,7 @@ export async function seedDemoData({
           imageUrl,
           status: ProductStatus.ACTIVE
         });
+        await repos.stockMovements.setContext({ reason: "seed" });
         products.push(await repos.products.create({ ...product, slug: await repos.products.reserveSlug(store.id, product.slug) }));
       }
       createdStores.push({ store, owner, products });
@@ -422,6 +424,7 @@ export async function seedDemoData({
         ...draft
       });
 
+      await repos.stockMovements.setContext({ reason: "order_placed", referenceType: "order", reference: order.orderNumber });
       for (const pkg of draft.packages) {
         for (const item of pkg.items) {
           await repos.products.decreaseStock(item.productId, item.quantity);

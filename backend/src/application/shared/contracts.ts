@@ -465,6 +465,7 @@ export interface Repositories {
   readonly recoveryCodes: RecoveryCodeRepository;
   readonly devicePairings: DevicePairingRepository;
   readonly systemErrors: SystemErrorRepository;
+  readonly stockMovements: StockMovementRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -651,6 +652,30 @@ export interface RequestMetricsPort {
   snapshot(): Row;
 }
 
+/** Stok hareketinin nedeni; kaydı veritabanı tetikleyicisi yazar. */
+export interface StockMovementContext {
+  readonly reason:
+    | "order_placed"
+    | "order_cancelled"
+    | "return_restock"
+    | "warranty_replacement"
+    | "product_created"
+    | "manual_adjustment"
+    | "import"
+    | "seed";
+  readonly referenceType?: string | null;
+  readonly reference?: string | null;
+  readonly actorId?: string | null;
+}
+
+export interface StockMovementRepository {
+  setContext(ctx: StockMovementContext): Promise<void>;
+}
+
+export interface StockMovementReadModel {
+  listForProduct(storeId: string, productId: string, filters: ListFilters): Promise<Row>;
+}
+
 export interface SystemErrorRepository {
   record(input: Row): Promise<void>;
   resolve(fingerprint: string): Promise<boolean>;
@@ -829,6 +854,7 @@ export interface Services {
   readonly warrantyReadModel: WarrantyReadModel;
   readonly securityReadModel: SecurityReadModel;
   readonly systemReadModel: SystemReadModel;
+  readonly stockMovementReadModel: StockMovementReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

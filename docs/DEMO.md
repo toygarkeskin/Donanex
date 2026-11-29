@@ -90,6 +90,8 @@ varsa adetler toplanır, stok sınırı aşılmaz).
 1. Mağaza panelinde Ürünler → Yeni ürün. Ad, fiyat, stok, kategori gir.
 2. Ürün vitrinde **anında** görünür (stok değişince katalog önbelleği temizlenir).
 3. Stoğu 0 yap: vitrinde "tükendi" olur ve sepete eklenemez.
+4. Ürün düzenleme sayfasının altındaki **Stok geçmişi**: her değişim nedeniyle (sipariş, iptal,
+   iade, garanti değişimi, elle düzeltme) ve "defter toplamı = stok" mutabakatıyla görünür.
 
 ### 5. Rol ayrımı
 

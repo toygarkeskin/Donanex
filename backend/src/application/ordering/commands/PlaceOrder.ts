@@ -155,6 +155,12 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         ...draft
       });
 
+      await repos.stockMovements.setContext({
+        reason: "order_placed",
+        referenceType: "order",
+        reference: order.orderNumber,
+        actorId: context.actorId ?? null
+      });
       for (const pkg of draft.packages) {
         for (const item of pkg.items) {
           await repos.products.decreaseStock(item.productId, item.quantity);

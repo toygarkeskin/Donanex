@@ -29,6 +29,7 @@ export async function changePackageStatus(
   const updated = await repos.orders.setPackageStatus(pkg.id, status);
 
   if (releasesStock(status) && !pkg.stockReleased) {
+    await repos.stockMovements.setContext({ reason: "order_cancelled", referenceType: "order", reference: order.orderNumber ?? order.id });
     const items = await repos.orders.listPackageItems(pkg.id);
     for (const item of items) {
       await repos.products.increaseStock(item.productId, item.quantity);

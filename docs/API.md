@@ -150,6 +150,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `GET /api/stores/:storeId` · `GET …/dashboard` | `store:read` — pano, son 14 günün günlük serisini de verir (`last14Days`); boş günler dahil, gün sınırı Europe/Istanbul |
 | `PUT /api/stores/:storeId` | `store:write` |
 | `GET …/products` | `catalog:product:read` |
+| `GET …/products/:productId/stock-movements` | `catalog:product:read`. Stok hareket defteri, en yenisi önce, `?page=&pageSize=` (en fazla 100). Her satır `{ delta, stockAfter, reason, referenceType, reference, actorName, createdAt }`. Yanıtta mutabakat için `ledgerTotal` ve `currentStock` (eşit olmalı) |
 | `POST …/products` · `PUT …/products/:productId` · `PATCH …/products/:productId/status` | `catalog:product:write` |
 | `POST …/products/bulk` | `catalog:product:write` (CSV ile toplu içe aktarma, en fazla 500 satır; `brand` sütunu varsa marka bulunur ya da açılır) |
 | `POST …/gorseller` | `catalog:product:write` (ürün görseli yükleme) |

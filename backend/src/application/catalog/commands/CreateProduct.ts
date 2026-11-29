@@ -44,6 +44,7 @@ export class CreateProductHandler implements Handler<CreateProductCommand, Row, 
       }
       // Aynı mağaza içinde adres (slug) benzersiz olmalı.
       const slug = await repos.products.reserveSlug(storeId, product.slug);
+      await repos.stockMovements.setContext({ reason: "product_created", referenceType: "product", actorId: context.actorId ?? null });
       const created = await repos.products.create({ ...product, slug });
 
       await repos.audit.record({

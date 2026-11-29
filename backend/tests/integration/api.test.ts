@@ -3499,3 +3499,61 @@ test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, 
     [["manual", 16000]]
   );
 });
+
+/* ================================================= stok hareket defteri */
+
+test("stok defteri: her değişim nedeniyle yazılır, defter değiştirilemez, başka mağaza göremez", opts, async () => {
+  const { magazaci, storeId, urun, govde } = await denemeUrunu("25.00", 10);
+  const yol = `/api/stores/${storeId}/products/${urun.id}/stock-movements`;
+
+  // Sipariş (stok düşer) ve iptal (stok geri gelir).
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 3 });
+  const siparis = await misafir.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  const paketYolu = `/api/stores/${storeId}/orders/${siparis.data.orderNumber}`;
+  assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "cancelled" })).status, 200);
+
+  // Elle düzeltme: formdaki stok 10 → 14.
+  assert.equal((await magazaci.put(`/api/stores/${storeId}/products/${urun.id}`, { ...govde, stock: 14 })).status, 200);
+
+  const defter = await magazaci.get(yol);
+  assert.equal(defter.status, 200, JSON.stringify(defter.data));
+  const hareketler = defter.data.items.map((m: Row) => [m.reason, m.delta, m.stockAfter]);
+  assert.deepEqual(hareketler, [
+    ["manual_adjustment", 4, 14],
+    ["order_cancelled", 3, 10],
+    ["order_placed", -3, 7],
+    ["product_created", 10, 10]
+  ]);
+  assert.equal(defter.data.items[2].reference, siparis.data.orderNumber, "hangi siparişten");
+  assert.equal(defter.data.ledgerTotal, 14);
+  assert.equal(defter.data.currentStock, 14, "defter toplamı = stok");
+  assert.ok(defter.data.items[0].actorName, "elle düzeltmeyi kimin yaptığı");
+
+  // Defter yalnızca eklenir.
+  await assert.rejects(app.pool.query("UPDATE stock_movements SET delta = 999 WHERE product_id = $1", [urun.id]), /yalnızca eklenebilir/);
+  await assert.rejects(app.pool.query("DELETE FROM stock_movements WHERE product_id = $1", [urun.id]), /yalnızca eklenebilir/);
+
+  // Başka mağaza ve müşteri göremez.
+  const baska = new Client(app.base);
+  assert.ok((await baska.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const baskaMagaza = (await baska.get("/api/me")).data.stores?.[0]?.id;
+  assert.equal((await baska.get(`/api/stores/${baskaMagaza}/products/${urun.id}/stock-movements`)).data.total, 0, "kendi mağazası kapsamında boş");
+  assert.equal((await baska.get(yol)).status, 403);
+});
+
+test("stok defteri mutabakatı: bütün testlerden sonra her üründe defter toplamı stoğa eşit, nedensiz hareket yok", opts, async () => {
+  const fark = await app.pool.query(
+    `SELECT p.id, p.stock, COALESCE(SUM(m.delta), 0)::int AS defter
+     FROM products p LEFT JOIN stock_movements m ON m.product_id = p.id
+     GROUP BY p.id HAVING p.stock <> COALESCE(SUM(m.delta), 0)`
+  );
+  assert.deepEqual(fark.rows, [], "defter ile stok uyuşmayan ürün yok");
+  const nedensiz = await app.pool.query("SELECT COUNT(*)::int AS n FROM stock_movements WHERE reason = 'unspecified'");
+  assert.equal(nedensiz.rows[0].n, 0, "her stok değişiminin nedeni bildirilmiş");
+  const nedenler = (await app.pool.query("SELECT DISTINCT reason FROM stock_movements ORDER BY 1")).rows.map((r) => r.reason);
+  for (const beklenen of ["order_placed", "order_cancelled", "return_restock", "warranty_replacement", "product_created", "seed"]) {
+    assert.ok(nedenler.includes(beklenen), `${beklenen} defterde: ${nedenler.join(", ")}`);
+  }
+});

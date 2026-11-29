@@ -38,6 +38,8 @@ export class UpdateProductHandler implements Handler<UpdateProductCommand, Row, 
 
     const saved = await this.unitOfWork.run(async (repos) => {
       // storeId sorgunun parçası: başka mağazanın ürünü güncellenemez.
+      // Formdaki stok elle değiştirildiyse defter "elle düzeltme" yazar.
+      await repos.stockMovements.setContext({ reason: "manual_adjustment", referenceType: "product", actorId: context.actorId ?? null });
       const updated = await repos.products.update(storeId, product as unknown as Row);
       if (!updated) throw new NotFoundError("Ürün bulunamadı.");
       await repos.audit.record({

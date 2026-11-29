@@ -85,7 +85,7 @@ siparişlerim, bildirimler. Mağaza ve yönetim panelleri web'de kalır.
 
 **Mağaza Sahibi / Çalışanı** — kendi mağazasının panosu, ürün ekleme/düzenleme/arşivleme,
 **CSV ile toplu ürün aktarma** (önizlemeli, satır satır doğrulamalı), **panelden görsel yükleme**
-(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), **garanti talepleri** (kabul / gerekçeli ret; onarım, stoktan düşen değişim ya da para iadesi), çalışan yönetimi,
+(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), **garanti talepleri** (kabul / gerekçeli ret; onarım, stoktan düşen değişim ya da para iadesi), ürün başına **stok geçmişi** (her değişim nedeniyle, yalnızca eklenen defter ve mutabakat), çalışan yönetimi,
 destek talepleri
 
 **Her rolde** — üst menüdeki tek düğmeyle **açık/koyu tema**; tercih tarayıcıda saklanır,

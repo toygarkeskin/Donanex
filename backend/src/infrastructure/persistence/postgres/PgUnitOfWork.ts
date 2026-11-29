@@ -13,6 +13,7 @@ import { PgLoginChallengeRepository } from "./repositories/PgLoginChallengeRepos
 import { PgRecoveryCodeRepository } from "./repositories/PgRecoveryCodeRepository";
 import { PgDevicePairingRepository } from "./repositories/PgDevicePairingRepository";
 import { PgSystemErrorRepository } from "./repositories/PgSystemErrorRepository";
+import { PgStockMovementRepository } from "./repositories/PgStockMovementRepository";
 import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
@@ -68,6 +69,7 @@ export class PgUnitOfWork implements UnitOfWork {
       recoveryCodes: new PgRecoveryCodeRepository(client),
       devicePairings: new PgDevicePairingRepository(client),
       systemErrors: new PgSystemErrorRepository(client),
+      stockMovements: new PgStockMovementRepository(client),
       stores: new PgStoreRepository(client),
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),

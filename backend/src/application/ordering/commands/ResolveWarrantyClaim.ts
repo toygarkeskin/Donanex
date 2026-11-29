@@ -58,6 +58,12 @@ export class ResolveWarrantyClaimHandler implements Handler<ResolveWarrantyClaim
 
       let iade: number | null = null;
       if (resolution === WarrantyResolution.REPLACED) {
+        await repos.stockMovements.setContext({
+          reason: "warranty_replacement",
+          referenceType: "warranty",
+          reference: talep.reference,
+          actorId: context.actorId ?? null
+        });
         const alindi = await repos.warranty.takeReplacementStock(talep.productId, talep.quantity);
         if (!alindi) {
           throw new ConflictError("Değişim için yeterli stok yok. Stok ekleyin ya da onarım / para iadesi seçin.");

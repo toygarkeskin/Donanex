@@ -18,6 +18,7 @@ import * as ListBrands from "./queries/ListBrands";
 import * as GetBrand from "./queries/GetBrand";
 import * as ListStoreProducts from "./queries/ListStoreProducts";
 import * as ListRecommendations from "./queries/ListRecommendations";
+import * as ListStockMovements from "./queries/ListStockMovements";
 
 /*
  * Katalog bağlamı. Yeni bir kullanım senaryosu buraya eklenir; container.js
@@ -38,6 +39,7 @@ export = defineContext({
     AddStoreBrand,
   },
   queries: {
+    ListStockMovements,
     ListProducts,
     GetProduct,
     ListCategories,

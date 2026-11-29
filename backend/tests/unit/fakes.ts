@@ -44,6 +44,7 @@ function createStore(seed: Partial<FakeState> = {}) {
     orderItems: [],
     payments: [],
     refunds: [],
+    stockContexts: [],
     returnRequests: [],
     outbox: [],
     audit: [],
@@ -184,6 +185,14 @@ function createStore(seed: Partial<FakeState> = {}) {
       },
       recordPayment: async (payment: Row) => {
         s.payments.push(payment);
+      }
+    },
+
+    // Stok hareket nedeni: asıl kaydı veritabanı tetikleyicisi yazıyor; sahtede
+    // bildirilen son neden tutuluyor (birim testleri nedeni denetleyebilsin).
+    stockMovements: {
+      setContext: async (ctx: Row) => {
+        s.stockContexts.push(ctx);
       }
     },
 

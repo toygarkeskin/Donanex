@@ -70,6 +70,12 @@ export class CompleteReturnHandler implements Handler<CompleteReturnCommand, Row
         kalemler.map((k) => k.productId as string)
       );
 
+      await repos.stockMovements.setContext({
+        reason: "return_restock",
+        referenceType: "return",
+        reference: talep.reference,
+        actorId: context.actorId ?? null
+      });
       let stogaDonen = 0;
       for (const kalem of kalemler) {
         if (durumlar.get(kalem.productId) === ItemCondition.RESALEABLE) {

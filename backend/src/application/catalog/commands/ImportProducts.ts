@@ -138,6 +138,7 @@ export class ImportProductsHandler implements Handler<ImportProductsCommand, Imp
           slug: await repos.products.reserveSlug(storeId, product.slug)
         });
       }
+      await repos.stockMovements.setContext({ reason: "import", referenceType: "import", actorId: context.actorId ?? null });
       return repos.products.createMany(prepared);
     });
 
