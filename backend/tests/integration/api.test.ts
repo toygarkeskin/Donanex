@@ -3904,3 +3904,75 @@ test("veri dökümü: kişi kendi verisini JSON indirir; şifreli alanlar çöz�
   assert.ok(oyuncuMetni.includes("oyuncu@donanex.test"));
   assert.ok(!oyuncuMetni.includes("musteri@donanex.test") && !oyuncuMetni.includes(adresSatiri));
 });
+
+/* ========================================================== mutabakat */
+
+test("mutabakat: ödenmiş paket iptalinde iade kaydı yazılır, mağaza raporu satış ve iadeyi ayırır, eksik iade ve ödeme kaydı tutarsızlık olarak çıkar", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("50.00", 20);
+  const yol = `/api/stores/${storeId}/reconciliation`;
+  const once = (await magazaci.get(yol)).data;
+  assert.equal(once.days.length, 30, "varsayılan son 30 gün");
+
+  // Ödenmiş sipariş, sonra müşteri iptali: iptal türünde iade kaydı.
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await musteri.delete("/api/cart");
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+  const siparis = await musteri.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  assert.equal((await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" })).status, 200);
+  const odendi = (await magazaci.get(yol)).data;
+  assert.equal(odendi.totals.sales - once.totals.sales, 10000);
+  assert.equal(odendi.totals.packages - once.totals.packages, 1);
+
+  assert.equal((await musteri.post(`/api/me/orders/${siparis.data.orderId}/cancel`, {})).status, 200);
+  const iade = await app.pool.query(
+    "SELECT kind, amount_cents FROM refunds WHERE order_id = $1",
+    [siparis.data.orderId]
+  );
+  assert.deepEqual(iade.rows.map((r) => [r.kind, Number(r.amount_cents)]), [["cancellation", 10000]]);
+  const iptal = (await magazaci.get(yol)).data;
+  assert.equal(iptal.totals.cancellations - once.totals.cancellations, 10000);
+  assert.equal(iptal.totals.refunds - once.totals.refunds, 10000);
+  assert.equal(iptal.totals.net - once.totals.net, 0, "satış ve iadesi birbirini götürür");
+  assert.ok(!iptal.issues.some((i: Row) => i.orderNumber === siparis.data.orderNumber), "doğru akışta tutarsızlık yok");
+
+  // Eski davranışın izi: iade yazılmadan iptal edilmiş ödenmiş paket (doğrudan veritabanında).
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const eski = await musteri.post("/api/orders", checkout());
+  await musteri.post(`/api/orders/${eski.data.orderId}/payment`, { outcome: "success" });
+  await app.pool.query("UPDATE order_packages SET status = 'cancelled' WHERE order_id = $1", [eski.data.orderId]);
+  const eksik = (await magazaci.get(yol)).data.issues.find((i: Row) => i.orderNumber === eski.data.orderNumber);
+  assert.ok(eksik, "eksik iade raporda");
+  assert.equal(eksik.code, "missing_refund");
+  assert.equal(eksik.expected, 5000);
+  assert.equal(eksik.actual, 0);
+
+  // Ödendi görünen ama ödeme kaydı olmayan sipariş: yalnızca platform raporunda.
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const kayitsiz = await musteri.post("/api/orders", checkout());
+  await app.pool.query("UPDATE orders SET status = 'paid' WHERE id = $1", [kayitsiz.data.orderId]);
+  await musteri.delete("/api/cart");
+
+  // Yetki ve doğrulama.
+  const calisan = new Client(app.base);
+  assert.ok((await calisan.signIn("calisan@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await calisan.get(yol)).status, 403, "çalışan mali raporu göremez");
+  assert.equal((await musteri.get("/api/admin/reconciliation")).status, 403);
+  assert.equal((await magazaci.get(`${yol}?from=2026-02-30`)).status, 400);
+  assert.equal((await magazaci.get(`${yol}?from=2026-11-30&to=2026-11-01`)).status, 400);
+  assert.equal((await magazaci.get(`${yol}?from=2024-01-01&to=2026-01-01`)).status, 400);
+  const aralik = (await magazaci.get(`${yol}?from=2026-01-01&to=2026-01-07`)).data;
+  assert.equal(aralik.days.length, 7);
+  assert.equal(aralik.days[0].day, "2026-01-07", "en yeni gün önce");
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const platform = await admin.get("/api/admin/reconciliation");
+  assert.equal(platform.status, 200, JSON.stringify(platform.data));
+  assert.ok(platform.data.totals.collected >= 15000);
+  const kodlar = (no: string) => platform.data.issues.filter((i: Row) => i.orderNumber === no).map((i: Row) => i.code);
+  assert.deepEqual(kodlar(kayitsiz.data.orderNumber), ["missing_payment"]);
+  assert.deepEqual(kodlar(eski.data.orderNumber), ["missing_refund"]);
+  assert.deepEqual(kodlar(siparis.data.orderNumber), []);
+});

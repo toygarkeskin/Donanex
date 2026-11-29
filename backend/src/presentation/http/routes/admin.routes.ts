@@ -16,7 +16,7 @@ import {
   SetStoreStatusCommand
 } from "../../../application/stores";
 import { CreateCategoryCommand } from "../../../application/catalog";
-import { ListAdminOrdersQuery, GetAdminOrderQuery } from "../../../application/ordering";
+import { ListAdminOrdersQuery, GetAdminOrderQuery, GetPlatformReconciliationQuery } from "../../../application/ordering";
 import {
   ListTicketsQuery,
   GetTicketQuery,
@@ -126,6 +126,12 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
     const category = await commands.execute(new CreateCategoryCommand({ data: req.body }), req.context());
     res.status(201).json(category);
+  });
+
+  /* ----- mutabakat ----- */
+
+  router.get("/reconciliation", requirePermission("order:refund"), async (req, res) => {
+    res.json(await queries.ask(new GetPlatformReconciliationQuery({ filters: req.query }), req.context()));
   });
 
   /* ----- siparişler ----- */

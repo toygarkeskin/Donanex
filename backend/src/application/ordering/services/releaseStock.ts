@@ -1,6 +1,8 @@
 "use strict";
 
 import {
+  OrderStatus,
+  PackageStatus,
   releasesStock,
   assertPackageTransition,
   deriveOrderStatus,
@@ -17,6 +19,9 @@ import type { Repositories, Row } from "../../shared/contracts";
  *  - Stok yalnızca bir kez iade edilir (paketin stock_released işareti).
  *  - Stoğu iade edilmiş paket yeniden aktif bir duruma alınamaz; aksi halde
  *    aynı stok ikinci kez satılabilirdi.
+ *  - Ödemesi alınmış siparişte iptal edilen paketin ödenen tutarının kalanı
+ *    için "cancellation" türünde para iadesi kaydı yazılır (önceden yazılmıyor,
+ *    para alınmış ama defterde iadesi görünmüyordu).
  *  - Siparişin genel durumu paketlerden türetilir.
  */
 export async function changePackageStatus(
@@ -27,6 +32,20 @@ export async function changePackageStatus(
 
   assertPackageTransition(pkg.status, status);
   const updated = await repos.orders.setPackageStatus(pkg.id, status);
+
+  if (status === PackageStatus.CANCELLED && order.status === OrderStatus.PAID) {
+    const odenen = Number(pkg.subtotalCents) - Number(pkg.discountCents ?? 0);
+    const kalan = odenen - (await repos.returns.refundedCents(pkg.id));
+    if (kalan > 0) {
+      await repos.returns.recordRefund({
+        orderId: order.id,
+        packageId: pkg.id,
+        returnId: null,
+        amountCents: kalan,
+        kind: "cancellation"
+      });
+    }
+  }
 
   if (releasesStock(status) && !pkg.stockReleased) {
     await repos.stockMovements.setContext({ reason: "order_cancelled", referenceType: "order", reference: order.orderNumber ?? order.id });

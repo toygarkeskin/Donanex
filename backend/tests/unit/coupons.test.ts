@@ -274,3 +274,18 @@ test("Kupon açmak mağaza ayarları yetkisi ister; kod tekildir", async () => {
   assert.equal(kapali.active, false);
   assert.ok(store.state.audit.some((a) => a.action === "coupon.deactivated"));
 });
+
+test("Ödenmiş siparişte iptal edilen paket için ödenen tutar kadar iade kaydı yazılır; ödenmemişte yazılmaz", async () => {
+  const { bus, store } = kur();
+  const odenmemis = await siparis(bus, { couponCode: "YUZDE10" });
+  await bus.execute<Row>(new ordering.CancelOrderCommand({ userId: U1, orderId: odenmemis.orderId }));
+  assert.equal(store.state.refunds.length, 0, "para alınmadı, iade yok");
+
+  const odenmis = await siparis(bus, { couponCode: "YUZDE10" });
+  await bus.execute<Row>(new ordering.ProcessPaymentCommand({ orderId: odenmis.orderId, trackingCode: TRACKING_CODE, outcome: "success" }));
+  await bus.execute<Row>(new ordering.CancelOrderCommand({ userId: U1, orderId: odenmis.orderId }));
+  assert.equal(store.state.refunds.length, 1);
+  assert.equal(store.state.refunds[0].kind, "cancellation");
+  assert.equal(store.state.refunds[0].amountCents, 18000, "indirimli (ödenen) tutar");
+  assert.equal(store.state.orders.find((o) => o.id === odenmis.orderId)?.status, "cancelled");
+});

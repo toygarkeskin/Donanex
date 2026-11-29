@@ -656,6 +656,12 @@ export interface RequestMetricsPort {
   snapshot(): Row;
 }
 
+/** Mutabakat: günlük satış/tahsilat/iade özeti ve tutarsızlıklar. */
+export interface ReconciliationReadModel {
+  storeReport(storeId: string, from: string, to: string): Promise<Row>;
+  platformReport(from: string, to: string): Promise<Row>;
+}
+
 /** Kişinin kendi verisinin dökümü (KVKK erişim talebi). */
 export interface PersonalDataReadModel {
   exportForUser(userId: string): Promise<Row | null>;
@@ -905,6 +911,7 @@ export interface Services {
   readonly couponReadModel: CouponReadModel;
   readonly inventoryReadModel: InventoryReadModel;
   readonly personalDataReadModel: PersonalDataReadModel;
+  readonly reconciliationReadModel: ReconciliationReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

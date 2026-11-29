@@ -25,6 +25,7 @@ import * as WarrantyQueries from "./queries/WarrantyQueries";
 import * as GetCart from "./queries/GetCart";
 import * as Coupons from "./commands/Coupons";
 import * as CouponQueries from "./queries/CouponQueries";
+import * as ReconciliationQueries from "./queries/ReconciliationQueries";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
 import * as TrackOrder from "./queries/TrackOrder";
@@ -74,5 +75,7 @@ export = defineContext({
     ListMyWarrantyClaims: WarrantyQueries,
     ListStoreCoupons: CouponQueries,
     PreviewCoupon: CouponQueries,
+    GetStoreReconciliation: ReconciliationQueries,
+    GetPlatformReconciliation: ReconciliationQueries,
   }
 });

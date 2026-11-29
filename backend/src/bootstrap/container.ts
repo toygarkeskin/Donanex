@@ -47,6 +47,7 @@ import { PgStockMovementReadModel } from "../infrastructure/persistence/postgres
 import { PgCouponReadModel } from "../infrastructure/persistence/postgres/read-models/PgCouponReadModel";
 import { PgInventoryReadModel } from "../infrastructure/persistence/postgres/read-models/PgInventoryReadModel";
 import { PgPersonalDataReadModel } from "../infrastructure/persistence/postgres/read-models/PgPersonalDataReadModel";
+import { PgReconciliationReadModel } from "../infrastructure/persistence/postgres/read-models/PgReconciliationReadModel";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
@@ -121,6 +122,7 @@ export function buildContainer(
     couponReadModel: new PgCouponReadModel(pool),
     inventoryReadModel: new PgInventoryReadModel(pool),
     personalDataReadModel: new PgPersonalDataReadModel(pool, cipher),
+    reconciliationReadModel: new PgReconciliationReadModel(pool),
     requestMetrics: new RequestMetrics(),
     userReadModel: new PgUserReadModel(pool, cipher),
     supportReadModel: new PgSupportReadModel(pool),

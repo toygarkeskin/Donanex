@@ -159,9 +159,9 @@ export class PgReturnRepository implements ReturnRepository {
   async recordRefund(refund: Row): Promise<void> {
     await this.db.query(
       `INSERT INTO refunds (id, order_id, package_id, return_id, warranty_claim_id, amount_cents, kind)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+       VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7)`,
       [
-        refund.id,
+        refund.id ?? null,
         refund.orderId,
         refund.packageId,
         refund.returnId ?? null,

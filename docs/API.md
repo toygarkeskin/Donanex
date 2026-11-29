@@ -159,6 +159,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `DELETE …/products/:productId` | `catalog:product:delete` (siparişte geçen ürün arşivlenir, silinmez) |
 | `GET …/orders` · `GET …/orders/:packageId` | `order:read` |
 | `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
+| `GET …/reconciliation` | `order:refund` (mağaza sahibi). Aşağıda **Mutabakat** |
 | `GET/POST …/suppliers` · `PATCH …/suppliers/:supplierId` · `GET/POST …/goods-receipts` · `GET …/goods-receipts/:kabul` · `GET …/products/:productId/cost-history` | `catalog:product:write`. Ayrıntı aşağıda **Mal kabul** |
 | `GET …/coupons` · `POST …/coupons` · `PATCH …/coupons/:couponId` | Liste `store:read`; açma ve `{ active }` ile açıp kapatma `store:write` (mağaza sahibi). Ayrıntı aşağıda **Kupon** |
 | `GET …/returns` · `GET …/returns/:iade` | `order:read`. Liste `?status=requested\|approved\|rejected\|completed`; açık talepler önce. `:iade` kimlik ya da `IA-2026-001000` |
@@ -254,6 +255,24 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - Aynı sepetten eşzamanlı iki istek tek sipariş açar (sepet satırı kilitlenir); ikinci istek `409`.
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
+
+## Mutabakat
+
+`GET /api/stores/:storeId/reconciliation` (mağaza, `order:refund`) ve `GET /api/admin/reconciliation`
+(platform, sistem genelinde `order:refund`). `?from=YYYY-AA-GG&to=YYYY-AA-GG` (varsayılan bugün dahil
+son 30 gün, en fazla 366 gün; gün sınırı Europe/Istanbul). Yanıt `{ from, to, days[], totals, issues[] }`,
+tutarlar kuruş.
+
+- Mağaza günü: satışın günü başarılı ödemenin günüdür. `packages`, `gross`, `discount`, `sales` (net
+  satış), iadeler türüne göre `cancellations` / `returns` / `warranty` / `manual`, `refunds`, `net`.
+- Platform günü: `payments`, `collected` (tahsilat), `orderTotal`, `discount`, `refunds`, `net`.
+- `issues` tarih aralığından bağımsızdır (en yeni 200): `missing_refund` (ödenmiş paket iptal, iade
+  ödenenden az), `excess_refund`; yalnızca platformda `missing_payment`, `amount_mismatch`,
+  `duplicate_payment`, `paid_but_unsettled`, `package_total_mismatch`. Her biri `{ code, orderNumber,
+  storeName, expected, actual, at }`.
+
+Ödenmiş siparişte iptal edilen paket için ödenen tutarın kalanı `refunds` tablosuna `kind:
+"cancellation"` olarak aynı transaction'da yazılır.
 
 ## Mal kabul
 

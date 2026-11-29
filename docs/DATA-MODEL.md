@@ -62,6 +62,10 @@ tamamlanır, hepsi iptal olduysa sipariş iptal olur.
 `order_packages.stock_released` bayrağı stoğun yalnızca bir kez iade edilmesini sağlar. Stoğu iade
 edilmiş bir paket yeniden aktif bir duruma alınamaz; aksi halde aynı stok ikinci kez satılabilirdi.
 
+**Para iadesi türleri.** `refunds.kind`: `return` (iade talebi), `warranty` (garanti), `manual` (elle
+"iade edildi"), `cancellation` (ödenmiş paketin iptali). Tablo yalnızca eklenir; mutabakat raporu
+tahsilat, sipariş ve iade kayıtlarını karşılaştırır.
+
 **Mal kabul.** `suppliers` (mağazaya bağlı), `goods_receipts` (`MK-` numaralı başlık, toplam alış)
 ve `goods_receipt_items` (ürün, adet, birim alış). Kabul ve kalemleri yalnızca eklenebilir
 (`mal_kabul_degismez` tetikleyicisi). Stok girişi stok defterine `goods_receipt` nedeniyle yazılır.

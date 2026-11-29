@@ -146,6 +146,7 @@ const routes = [
         name: "store-goods-receipt",
         component: () => import("../views/store/GoodsReceiptDetailView.vue")
       },
+      { path: ":storeSlug/mutabakat", name: "store-reconciliation", component: () => import("../views/store/ReconciliationView.vue") },
       { path: ":storeSlug/kuponlar", name: "store-coupons", component: () => import("../views/store/CouponsView.vue") },
       { path: ":storeSlug/garanti", name: "store-warranty", component: () => import("../views/store/WarrantyView.vue") },
       {
@@ -186,6 +187,7 @@ const routes = [
       },
       { path: "talepler", name: "admin-tickets", component: () => import("../views/admin/TicketsView.vue") },
       { path: "guvenlik", name: "admin-security", component: () => import("../views/admin/SecurityView.vue") },
+      { path: "mutabakat", name: "admin-reconciliation", component: () => import("../views/admin/ReconciliationView.vue") },
       { path: "sistem", name: "admin-system", component: () => import("../views/admin/SystemView.vue") },
       { path: "hesap-ayarlari", name: "admin-account-settings", component: () => import("../views/account/SettingsView.vue") },
       { path: "hesap-guvenligi", name: "admin-account-security", component: () => import("../views/account/SecurityView.vue") }
@@ -238,6 +240,8 @@ const SAYFA_BASLIKLARI = {
   "admin-account-settings": "Hesap ayarları",
   "admin-security": "Güvenlik",
   "admin-system": "Sistem",
+  "admin-reconciliation": "Mutabakat",
+  "store-reconciliation": "Mutabakat",
   "admin-account-security": "Güvenlik",
   "account-security": "Güvenlik",
   "account-tickets": "Destek taleplerim",

@@ -39,7 +39,8 @@ import {
   ResolveWarrantyClaimCommand,
   CreateCouponCommand,
   SetCouponActiveCommand,
-  ListStoreCouponsQuery
+  ListStoreCouponsQuery,
+  GetStoreReconciliationQuery
 } from "../../../application/ordering";
 import {
   GetStoreForMemberQuery,
@@ -307,6 +308,14 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
         new GetProductCostHistoryQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), filters: req.query }),
         req.context()
       )
+    );
+  });
+
+  /* ----- mutabakat ----- */
+
+  router.get("/:storeId/reconciliation", may("order:refund"), async (req, res) => {
+    res.json(
+      await queries.ask(new GetStoreReconciliationQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context())
     );
   });
 
