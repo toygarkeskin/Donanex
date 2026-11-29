@@ -72,6 +72,7 @@ const storeLinks = computed(() => {
     { name: "store-orders", label: "Siparişler", icon: "kargo", params },
     { name: "store-returns", label: "İadeler", icon: "iade", params },
     { name: "store-warranty", label: "Garanti", icon: "garanti", params },
+    { name: "store-coupons", label: "Kuponlar", icon: "kupon", params },
     { name: "store-tickets", label: "Destek", icon: "destek", params },
     { name: "store-members", label: "Çalışanlar", icon: "kullanicilar", params },
     { name: "store-settings", label: "Ayarlar", icon: "ayarlar", params }

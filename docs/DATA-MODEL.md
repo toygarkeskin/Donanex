@@ -62,6 +62,12 @@ tamamlanır, hepsi iptal olduysa sipariş iptal olur.
 `order_packages.stock_released` bayrağı stoğun yalnızca bir kez iade edilmesini sağlar. Stoğu iade
 edilmiş bir paket yeniden aktif bir duruma alınamaz; aksi halde aynı stok ikinci kez satılabilirdi.
 
+**Kupon.** `coupons` mağazaya bağlıdır; kullanım `coupon_redemptions` tablosundadır (sipariş
+başına bir kupon, `order_id` tekil). İndirim siparişin anlık görüntüsüne yazılır:
+`orders.discount_cents`, `order_packages.discount_cents` + `coupon_code` ve satır payı
+`order_items.discount_cents`. `subtotal_cents` indirimsiz kalır; ödenen = ara toplam − indirim.
+Kupon sonradan değişse de geçmiş sipariş bozulmaz.
+
 **Stok defteri.** `products.stock` her değiştiğinde `stok_hareketi_yaz` tetikleyicisi
 `stock_movements` tablosuna bir satır yazar: fark (`delta`), sonraki stok, neden ve ilgili kayıt.
 Nedeni uygulama aynı transaction içinde `set_config('donanex.stok_hareketi', …, true)` ile

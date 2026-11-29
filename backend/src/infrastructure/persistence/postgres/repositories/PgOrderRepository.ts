@@ -12,7 +12,7 @@ const ORDER_LOCK = `
 
 const PACKAGE = `
   id, order_id AS "orderId", store_id AS "storeId", status,
-  subtotal_cents AS "subtotalCents", stock_released AS "stockReleased",
+  subtotal_cents AS "subtotalCents", discount_cents AS "discountCents", stock_released AS "stockReleased",
   carrier, tracking_number AS "trackingNumber", tracking_url AS "trackingUrl",
   delivered_at AS "deliveredAt"`;
 
@@ -37,8 +37,8 @@ export class PgOrderRepository implements OrderRepository {
     const { rows } = await this.db.query(
       `INSERT INTO orders
          (id, order_number, user_id, contact_email, contact_full_name, contact_phone,
-          shipping_address, note, total_cents, status, tracking_code_hash, placed_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          shipping_address, note, total_cents, status, tracking_code_hash, placed_at, discount_cents)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        RETURNING id, order_number AS "orderNumber", status, total_cents AS "totalCents"`,
       [
         order.id,
@@ -52,25 +52,28 @@ export class PgOrderRepository implements OrderRepository {
         order.total.cents,
         order.status,
         order.trackingCodeHash,
-        order.placedAt
+        order.placedAt,
+        order.discount?.cents ?? 0
       ]
     );
     const saved = rows[0];
+    const paketler: { id: string; storeId: string }[] = [];
 
     for (const pkg of order.packages) {
       const { rows: packageRows } = await this.db.query(
-        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4)
+        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status, discount_cents, coupon_code)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
          RETURNING id`,
-        [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status]
+        [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status, pkg.discount?.cents ?? 0, pkg.couponCode ?? null]
       );
+      paketler.push({ id: packageRows[0].id, storeId: pkg.storeId });
       for (const item of pkg.items) {
         // Ürün adı, stok kodu, görseli ve fiyatı O ANKİ haliyle kopyalanır:
         // ürün sonradan değişse de geçmiş sipariş bozulmaz.
         await this.db.query(
           `INSERT INTO order_items
-             (id, package_id, product_id, product_name, product_sku, product_image_url, unit_price_cents, quantity)
-           VALUES (gen_random_uuid(), $1, $2, $3, $7, $4, $5, $6)`,
+             (id, package_id, product_id, product_name, product_sku, product_image_url, unit_price_cents, quantity, discount_cents)
+           VALUES (gen_random_uuid(), $1, $2, $3, $7, $4, $5, $6, $8)`,
           [
             packageRows[0].id,
             item.productId,
@@ -78,12 +81,13 @@ export class PgOrderRepository implements OrderRepository {
             item.productImageUrl,
             item.unitPrice.cents,
             item.quantity,
-            item.productSku ?? null
+            item.productSku ?? null,
+            item.discount?.cents ?? 0
           ]
         );
       }
     }
-    return saved;
+    return { ...saved, packages: paketler };
   }
 
   async findById(id: string): Promise<Row | null> {

@@ -92,6 +92,7 @@ onMounted(load);
     <div class="mb-6 flex flex-wrap items-center gap-4">
       <StatusBadge :map="ORDER_STATUS" :value="order.status" />
       <span class="text-xl font-bold text-ink-900">{{ money(order.total) }}</span>
+      <span v-if="order.discount?.cents" class="text-sm text-emerald-700">Kupon indirimi −{{ money(order.discount) }}</span>
     </div>
 
     <AlertBox v-if="order.status === 'pending_payment'" tone="warn" class="mb-6" title="Ödeme bekleniyor">

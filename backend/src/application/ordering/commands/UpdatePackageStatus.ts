@@ -71,7 +71,9 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
         if (await repos.returns.hasOpen(pkg.id)) {
           throw new ConflictError("Bu pakette açık bir iade talebi var; önce talebi sonuçlandırın.");
         }
-        const kalan = Number(pkg.subtotalCents) - (await repos.returns.refundedCents(pkg.id));
+        // Ödenen tutar: kupon indirimi düşülmüş ara toplam.
+        const kalan =
+          Number(pkg.subtotalCents) - Number(pkg.discountCents ?? 0) - (await repos.returns.refundedCents(pkg.id));
         if (kalan > 0 && pkg.status === PackageStatus.DELIVERED) {
           await repos.returns.recordRefund({
             id: this.ids.uuid(),

@@ -121,6 +121,14 @@ defineProps({
       <circle cx="8.2" cy="8.2" r="1.5" />
     </template>
 
+    <!-- Kupon: kenarları çentikli bilet, ortada yüzde -->
+    <template v-else-if="name === 'kupon'">
+      <path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4Z" />
+      <path d="m9.5 14.5 5-5" />
+      <circle cx="9.8" cy="9.8" r=".9" />
+      <circle cx="14.2" cy="14.2" r=".9" />
+    </template>
+
     <!-- Onay: daire içinde tik -->
     <template v-else-if="name === 'onay'">
       <circle cx="12" cy="12" r="8.6" />

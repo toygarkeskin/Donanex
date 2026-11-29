@@ -23,6 +23,8 @@ import * as DecideWarrantyClaim from "./commands/DecideWarrantyClaim";
 import * as ResolveWarrantyClaim from "./commands/ResolveWarrantyClaim";
 import * as WarrantyQueries from "./queries/WarrantyQueries";
 import * as GetCart from "./queries/GetCart";
+import * as Coupons from "./commands/Coupons";
+import * as CouponQueries from "./queries/CouponQueries";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
 import * as TrackOrder from "./queries/TrackOrder";
@@ -50,6 +52,9 @@ export = defineContext({
     RequestWarrantyClaim,
     DecideWarrantyClaim,
     ResolveWarrantyClaim,
+    // İki kupon komutu tek dosyada (Coupons).
+    CreateCoupon: Coupons,
+    SetCouponActive: Coupons,
   },
   queries: {
     GetCart,
@@ -67,5 +72,7 @@ export = defineContext({
     ListStoreWarrantyClaims: WarrantyQueries,
     GetStoreWarrantyClaim: WarrantyQueries,
     ListMyWarrantyClaims: WarrantyQueries,
+    ListStoreCoupons: CouponQueries,
+    PreviewCoupon: CouponQueries,
   }
 });

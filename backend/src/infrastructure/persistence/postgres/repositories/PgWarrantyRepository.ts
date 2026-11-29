@@ -31,7 +31,9 @@ export class PgWarrantyRepository implements WarrantyRepository {
   async listClaimableItems(packageId: string): Promise<Row[]> {
     const { rows } = await this.db.query(
       `SELECT oi.product_id AS "productId", MIN(oi.product_name) AS "productName",
-              MIN(oi.unit_price_cents)::bigint AS "unitPriceCents",
+              -- Ödenen birim fiyat: kupon indirimi birime yukarı yuvarlanarak düşülür
+              -- (kısmi iadelerin toplamı ödenen tutarı aşamaz).
+              MIN(oi.unit_price_cents - CEIL(oi.discount_cents::numeric / oi.quantity))::bigint AS "unitPriceCents",
               SUM(oi.quantity)::int AS purchased,
               COALESCE((
                 SELECT SUM(ri.quantity)::int FROM return_items ri

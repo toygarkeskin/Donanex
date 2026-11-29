@@ -5,6 +5,7 @@ import { Money } from "../shared/Money";
 import { requireText, requireEmail, isPhone } from "../shared/guards";
 import { OrderStatus, PackageStatus, type OrderStatusKind, type PackageStatusKind } from "./OrderStatus";
 import type { CartLine } from "./Cart";
+import { allocateDiscount } from "./Coupon";
 
 export interface Contact {
   readonly email: string;
@@ -50,13 +51,19 @@ export interface OrderItem {
   readonly unitPrice: Money;
   readonly quantity: number;
   readonly lineTotal: Money;
+  /** Satıra düşen kupon indirimi; iade bu satırın ödenen tutarından hesaplanır. */
+  readonly discount: Money;
 }
 
 export interface OrderPackage {
   readonly storeId: string;
   readonly storeName: string;
   readonly items: readonly OrderItem[];
+  /** İndirimsiz ürün toplamı. */
   readonly subtotal: Money;
+  /** Mağaza kuponunun bu pakete indirimi (yoksa sıfır). */
+  readonly discount: Money;
+  readonly couponCode: string | null;
   readonly status: PackageStatusKind;
 }
 
@@ -66,6 +73,8 @@ export interface PlacedOrder {
   readonly shippingAddress: ShippingAddress;
   readonly note: string | null;
   readonly packages: readonly OrderPackage[];
+  readonly discount: Money;
+  /** Ödenecek tutar: paket ara toplamları eksi indirim. */
   readonly total: Money;
   readonly status: OrderStatusKind;
 }
@@ -141,7 +150,8 @@ export class Order {
         productImageUrl: product.imageUrl,
         unitPrice,
         quantity: line.quantity,
-        lineTotal: unitPrice.multiply(line.quantity)
+        lineTotal: unitPrice.multiply(line.quantity),
+        discount: Money.zero()
       };
 
       let paket = byStore.get(product.storeId);
@@ -155,6 +165,8 @@ export class Order {
     const packages: OrderPackage[] = [...byStore.values()].map((pkg) => ({
       ...pkg,
       subtotal: Money.sum(pkg.items.map((item) => item.lineTotal)),
+      discount: Money.zero(),
+      couponCode: null,
       status: PackageStatus.PENDING
     }));
 
@@ -167,8 +179,38 @@ export class Order {
       shippingAddress: checkout.shippingAddress,
       note: checkout.note,
       packages,
+      discount: Money.zero(),
       total,
       status: OrderStatus.PENDING_PAYMENT
     });
+  }
+
+  /**
+   * Mağaza kuponunu uygular: indirim yalnızca o mağazanın paketine, paketin
+   * satırlarına orantılı dağıtılarak yazılır. Kuralları (süre, sınır, en az
+   * tutar) çağıran Coupon.assertCouponUsable ile önceden denetler.
+   */
+  static applyCoupon(draft: PlacedOrder, { storeId, code, discountCents }: { storeId: string; code: string; discountCents: number }): PlacedOrder {
+    const hedef = draft.packages.find((pkg) => pkg.storeId === storeId);
+    if (!hedef) throw new ConflictError("Kupon sepetinizdeki ürünler için geçerli değil.");
+    if (discountCents <= 0) return draft;
+    const paylar = allocateDiscount(
+      hedef.items.map((item) => item.lineTotal.cents),
+      discountCents
+    );
+    const packages = draft.packages.map((pkg) =>
+      pkg !== hedef
+        ? pkg
+        : {
+            ...pkg,
+            items: pkg.items.map((item, i) => ({ ...item, discount: Money.fromCents(paylar[i]) })),
+            discount: Money.fromCents(discountCents),
+            couponCode: code
+          }
+    );
+    const discount = Money.fromCents(discountCents);
+    const total = draft.total.subtract(discount);
+    if (total.isZero()) throw new ValidationError("Sipariş tutarı sıfır olamaz.");
+    return Object.freeze({ ...draft, packages, discount, total });
   }
 }

@@ -45,6 +45,8 @@ function createStore(seed: Partial<FakeState> = {}) {
     payments: [],
     refunds: [],
     stockContexts: [],
+    coupons: [],
+    couponRedemptions: [],
     returnRequests: [],
     outbox: [],
     audit: [],
@@ -127,6 +129,7 @@ function createStore(seed: Partial<FakeState> = {}) {
           placedAt: order.placedAt
         };
         s.orders.push(saved);
+        const paketler: { id: string; storeId: string }[] = [];
         for (const pkg of order.packages) {
           const id = nextId();
           s.packages.push({
@@ -135,13 +138,16 @@ function createStore(seed: Partial<FakeState> = {}) {
             storeId: pkg.storeId,
             status: pkg.status,
             subtotalCents: pkg.subtotal.cents,
+            discountCents: pkg.discount?.cents ?? 0,
+            couponCode: pkg.couponCode ?? null,
             stockReleased: false
           });
+          paketler.push({ id, storeId: pkg.storeId });
           for (const item of pkg.items) {
             s.orderItems.push({ packageId: id, productId: item.productId, quantity: item.quantity });
           }
         }
-        return saved;
+        return { ...saved, packages: paketler };
       },
       findById: async (id: string) => s.orders.find((order) => order.id === id) ?? null,
       lockForUser: async (orderId: string, userId: string) =>
@@ -193,6 +199,34 @@ function createStore(seed: Partial<FakeState> = {}) {
     stockMovements: {
       setContext: async (ctx: Row) => {
         s.stockContexts.push(ctx);
+      }
+    },
+
+    // Kupon: sahte depo yalnızca kayıt tutar; kurallar domain üzerinden sınanır.
+    coupons: {
+      create: async (input: Row) => {
+        if (s.coupons.some((k) => k.code === input.code)) return null;
+        s.coupons.push({ ...input, active: true });
+        return { id: input.id, code: input.code };
+      },
+      setActive: async (storeId: string, couponId: string, active: boolean) => {
+        const k = s.coupons.find((x) => x.id === couponId && x.storeId === storeId);
+        if (!k) return null;
+        k.active = active;
+        return { id: k.id, code: k.code, active };
+      },
+      lockByCode: async (code: string) => (s.coupons.find((k) => k.code === code) as never) ?? null,
+      usage: async (couponId: string, buyerKey: string) => {
+        const gecerli = s.couponRedemptions.filter(
+          (r) =>
+            r.couponId === couponId &&
+            s.packages.find((p) => p.id === r.packageId)?.status !== "cancelled" &&
+            s.orders.find((o) => o.id === r.orderId)?.status !== "payment_failed"
+        );
+        return { total: gecerli.length, buyer: gecerli.filter((r) => r.buyerKey === buyerKey).length };
+      },
+      recordRedemption: async (input: Row) => {
+        s.couponRedemptions.push(input);
       }
     },
 

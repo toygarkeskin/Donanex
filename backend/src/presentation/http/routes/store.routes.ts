@@ -29,7 +29,10 @@ import {
   ListStoreWarrantyClaimsQuery,
   GetStoreWarrantyClaimQuery,
   DecideWarrantyClaimCommand,
-  ResolveWarrantyClaimCommand
+  ResolveWarrantyClaimCommand,
+  CreateCouponCommand,
+  SetCouponActiveCommand,
+  ListStoreCouponsQuery
 } from "../../../application/ordering";
 import {
   GetStoreForMemberQuery,
@@ -252,6 +255,28 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
       req.context()
     );
     res.json({ ...result, message: "Kargo bilgileri kaydedildi." });
+  });
+
+  /* ----- kuponlar ----- */
+
+  router.get("/:storeId/coupons", may("store:read"), async (req, res) => {
+    res.json(await queries.ask(new ListStoreCouponsQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context()));
+  });
+
+  router.post("/:storeId/coupons", may("store:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new CreateCouponCommand({ storeId: yol(req, "storeId"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: "Kupon oluşturuldu." });
+  });
+
+  router.patch("/:storeId/coupons/:couponId", may("store:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SetCouponActiveCommand({ storeId: yol(req, "storeId"), couponId: yol(req, "couponId"), active: req.body?.active }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.active ? "Kupon açıldı." : "Kupon kapatıldı." });
   });
 
   /* ----- iadeler ----- */

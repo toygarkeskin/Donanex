@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { money } from "../../lib/format";
@@ -42,6 +42,42 @@ const denemeAnahtari = crypto.randomUUID();
 /** Fiyat değiştiyse (sunucu 409 price_changed): yeni toplam gösterilir, kullanıcı yeniden onaylar. */
 const fiyatDegisti = ref(false);
 
+/*
+ * Mağaza kuponu. "Uygula" sunucuya sorar (önizleme); asıl denetim sipariş
+ * anında yapılır. Kupon yalnızca kendi mağazasının ürünlerine uygulanır.
+ */
+const kuponGirdisi = ref("");
+const kupon = ref(null);
+const kuponHata = ref("");
+const kuponSoruluyor = ref(false);
+
+const odenecek = computed(() => {
+  const ara = Number(cart.subtotal?.cents ?? 0);
+  return ara - Number(kupon.value?.discount?.cents ?? 0);
+});
+const tl = (cents) => money({ cents, amount: (cents / 100).toFixed(2), currency: "TRY" });
+
+async function kuponUygula(kod = kuponGirdisi.value) {
+  kuponHata.value = "";
+  if (!kod.trim()) return;
+  kuponSoruluyor.value = true;
+  try {
+    kupon.value = await api.get(`/cart/coupon?code=${encodeURIComponent(kod.trim())}`);
+    kuponGirdisi.value = kupon.value.code;
+  } catch (e) {
+    kupon.value = null;
+    kuponHata.value = e.message;
+  } finally {
+    kuponSoruluyor.value = false;
+  }
+}
+
+function kuponKaldir() {
+  kupon.value = null;
+  kuponGirdisi.value = "";
+  kuponHata.value = "";
+}
+
 /** Kayıtlı adres seçilince form doldurulur. */
 function useAddress(address) {
   Object.assign(form, {
@@ -60,7 +96,8 @@ async function submit() {
   try {
     const result = await api.post("/orders", {
       // Ekranda gösterilen toplam: sunucuda farklıysa sipariş açılmaz.
-      expectedTotalCents: cart.subtotal?.cents ?? null,
+      expectedTotalCents: cart.subtotal ? odenecek.value : null,
+      couponCode: kupon.value?.code ?? null,
       contact: { email: form.email, fullName: form.fullName, phone: form.phone },
       shippingAddress: {
         fullName: form.fullName,
@@ -87,9 +124,18 @@ async function submit() {
     if (requestError.details?.reason === "price_changed") {
       // Sepet yeni fiyatlarla yeniden yükleniyor; toplam ekranda güncelleniyor.
       await cart.load().catch(() => {});
+      // İndirim yeni ara toplama göre yeniden hesaplanır.
+      if (kupon.value) await kuponUygula(kupon.value.code);
       fiyatDegisti.value = true;
       error.value = "";
       toast.error("Fiyatlar değişti. Yeni toplamı kontrol edip siparişi yeniden onaylayın.");
+      return;
+    }
+    if (requestError.details?.reason === "coupon_invalid") {
+      // Kupon artık geçmiyor: kaldırılır, müşteri indirimsiz toplamı görüp yeniden onaylar.
+      kupon.value = null;
+      kuponHata.value = requestError.message;
+      toast.error(requestError.message);
       return;
     }
     error.value = requestError.message;
@@ -206,9 +252,44 @@ onMounted(async () => {
           </li>
         </ul>
         <hr class="my-4 border-ink-200" />
-        <div class="flex items-baseline justify-between">
+
+        <div v-if="!kupon">
+          <label for="kupon" class="text-sm font-medium text-ink-700">Kupon kodu</label>
+          <div class="mt-1 flex gap-2">
+            <input
+              id="kupon"
+              v-model="kuponGirdisi"
+              type="text"
+              class="field min-w-0 flex-1 font-mono uppercase"
+              maxlength="30"
+              autocomplete="off"
+              @keydown.enter.prevent="kuponUygula()"
+            />
+            <button type="button" class="btn-secondary shrink-0" :disabled="kuponSoruluyor || !kuponGirdisi.trim()" @click="kuponUygula()">
+              {{ kuponSoruluyor ? "…" : "Uygula" }}
+            </button>
+          </div>
+          <p v-if="kuponHata" class="mt-1 text-xs text-red-700" role="alert">{{ kuponHata }}</p>
+        </div>
+        <div v-else class="flex items-start justify-between gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <span>
+            <span class="font-mono font-semibold">{{ kupon.code }}</span> uygulandı
+            <span class="block text-xs">{{ kupon.storeName }} ürünlerinde</span>
+          </span>
+          <button type="button" class="text-xs font-semibold underline" @click="kuponKaldir">Kaldır</button>
+        </div>
+
+        <div v-if="kupon" class="mt-4 space-y-1 text-sm">
+          <div class="flex justify-between text-ink-500">
+            <span>Ara toplam</span><span>{{ money(cart.subtotal) }}</span>
+          </div>
+          <div class="flex justify-between text-emerald-700">
+            <span>Kupon indirimi</span><span>−{{ money(kupon.discount) }}</span>
+          </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
           <span class="text-sm text-ink-500">Toplam</span>
-          <span class="text-xl font-bold text-ink-900">{{ money(cart.subtotal) }}</span>
+          <span class="text-xl font-bold text-ink-900">{{ tl(odenecek) }}</span>
         </div>
         <AlertBox v-if="fiyatDegisti" tone="warn" class="mt-3">
           Siz bu sayfadayken bazı ürünlerin fiyatı değişti; toplam güncellendi. Kontrol edip siparişi yeniden onaylayın.

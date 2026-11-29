@@ -3557,3 +3557,164 @@ test("stok defteri mutabakatı: bütün testlerden sonra her üründe defter top
     assert.ok(nedenler.includes(beklenen), `${beklenen} defterde: ${nedenler.join(", ")}`);
   }
 });
+
+/* ========================================================== kuponlar */
+
+test("kupon: mağaza sahibi açar, ödemede önizlenir, siparişte indirim yazılır, kişi başı sınır, indirimli iade", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("99.99", 10);
+  const kod = `KUP${Date.now().toString(36).toUpperCase()}`;
+  const kuponYolu = `/api/stores/${storeId}/coupons`;
+
+  // Yetki: çalışan açamaz, müşteri listeyi göremez.
+  const calisan = new Client(app.base);
+  assert.ok((await calisan.signIn("calisan@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await calisan.post(kuponYolu, { code: kod, kind: "percent", percent: 10 })).status, 403);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get(kuponYolu)).status, 403);
+
+  // Doğrulama: sabit tutarda en az sepet tutarı zorunlu; yüzde 90'ı aşamaz.
+  assert.equal((await magazaci.post(kuponYolu, { code: `${kod}F`, kind: "fixed", amount: "50" })).status, 400);
+  assert.equal((await magazaci.post(kuponYolu, { code: `${kod}Y`, kind: "percent", percent: 95 })).status, 400);
+
+  const acilan = await magazaci.post(kuponYolu, { code: kod.toLowerCase(), kind: "percent", percent: 10 });
+  assert.equal(acilan.status, 201, JSON.stringify(acilan.data));
+  assert.equal(acilan.data.code, kod);
+  assert.equal((await magazaci.post(kuponYolu, { code: kod, kind: "percent", percent: 5 })).status, 409, "kod tekil");
+
+  // Önizleme: 3 × 99,99 = 299,97 → %10 = 29,99 (aşağı yuvarlanır).
+  await musteri.delete("/api/cart");
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 3 });
+  const onizleme = await musteri.get(`/api/cart/coupon?code=${kod.toLowerCase()}`);
+  assert.equal(onizleme.status, 200, JSON.stringify(onizleme.data));
+  assert.equal(onizleme.data.discount.cents, 2999);
+  assert.equal(onizleme.data.storeSubtotal.cents, 29997);
+  assert.equal((await musteri.get("/api/cart/coupon?code=YOKBOYLE1")).status, 404);
+  assert.equal((await musteri.get("/api/cart/coupon?code=a")).status, 400);
+
+  // Sipariş: ekrandaki indirimli toplam doğrulanır.
+  const siparis = await musteri.post("/api/orders", checkout({ couponCode: kod, expectedTotalCents: 29997 - 2999 }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  assert.equal(siparis.data.total.cents, 26998);
+  assert.equal(siparis.data.discount.cents, 2999);
+  assert.equal(siparis.data.couponCode, kod);
+
+  const db = await app.pool.query(
+    `SELECT o.discount_cents AS od, op.discount_cents AS pd, op.coupon_code AS kod, op.id AS paket,
+            (SELECT SUM(discount_cents) FROM order_items WHERE package_id = op.id)::bigint AS kalem,
+            (SELECT COUNT(*)::int FROM coupon_redemptions WHERE order_id = o.id) AS kullanim
+     FROM orders o JOIN order_packages op ON op.order_id = o.id WHERE o.id = $1`,
+    [siparis.data.orderId]
+  );
+  assert.deepEqual(
+    [Number(db.rows[0].od), Number(db.rows[0].pd), db.rows[0].kod, Number(db.rows[0].kalem), db.rows[0].kullanim],
+    [2999, 2999, kod, 2999, 1]
+  );
+
+  // Müşteri ve mağaza indirimi görür.
+  const detay = (await musteri.get(`/api/me/orders/${siparis.data.orderNumber}`)).data;
+  assert.equal(detay.discount.cents, 2999);
+  assert.equal(detay.packages[0].couponCode, kod);
+  assert.equal(detay.packages[0].total.cents, 26998);
+  const paketYolu = `/api/stores/${storeId}/orders/${siparis.data.orderNumber}`;
+  const magazaPaketi = (await magazaci.get(paketYolu)).data;
+  assert.equal(magazaPaketi.discount.cents, 2999);
+  assert.equal(magazaPaketi.total.cents, 26998);
+
+  // Kişi başı 1: aynı müşteri ikinci kez kullanamaz (sipariş açılmaz).
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const ikinci = await musteri.post("/api/orders", checkout({ couponCode: kod }));
+  assert.equal(ikinci.status, 409, JSON.stringify(ikinci.data));
+  assert.equal(ikinci.data.details?.reason, "coupon_invalid");
+  await musteri.delete("/api/cart");
+
+  // Liste: kullanım ve verilen toplam indirim.
+  const liste = (await magazaci.get(kuponYolu)).data;
+  const satir = liste.items.find((k: Row) => k.code === kod);
+  assert.equal(satir.used, 1);
+  assert.equal(satir.totalDiscount.cents, 2999);
+
+  // İade: 1 adet → ödenen birim fiyat 99,99 − ⌈29,99 / 3⌉ = 89,99.
+  await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    assert.equal((await magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+  }
+  const talep = await musteri.post("/api/me/returns", {
+    packageId: magazaPaketi.packageId,
+    reason: "defective",
+    note: "Açılmıyor.",
+    items: [{ productId: urun.id, quantity: 1 }]
+  });
+  assert.equal(talep.status, 201, JSON.stringify(talep.data));
+  const iadeYolu = `/api/stores/${storeId}/returns/${talep.data.reference}`;
+  assert.equal((await magazaci.post(`${iadeYolu}/decision`, { decision: "approve" })).status, 200);
+  const tamam = await magazaci.post(`${iadeYolu}/complete`, { items: [{ productId: urun.id, condition: "resaleable" }] });
+  assert.equal(tamam.status, 200, JSON.stringify(tamam.data));
+  assert.equal(Number(tamam.data.refundCents), 8999);
+
+  // Kapatılan kupon önizlenemez; başka mağazanın kuponu bu mağazayı değiştiremez.
+  assert.equal((await magazaci.patch(`${kuponYolu}/${satir.id}`, { active: "hayir" })).status, 400);
+  const kapat = await magazaci.patch(`${kuponYolu}/${satir.id}`, { active: false });
+  assert.equal(kapat.status, 200, JSON.stringify(kapat.data));
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const kapali = await musteri.get(`/api/cart/coupon?code=${kod}`);
+  assert.equal(kapali.status, 409);
+  assert.match(kapali.data.message, /artık geçerli değil/);
+  await musteri.delete("/api/cart");
+
+  const oyuncu = new Client(app.base);
+  assert.ok((await oyuncu.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const oyuncuMagaza = (await oyuncu.get("/api/me")).data.stores[0].id as string;
+  assert.equal((await oyuncu.patch(`/api/stores/${oyuncuMagaza}/coupons/${satir.id}`, { active: true })).status, 404);
+  assert.equal((await oyuncu.patch(`${kuponYolu}/${satir.id}`, { active: true })).status, 403);
+});
+
+test("kupon: sepette kuponun mağazasından ürün yoksa ve kullanım sınırı dolunca sipariş açılmaz", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("100.00", 10);
+  const kod = `SNR${Date.now().toString(36).toUpperCase()}`;
+  const acilan = await magazaci.post(`/api/stores/${storeId}/coupons`, {
+    code: kod,
+    kind: "fixed",
+    amount: "15",
+    minSubtotal: "100",
+    usageLimit: 1
+  });
+  assert.equal(acilan.status, 201, JSON.stringify(acilan.data));
+
+  // Başka mağazanın ürünü: kupon uygulanmaz.
+  const baska = await app.pool.query(
+    `SELECT p.id FROM products p JOIN stores s ON s.id = p.store_id
+     WHERE s.id <> $1 AND s.status = 'active' AND p.status = 'active' AND p.stock > 0 LIMIT 1`,
+    [storeId]
+  );
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: baska.rows[0].id, quantity: 1 });
+  const yanlis = await misafir.post("/api/orders", checkout({ couponCode: kod }));
+  assert.equal(yanlis.status, 409, JSON.stringify(yanlis.data));
+
+  // En az sepet tutarı: 1 × 100,00 yetiyor (sınır 100,00); misafir kullanabilir.
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const ilk = await misafir.post("/api/orders", checkout({ couponCode: kod }));
+  assert.equal(ilk.status, 201, JSON.stringify(ilk.data));
+  assert.equal(ilk.data.discount.cents, 1500);
+
+  // Toplam kullanım 1: başka bir alıcı da kullanamaz.
+  const ikinciAlici = new Client(app.base);
+  await ikinciAlici.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+  const dolu = await ikinciAlici.post(
+    "/api/orders",
+    checkout({ couponCode: kod, contact: { email: "baska@example.com", fullName: "Başka Alıcı", phone: "0555 000 33 44" } })
+  );
+  assert.equal(dolu.status, 409, JSON.stringify(dolu.data));
+  assert.match(JSON.stringify(dolu.data), /kullanım hakkı doldu/);
+
+  // İlk sipariş iptal edilince hak geri döner.
+  const paketYolu = `/api/stores/${storeId}/orders/${ilk.data.orderNumber}`;
+  assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "cancelled" })).status, 200);
+  const simdi = await ikinciAlici.post(
+    "/api/orders",
+    checkout({ couponCode: kod, contact: { email: "baska@example.com", fullName: "Başka Alıcı", phone: "0555 000 33 44" } })
+  );
+  assert.equal(simdi.status, 201, JSON.stringify(simdi.data));
+  assert.equal(simdi.data.total.cents, 20000 - 1500);
+});

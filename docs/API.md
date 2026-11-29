@@ -89,6 +89,7 @@ Katalog yanıtları 60 saniye önbelleklenir. Stok ya da ürün değişince önb
 | `PUT /api/cart/items/:productId` | `{ quantity }`; 0 satırı siler |
 | `DELETE /api/cart/items/:productId` | Satırı siler |
 | `DELETE /api/cart` | Sepeti boşaltır |
+| `GET /api/cart/coupon?code=` | Kupon önizlemesi: bu sepette geçerli mi, indirim ne kadar (`{ code, storeName, storeSubtotal, discount }`). Bağlayıcı değil; sipariş anında yeniden denetlenir. Bilinmeyen kod `404`, geçersiz `409` (`reason: "coupon_invalid"`) |
 
 Misafir sepetinin kimliği tarayıcıda HttpOnly `dnx_cart` çerezinde, telefon uygulamasında `X-Sepet` başlığında taşınır (yeni sepet açılınca yanıt da aynı başlığı taşır).
 
@@ -157,6 +158,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `DELETE …/products/:productId` | `catalog:product:delete` (siparişte geçen ürün arşivlenir, silinmez) |
 | `GET …/orders` · `GET …/orders/:packageId` | `order:read` |
 | `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
+| `GET …/coupons` · `POST …/coupons` · `PATCH …/coupons/:couponId` | Liste `store:read`; açma ve `{ active }` ile açıp kapatma `store:write` (mağaza sahibi). Ayrıntı aşağıda **Kupon** |
 | `GET …/returns` · `GET …/returns/:iade` | `order:read`. Liste `?status=requested\|approved\|rejected\|completed`; açık talepler önce. `:iade` kimlik ya da `IA-2026-001000` |
 | `POST …/returns/:iade/decision` · `…/complete` | `order:refund` |
 | `GET …/warranty-claims` · `GET …/warranty-claims/:garanti` | `order:read`. `:garanti` kimlik ya da `GT-2026-001000`; ayrıntı ürünün güncel stoğunu da verir |
@@ -248,6 +250,26 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
   `details: { reason: "price_changed", expectedTotalCents, totalCents }`. Kullanıcı yeni toplamı
   görüp yeniden onaylar.
 - Aynı sepetten eşzamanlı iki istek tek sipariş açar (sepet satırı kilitlenir); ikinci istek `409`.
+- **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
+  `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
+
+## Kupon
+
+Mağaza kuponu: indirimi kuponu açan mağaza karşılar ve yalnızca o mağazanın paketine uygulanır;
+siparişte tek kupon. Kod platform genelinde tekildir (büyük harf, `A-Z 0-9 -`, 4–30).
+
+| İstek | Not |
+|---|---|
+| `POST /api/stores/:storeId/coupons` | `{ code, kind: "percent" \| "fixed", percent?, amount?, minSubtotal?, maxDiscount?, startsAt?, endsAt?, usageLimit?, perUserLimit? }`. Yüzde 1–90 (aşağı yuvarlanır, `maxDiscount` ile kesilir). Sabit tutarda `minSubtotal` indirimden büyük olmalı. Tutarlar TL. Kod kullanılıyorsa `409` |
+| `PATCH /api/stores/:storeId/coupons/:couponId` | `{ active: true \| false }`. Kupon silinmez; kapatılır |
+| `GET /api/stores/:storeId/coupons` | Kullanım sayısı (`used`) ve verilen toplam indirim (`totalDiscount`) ile |
+
+Kurallar sipariş anında kupon satırı kilitlenerek denetlenir (süre, en az tutar, toplam ve kişi
+başı sınır); eşzamanlı siparişler sınırı birlikte aşamaz. Kişi başı sınır hesaba, misafirde
+sipariş e-postasına bağlıdır (özet olarak saklanır). Paketi iptal edilen ya da ödemesi başarısız
+siparişteki kullanım sayılmaz. İndirim satırlara orantılı dağıtılır; iade ve garanti para
+iadesi satırın **ödenen** birim fiyatından yapılır. Sipariş ve paket yanıtları `discount`,
+`couponCode` ve paketin net tutarını (`total`) taşır.
 
 ## Passkey (WebAuthn)
 

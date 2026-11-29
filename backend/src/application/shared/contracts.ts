@@ -16,6 +16,7 @@
  */
 
 import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/AccessPolicy";
+import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
 import type { CartLine } from "../../domain/ordering/Cart";
 import type { OrderRef } from "../../domain/ordering/orderReference";
@@ -466,6 +467,7 @@ export interface Repositories {
   readonly devicePairings: DevicePairingRepository;
   readonly systemErrors: SystemErrorRepository;
   readonly stockMovements: StockMovementRepository;
+  readonly coupons: CouponRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -650,6 +652,27 @@ export interface SystemReadModel {
 export interface RequestMetricsPort {
   record(key: string, status: number, durationMs: number): void;
   snapshot(): Row;
+}
+
+export interface CouponRepository {
+  create(input: CouponInput & { id: string; storeId: string; createdBy: string | null }): Promise<Row | null>;
+  setActive(storeId: string, couponId: string, active: boolean): Promise<Row | null>;
+  lockByCode(code: string): Promise<CouponRule | null>;
+  usage(couponId: string, buyerKey: string): Promise<{ total: number; buyer: number }>;
+  recordRedemption(input: {
+    id: string;
+    couponId: string;
+    orderId: string;
+    packageId: string;
+    buyerKey: string;
+    discountCents: number;
+  }): Promise<void>;
+}
+
+export interface CouponReadModel {
+  listForStore(storeId: string, filters: ListFilters): Promise<Row>;
+  findByCode(code: string): Promise<CouponRule | null>;
+  usage(couponId: string, buyerKey: string | null): Promise<{ total: number; buyer: number }>;
 }
 
 /** Stok hareketinin nedeni; kaydı veritabanı tetikleyicisi yazar. */
@@ -855,6 +878,7 @@ export interface Services {
   readonly securityReadModel: SecurityReadModel;
   readonly systemReadModel: SystemReadModel;
   readonly stockMovementReadModel: StockMovementReadModel;
+  readonly couponReadModel: CouponReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

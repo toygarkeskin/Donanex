@@ -10,7 +10,8 @@ import {
   AddToCartCommand,
   UpdateCartItemCommand,
   RemoveFromCartCommand,
-  ClearCartCommand
+  ClearCartCommand,
+  PreviewCouponQuery
 } from "../../../application/ordering";
 import { AdoptGuestCartCommand } from "../../../application/identity";
 import { COOKIES, appendCookie, clearCookie } from "../support/cookies";
@@ -54,6 +55,11 @@ export function cartRoutes({ commands, queries, config }: Pick<RouteContext, "co
 
   router.get("/", async (req, res) => {
     await respondWithCart(req, res);
+  });
+
+  // Kupon önizleme (ödeme adımında "Uygula"). Bağlayıcı değil: sipariş anında yeniden denetlenir.
+  router.get("/coupon", async (req, res) => {
+    res.json(await queries.ask(new PreviewCouponQuery({ ...identity(req), code: req.query.code }), req.context()));
   });
 
   router.post("/items", async (req, res) => {

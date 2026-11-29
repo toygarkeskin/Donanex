@@ -8,6 +8,7 @@ import type { MoneyView } from "../../../domain/shared/Money";
 import type { OrderStatusKind } from "../../../domain/ordering/OrderStatus";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { resolveCart } from "../services/resolveCart";
+import { assertCouponUsable, couponDiscountCents, normalizeCouponCode } from "../../../domain/ordering/Coupon";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, IdGenerator, OpaqueTokens, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -31,6 +32,9 @@ export interface PlacedOrderView {
   readonly orderId: string;
   readonly orderNumber: string;
   readonly total: MoneyView;
+  /** Kupon indirimi (yoksa sıfır). */
+  readonly discount: MoneyView;
+  readonly couponCode: string | null;
   readonly status: OrderStatusKind;
   /** Takip kodu YALNIZCA bu yanıtta açık olarak döner; veritabanında özeti durur. */
   readonly trackingCode: string;
@@ -99,6 +103,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     // Anahtar alıcıya bağlanıyor ve özetleniyor (önbellekte ham anahtar durmuyor).
     const misafirEposta = String((checkout as Row | undefined)?.contact?.email ?? "").trim().toLowerCase();
     const alici = userId ? `kullanici:${userId}` : `misafir:${misafirEposta}`;
+    // Kupon kişi başı sınırı için alıcının özeti (açık e-posta saklanmaz).
+    const aliciOzeti = this.opaqueTokens.hash(alici);
     const tekrarAnahtari = idempotencyKey ? `idem:order:${this.opaqueTokens.hash(`${alici}|${idempotencyKey}`)}` : null;
     if (tekrarAnahtari) {
       const onceki = await this.cache.get<PlacedOrderView>(tekrarAnahtari);
@@ -124,7 +130,33 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
       const products = (await repos.products.lockForOrder(
         lines.map((line) => line.productId)
       )) as unknown as ReadonlyMap<string, LockedProduct>;
-      const draft = Order.place({ userId, checkout: validated, lines, products });
+      let draft = Order.place({ userId, checkout: validated, lines, products });
+
+      /*
+       * Mağaza kuponu (checkout.couponCode, isteğe bağlı). Kupon satırı
+       * kilitlenir; kurallar ve kullanım sınırları bu kilit altında sayılır,
+       * aynı kuponla eşzamanlı siparişler sınırı birlikte aşamaz. Geçersizse
+       * sipariş AÇILMAZ (409, reason: coupon_invalid): müşteri kuponsuz
+       * toplamı görmeden ödemeye geçmez.
+       */
+      const kuponGirdisi = (checkout as Row | undefined)?.couponCode;
+      let kullanilan: { couponId: string; storeId: string; discountCents: number } | null = null;
+      if (kuponGirdisi !== undefined && kuponGirdisi !== null && kuponGirdisi !== "") {
+        const kod = normalizeCouponCode(kuponGirdisi);
+        const kupon = await repos.coupons.lockByCode(kod);
+        if (!kupon) throw new ConflictError("Bu kupon kodu bulunamadı.", { reason: "coupon_invalid", code: kod });
+        const paket = draft.packages.find((pkg) => pkg.storeId === kupon.storeId);
+        const kullanim = await repos.coupons.usage(kupon.id, aliciOzeti);
+        assertCouponUsable(kupon, {
+          now: this.clock.now(),
+          storeSubtotalCents: paket ? paket.subtotal.cents : null,
+          totalUsed: kullanim.total,
+          buyerUsed: kullanim.buyer
+        });
+        const indirim = couponDiscountCents(kupon, paket!.subtotal.cents);
+        draft = Order.applyCoupon(draft, { storeId: kupon.storeId, code: kupon.code, discountCents: indirim });
+        if (indirim > 0) kullanilan = { couponId: kupon.id, storeId: kupon.storeId, discountCents: indirim };
+      }
 
       /*
        * Fiyat değişikliği onayı. İstemci ekranda gösterdiği toplamı
@@ -154,6 +186,20 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         placedAt: this.clock.now(),
         ...draft
       });
+
+      if (kullanilan) {
+        const paketKaydi = (order.packages as { id: string; storeId: string }[]).find(
+          (pkg) => pkg.storeId === kullanilan!.storeId
+        );
+        await repos.coupons.recordRedemption({
+          id: this.ids.uuid(),
+          couponId: kullanilan.couponId,
+          orderId: order.id,
+          packageId: paketKaydi!.id,
+          buyerKey: aliciOzeti,
+          discountCents: kullanilan.discountCents
+        });
+      }
 
       await repos.stockMovements.setContext({
         reason: "order_placed",
@@ -197,6 +243,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         orderId: order.id,
         orderNumber: order.orderNumber,
         total: draft.total.toJSON(),
+        discount: draft.discount.toJSON(),
+        couponCode: draft.packages.find((pkg) => pkg.couponCode)?.couponCode ?? null,
         status: draft.status,
         trackingCode,
         packages: draft.packages.map((pkg) => ({

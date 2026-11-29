@@ -140,6 +140,7 @@ const routes = [
         name: "store-return",
         component: () => import("../views/store/ReturnDetailView.vue")
       },
+      { path: ":storeSlug/kuponlar", name: "store-coupons", component: () => import("../views/store/CouponsView.vue") },
       { path: ":storeSlug/garanti", name: "store-warranty", component: () => import("../views/store/WarrantyView.vue") },
       {
         path: ":storeSlug/garanti/:claimRef",
@@ -221,6 +222,7 @@ const SAYFA_BASLIKLARI = {
   "device-pair": "Yeni cihaza giriş onayı",
   "store-account-settings": "Hesap ayarları",
   "store-returns": "İadeler",
+  "store-coupons": "Kuponlar",
   "store-return": "İade talebi",
   "store-warranty": "Garanti talepleri",
   "store-warranty-claim": "Garanti talebi",

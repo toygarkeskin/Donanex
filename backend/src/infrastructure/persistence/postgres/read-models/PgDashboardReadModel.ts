@@ -74,7 +74,7 @@ export class PgDashboardReadModel implements DashboardReadModel {
          (SELECT COUNT(*)::int FROM order_packages WHERE store_id = $1 AND status = 'pending')   AS "pendingPackages",
          (SELECT COUNT(*)::int FROM order_packages WHERE store_id = $1 AND status = 'preparing') AS "preparingPackages",
          (SELECT COUNT(*)::int FROM support_tickets WHERE store_id = $1 AND status = 'open')     AS "openTickets",
-         ${money(`(SELECT COALESCE(SUM(op.subtotal_cents), 0)
+         ${money(`(SELECT COALESCE(SUM(op.subtotal_cents - op.discount_cents), 0)
                    FROM order_packages op JOIN orders o ON o.id = op.order_id
                    WHERE op.store_id = $1 AND o.status IN ('paid','completed')
                      AND op.status NOT IN ('cancelled','refunded'))`)} AS "revenue",
@@ -91,7 +91,7 @@ export class PgDashboardReadModel implements DashboardReadModel {
                   AND (op.created_at AT TIME ZONE 'Europe/Istanbul')::date = d.day::date
             LEFT JOIN orders o ON o.id = op.order_id`,
            "COUNT(op.id)::int",
-           `SUM(op.subtotal_cents) FILTER (
+           `SUM(op.subtotal_cents - op.discount_cents) FILTER (
               WHERE o.status IN ('paid','completed') AND op.status NOT IN ('cancelled','refunded')
             )`
          )} AS "last14Days"`,

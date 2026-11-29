@@ -31,7 +31,8 @@ const ITEMS = `
       'imageUrl', oi.product_image_url,
       'quantity', oi.quantity,
       'unitPrice', ${money("oi.unit_price_cents")},
-      'lineTotal', ${money("oi.unit_price_cents * oi.quantity")}
+      'lineTotal', ${money("oi.unit_price_cents * oi.quantity")},
+      'discount', ${money("oi.discount_cents")}
     ) ORDER BY oi.product_name)
     FROM order_items oi WHERE oi.package_id = op.id
   ), '[]'::json)`;
@@ -52,6 +53,9 @@ const paketler = (iadeli: boolean): string => `
       'storeSlug', st.slug,
       'status', op.status,
       'subtotal', ${money("op.subtotal_cents")},
+      'discount', ${money("op.discount_cents")},
+      'couponCode', op.coupon_code,
+      'total', ${money("op.subtotal_cents - op.discount_cents")},
       'carrier', op.carrier,
       'trackingNumber', op.tracking_number,
       'trackingUrl', op.tracking_url,
@@ -66,7 +70,8 @@ const PACKAGES_PUBLIC = paketler(false);
 
 const SUMMARY = `
   o.id, o.order_number AS "orderNumber", o.status, o.placed_at AS "placedAt",
-  ${money("o.total_cents")} AS total`;
+  ${money("o.total_cents")} AS total,
+  ${money("o.discount_cents")} AS discount`;
 
 /**
  * Referansla eşleşme koşulu: $1 kimlik (UUID), $2 sipariş numarası.
@@ -162,6 +167,8 @@ export class PgOrderReadModel implements OrderReadModel {
     const count = await this.db.query(`SELECT COUNT(*)::int AS total ${from}`, params);
     const { rows } = await this.db.query(
       `SELECT op.id AS "packageId", op.status, ${money("op.subtotal_cents")} AS subtotal,
+              ${money("op.discount_cents")} AS discount, op.coupon_code AS "couponCode",
+              ${money("op.subtotal_cents - op.discount_cents")} AS total,
               op.carrier, op.tracking_number AS "trackingNumber",
               o.id AS "orderId", o.order_number AS "orderNumber", o.placed_at AS "placedAt",
               o.status AS "orderStatus", o.contact_full_name AS "customerName",
@@ -178,6 +185,8 @@ export class PgOrderReadModel implements OrderReadModel {
   async getForStore(ref: OrderRef, storeId: string): Promise<Row | null> {
     const { rows } = await this.db.query(
       `SELECT op.id AS "packageId", op.status, ${money("op.subtotal_cents")} AS subtotal,
+              ${money("op.discount_cents")} AS discount, op.coupon_code AS "couponCode",
+              ${money("op.subtotal_cents - op.discount_cents")} AS total,
               op.carrier, op.tracking_number AS "trackingNumber", op.tracking_url AS "trackingUrl",
               o.id AS "orderId", o.order_number AS "orderNumber", o.placed_at AS "placedAt",
               o.status AS "orderStatus", o.note,

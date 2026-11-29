@@ -60,6 +60,11 @@ export class Money {
     return new Money(this.cents + other.cents);
   }
 
+  /** Sonuç negatif olamaz (Money yapıcısı reddeder). */
+  subtract(other: Money): Money {
+    return new Money(this.cents - other.cents);
+  }
+
   multiply(factor: number): Money {
     if (!Number.isInteger(factor) || factor < 0) throw new ValidationError("Çarpan geçersiz.");
     return new Money(this.cents * factor);

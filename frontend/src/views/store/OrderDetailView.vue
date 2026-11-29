@@ -42,7 +42,10 @@ const nextStatuses = computed(() => NEXT[pkg.value?.status] || []);
  * alınmaz. Bu yüzden onay soruluyor ve ne olacağı açıkça yazılıyor.
  */
 const elleIadeSor = ref(false);
-const kalanTutar = computed(() => Number(pkg.value?.subtotal?.cents || 0) - Number(pkg.value?.refunded?.cents || 0));
+// Ödenen tutar (kupon indirimi düşülmüş) eksi yapılmış iadeler.
+const kalanTutar = computed(
+  () => Number((pkg.value?.total || pkg.value?.subtotal)?.cents || 0) - Number(pkg.value?.refunded?.cents || 0)
+);
 const acikIade = computed(() => (pkg.value?.returns || []).some((r) => ["requested", "approved"].includes(r.status)));
 const iadeBaglantisi = (r) => ({ name: "store-return", params: { ...magazaParams.value, returnRef: r.reference } });
 const garantiBaglantisi = (w) => ({ name: "store-warranty-claim", params: { ...magazaParams.value, claimRef: w.reference } });
@@ -124,7 +127,12 @@ onMounted(load);
       <StatusBadge :map="PACKAGE_STATUS" :value="pkg.status" />
       <span class="text-sm text-ink-500">Sipariş durumu:</span>
       <StatusBadge :map="ORDER_STATUS" :value="pkg.orderStatus" />
-      <span class="ml-auto text-xl font-bold text-ink-900">{{ money(pkg.subtotal) }}</span>
+      <span class="ml-auto text-right">
+        <span class="text-xl font-bold text-ink-900">{{ money(pkg.total || pkg.subtotal) }}</span>
+        <span v-if="pkg.discount?.cents" class="block text-xs text-emerald-700">
+          {{ money(pkg.subtotal) }} − kupon {{ pkg.couponCode }} {{ money(pkg.discount) }} (indirimi mağaza karşılar)
+        </span>
+      </span>
     </div>
 
     <AlertBox v-if="pkg.orderStatus === 'pending_payment'" tone="warn" class="mb-6">

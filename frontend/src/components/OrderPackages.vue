@@ -27,8 +27,16 @@ const emit = defineEmits(["iade", "garanti"]);
           <span v-if="showStore" class="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-800"><AppIcon name="magaza" :size="16" class="text-ink-400" />{{ pkg.storeName }}</span>
           <StatusBadge :map="PACKAGE_STATUS" :value="pkg.status" />
         </div>
-        <span class="text-sm font-bold text-ink-900">{{ money(pkg.subtotal) }}</span>
+        <span class="text-right text-sm font-bold text-ink-900">
+          <template v-if="pkg.discount?.cents">
+            <s class="mr-1 font-normal text-ink-400">{{ money(pkg.subtotal) }}</s>
+          </template>
+          {{ money(pkg.total || pkg.subtotal) }}
+        </span>
       </header>
+      <p v-if="pkg.discount?.cents" class="border-b border-ink-100 px-4 py-2 text-xs text-emerald-700">
+        Kupon <span class="font-mono font-semibold">{{ pkg.couponCode }}</span> · −{{ money(pkg.discount) }}
+      </p>
 
       <ul class="divide-y divide-ink-100">
         <li v-for="item in pkg.items" :key="item.productId" class="flex items-center gap-3 px-4 py-3">

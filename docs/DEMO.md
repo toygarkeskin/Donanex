@@ -93,6 +93,14 @@ varsa adetler toplanır, stok sınırı aşılmaz).
 4. Ürün düzenleme sayfasının altındaki **Stok geçmişi**: her değişim nedeniyle (sipariş, iptal,
    iade, garanti değişimi, elle düzeltme) ve "defter toplamı = stok" mutabakatıyla görünür.
 
+### 4b. Kupon
+
+1. `teknoloji@donanex.test` → Mağaza paneli → **Kuponlar** → Kupon oluştur (ör. `DEMO10`, %10).
+2. Teknoloji Deposu ürünü sepete ekle, ödeme adımında kodu yaz → **Uygula**: ara toplam,
+   indirim ve yeni toplam görünür. Başka mağazanın ürünlerine uygulanmaz.
+3. Siparişte indirim müşteri ve mağaza detayında görünür. Aynı müşteri ikinci kez kullanamaz
+   (kişi başı 1); sipariş iptal edilirse hak geri döner.
+
 ### 5. Rol ayrımı
 
 1. `calisan@donanex.test` ile gir (aynı mağaza).
