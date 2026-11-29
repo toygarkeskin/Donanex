@@ -23,7 +23,9 @@ import {
   RevokeOtherSessionsCommand,
   ForgetTrustedDevicesCommand,
   ResendEmailVerificationCommand,
-  GenerateRecoveryCodesCommand
+  GenerateRecoveryCodesCommand,
+  InspectDevicePairingCommand,
+  ApproveDevicePairingCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -96,6 +98,30 @@ export function accountRoutes({
     );
     res.set("Cache-Control", "no-store");
     res.json({ ...sonuc, message: "Yeni kurtarma kodları oluşturuldu; eski kodlar artık geçersiz." });
+  });
+
+  /* ----- QR ile cihaz eşleştirme (girişli cihaz tarafı) ----- */
+
+  router.post("/qr/inspect", async (req, res) => {
+    res.json(
+      await commands.execute(new InspectDevicePairingCommand({ userId: kullanici(req), scanToken: req.body?.scanToken }), req.context())
+    );
+  });
+
+  router.post("/qr/approve", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new ApproveDevicePairingCommand({
+        userId: kullanici(req),
+        scanToken: req.body?.scanToken,
+        code: req.body?.code,
+        approve: req.body?.approve
+      }),
+      req.context()
+    );
+    res.json({
+      ...sonuc,
+      message: sonuc.approved ? "Onaylandı. Yeni cihazda oturum açılıyor." : "Giriş isteği reddedildi."
+    });
   });
 
   /* ----- güvenlik merkezi (yalnızca kendi hesabı) ----- */

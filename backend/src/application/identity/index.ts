@@ -40,6 +40,7 @@ import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
 import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
 import * as RevokeUserSessions from "./commands/RevokeUserSessions";
 import * as GenerateRecoveryCodes from "./commands/GenerateRecoveryCodes";
+import * as DevicePairing from "./commands/DevicePairing";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 
 const context = defineContext({
@@ -76,6 +77,11 @@ const context = defineContext({
     ForgetTrustedDevices,
     RevokeUserSessions,
     GenerateRecoveryCodes,
+    // Dört eşleştirme komutu tek dosyada (DevicePairing); kayıt adları ayrı.
+    StartDevicePairing: DevicePairing,
+    InspectDevicePairing: DevicePairing,
+    ApproveDevicePairing: DevicePairing,
+    PollDevicePairing: DevicePairing,
   },
   queries: {
     GetAuthorizationRequest,

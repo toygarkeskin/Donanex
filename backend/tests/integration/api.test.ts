@@ -3275,6 +3275,81 @@ test("kurtarma kodları: parolayla üretilir, e-posta kodu yerine bir kez kullan
   assert.equal((await kurtarmaGirisi(new Client(app.base), uret.data.codes[1])).status, 401, "eski kod geçersiz");
 });
 
+test("QR ile cihaz eşleştirme: sayı eşleşmeden onaylanmaz, oturum yalnızca isteği açan cihaza, tek kullanımlık", opts, async () => {
+  const email = `qr${Date.now()}@example.com`;
+  const parola = "QrEslesme2026";
+  const telefon = new Client(app.base);
+  assert.equal((await telefon.post("/api/auth/register", { fullName: "QR Deneme", email, password: parola })).status, 201);
+  assert.ok((await telefon.signIn(email, parola)).ok);
+
+  // Yeni cihaz (girişsiz) istek açar.
+  const masaustu = new Client(app.base);
+  const ua = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0 Safari/537.36" };
+  const authRequestId = await girisIstegi(masaustu);
+  const bas = await masaustu.post("/api/auth/qr/start", {}, ua);
+  assert.equal(bas.status, 201, JSON.stringify(bas.data));
+  assert.match(bas.data.code, /^\d{2}$/);
+  assert.match(bas.data.scanUrl, /\/eslestir#t=[a-f0-9]{64}$/, "belirteç adresin # kısmında");
+  assert.equal(bas.headers.get("cache-control"), "no-store");
+  const scanToken = bas.data.scanUrl.split("#t=")[1];
+  const sorgu = (istemci: Client, pollToken = bas.data.pollToken) =>
+    istemci.post("/api/auth/qr/poll", { pairingId: bas.data.pairingId, pollToken, authRequestId });
+  assert.equal((await sorgu(masaustu)).data.status, "pending");
+  const kayit = await app.pool.query("SELECT poll_hash, scan_hash FROM device_pairings WHERE id = $1", [bas.data.pairingId]);
+  assert.notEqual(kayit.rows[0].scan_hash, scanToken, "belirteçlerin açık hâli tutulmaz");
+
+  // Girişli cihaz: inceleme sayıyı GÖSTERMEZ; girişsiz istemci inceleyemez.
+  assert.equal((await new Client(app.base).post("/api/me/qr/inspect", { scanToken })).status, 401);
+  const incele = await telefon.post("/api/me/qr/inspect", { scanToken });
+  assert.equal(incele.status, 200, JSON.stringify(incele.data));
+  assert.match(incele.data.device, /Windows/);
+  assert.equal(incele.data.code, undefined, "sayı onaylayana gösterilmez (yeni cihazdan okunup yazılmalı)");
+
+  // Yanlış sayı: 2 hak kalır; doğru sayı onaylar.
+  const yanlis = bas.data.code === "11" ? "12" : "11";
+  const ilk = await telefon.post("/api/me/qr/approve", { scanToken, code: yanlis });
+  assert.equal(ilk.status, 409);
+  assert.match(String(ilk.data.message), /2 deneme/);
+  assert.equal((await sorgu(masaustu)).data.status, "pending", "yanlış sayıda onay yok");
+  const onay = await telefon.post("/api/me/qr/approve", { scanToken, code: bas.data.code });
+  assert.equal(onay.status, 200, JSON.stringify(onay.data));
+  assert.equal(onay.data.approved, true);
+
+  // QR'ı okutan değil, sorgulama belirtecini bilen cihaz oturum alır.
+  assert.equal((await sorgu(new Client(app.base), "0".repeat(64))).status, 401, "yanlış sorgulama belirteci");
+  const giris = await sorgu(masaustu);
+  assert.equal(giris.status, 200, JSON.stringify(giris.data));
+  assert.equal(giris.data.user.email, email);
+  assert.ok(giris.data.redirectTo, "yetkilendirme isteği tamamlandı");
+  assert.ok(masaustu.cookies.dnx_sso, "oturum çerezi bu cihaza");
+  // Aynı yetkilendirme isteğiyle tekrar: istek tüketildiği için 404; istek olmadan da eşleştirme tekrar kullanılamaz.
+  assert.equal((await sorgu(masaustu)).status, 404, "yetkilendirme isteği tüketildi");
+  const tekrar = await masaustu.post("/api/auth/qr/poll", { pairingId: bas.data.pairingId, pollToken: bas.data.pollToken });
+  assert.equal(tekrar.status, 401, "eşleştirme tek kullanımlık");
+  assert.equal((await telefon.post("/api/me/qr/approve", { scanToken, code: bas.data.code })).status, 404, "tekrar onaylanamaz");
+  const olaylar = (await telefon.get("/api/me/security")).data.events;
+  assert.ok(olaylar.some((e: Row) => e.action === "user.device_pairing_approved"));
+  assert.ok(olaylar.some((e: Row) => e.action === "user.signed_in" && e.method === "qr"));
+
+  // 3 yanlış sayı: istek reddedilir.
+  const ikinci = await new Client(app.base).post("/api/auth/qr/start", {});
+  const t2 = ikinci.data.scanUrl.split("#t=")[1];
+  const y2 = ikinci.data.code === "11" ? "12" : "11";
+  for (let i = 0; i < 2; i++) assert.equal((await telefon.post("/api/me/qr/approve", { scanToken: t2, code: y2 })).status, 409);
+  const kilit = await telefon.post("/api/me/qr/approve", { scanToken: t2, code: y2 });
+  assert.equal(kilit.status, 409);
+  assert.match(String(kilit.data.message), /iptal/);
+  const red = await new Client(app.base).post("/api/auth/qr/poll", { pairingId: ikinci.data.pairingId, pollToken: ikinci.data.pollToken });
+  assert.equal(red.data.status, "denied");
+
+  // Süresi dolan istek: incelenemez, sorgu "expired".
+  const ucuncu = await new Client(app.base).post("/api/auth/qr/start", {});
+  await app.pool.query("UPDATE device_pairings SET expires_at = NOW() - INTERVAL '1 second' WHERE id = $1", [ucuncu.data.pairingId]);
+  assert.equal((await telefon.post("/api/me/qr/inspect", { scanToken: ucuncu.data.scanUrl.split("#t=")[1] })).status, 404);
+  const doldu = await new Client(app.base).post("/api/auth/qr/poll", { pairingId: ucuncu.data.pairingId, pollToken: ucuncu.data.pollToken });
+  assert.equal(doldu.data.status, "expired");
+});
+
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {
   const { magazaci, storeId, urun, stokOku } = await denemeUrunu("80.00", 10);
   const alici = new Client(app.base);

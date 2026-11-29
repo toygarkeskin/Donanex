@@ -46,6 +46,14 @@ const routes = [
         props: { anahtar }
       })),
 
+      // QR ile giriş onayı: QR okutulunca açılır; giriş gerekir (dönüşte "#t=" korunur).
+      {
+        path: "eslestir",
+        name: "device-pair",
+        meta: { requiresAuth: true },
+        component: () => import("../views/account/PairDeviceView.vue")
+      },
+
       {
         path: "hesabim",
         component: () => import("../views/account/AccountLayout.vue"),
@@ -209,6 +217,7 @@ const SAYFA_BASLIKLARI = {
   "account-order": "Sipariş detayı",
   "account-addresses": "Adreslerim",
   "account-settings": "Ayarlar",
+  "device-pair": "Yeni cihaza giriş onayı",
   "store-account-settings": "Hesap ayarları",
   "store-returns": "İadeler",
   "store-return": "İade talebi",
@@ -284,7 +293,9 @@ export const router = createRouter({
    * kullanıcı bıraktığı yeri görmek istiyor, oraya kayışı izlemek değil.
    */
   scrollBehavior: (to, from, saved) => {
-    if (to.hash) return { el: to.hash, behavior: "smooth" };
+    // Yalnızca öğe kimliği gibi görünen "#…" kaydırır; "#t=…" (QR belirteci) gibi
+    // değerler geçersiz seçicidir ve konsola hata düşürürdü.
+    if (/^#[A-Za-z][w-]*$/.test(to.hash)) return { el: to.hash, behavior: "smooth" };
     if (saved) return { ...saved, behavior: "instant" };
     return { top: 0, behavior: "instant" };
   }

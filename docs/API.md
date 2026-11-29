@@ -313,3 +313,17 @@ E-postasına erişemeyen kullanıcı girişin ikinci adımında e-posta kodu yer
 zorunlu; yanlış kod e-posta koduyla aynı deneme sayacını (5) harcar. Kod tek kullanımlıktır (atomik
 tüketim). Başarılı girişte diğer bütün oturumlar ve hatırlanan cihazlar kapatılır, cihaz hatırlanmaz,
 hesap sahibine e-posta ve bildirim gider (`user.recovery_code_used`). Denetim kaydında kodların kendisi tutulmaz.
+
+## QR ile cihaz eşleştirme
+
+Girişli bir cihaz (telefon), yeni bir cihazdaki girişi QR okutarak onaylar. QR tek başına giriş sağlamaz.
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/auth/qr/start` | Girişsiz. `{ pairingId, pollToken, scanUrl, code, expiresAt }`: 2 dakikalık, tek kullanımlık. `scanUrl` = `<PUBLIC_URL>/eslestir#t=<belirteç>` (QR'ın içeriği); `pollToken` yalnızca yeni cihazda kalır. `code` 2 haneli sayıdır. 15 dakikada 30 istek |
+| `POST /api/auth/qr/poll` | `{ pairingId, pollToken, authRequestId? }` → `pending` / `denied` / `expired`; onaylandıysa istek tamamlanır ve oturum BU cihaza açılır (giriş yanıtıyla aynı: `user`, `redirectTo`). Yanlış belirteç ya da ikinci kullanım `401` |
+| `POST /api/me/qr/inspect` | Girişli. `{ scanToken }` → isteyen cihaz, IP, zaman. Sayı gösterilmez |
+| `POST /api/me/qr/approve` | Girişli. `{ scanToken, code, approve? }`: yeni cihazdaki sayı yazılmalı; 3 yanlışta istek reddedilir. `approve: false` reddeder |
+
+Belirteçlerin yalnızca HMAC özetleri tutulur (`device_pairings`). Onay ve ret, onaylayanın güvenlik geçmişine;
+giriş, `yontem: "qr"` ile `user.signed_in` olarak yazılır ve yeni cihaz bildirimi her zamanki gibi gider.

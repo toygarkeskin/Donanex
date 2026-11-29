@@ -35,11 +35,12 @@ export function startScheduler({
     {
       name: "purge-expired-tokens",
       run: async () =>
-        unitOfWork.run(async ({ oauth, authSessions, verificationTokens, loginChallenges }) => {
+        unitOfWork.run(async ({ oauth, authSessions, verificationTokens, loginChallenges, devicePairings }) => {
           await oauth.purgeExpired();
           await authSessions.purgeExpired();
           await verificationTokens.purgeExpired();
           await loginChallenges.purgeExpired();
+          await devicePairings.purgeExpired(new Date());
           return null;
         })
     },

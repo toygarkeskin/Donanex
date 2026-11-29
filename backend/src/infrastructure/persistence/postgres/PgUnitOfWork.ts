@@ -10,6 +10,7 @@ import { PgOAuthRepository } from "./repositories/PgOAuthRepository";
 import { PgVerificationTokenRepository } from "./repositories/PgVerificationTokenRepository";
 import { PgLoginChallengeRepository } from "./repositories/PgLoginChallengeRepository";
 import { PgRecoveryCodeRepository } from "./repositories/PgRecoveryCodeRepository";
+import { PgDevicePairingRepository } from "./repositories/PgDevicePairingRepository";
 import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
@@ -61,6 +62,7 @@ export class PgUnitOfWork implements UnitOfWork {
       verificationTokens: new PgVerificationTokenRepository(client),
       loginChallenges: new PgLoginChallengeRepository(client),
       recoveryCodes: new PgRecoveryCodeRepository(client),
+      devicePairings: new PgDevicePairingRepository(client),
       stores: new PgStoreRepository(client),
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),

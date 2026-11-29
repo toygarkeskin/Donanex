@@ -132,6 +132,19 @@ export interface LoginChallenge {
   readonly expiresAt: Date;
 }
 
+/** QR ile cihaz eşleştirme istekleri (belirteçlerin yalnızca özetleri). */
+export interface DevicePairingRepository {
+  create(input: Row): Promise<void>;
+  lockById(id: string): Promise<Row | null>;
+  lockByScanHash(scanHash: string): Promise<Row | null>;
+  approve(id: string, userId: string): Promise<void>;
+  deny(id: string): Promise<void>;
+  /** Yeni yanlış deneme sayısını döndürür. */
+  recordFailure(id: string): Promise<number>;
+  complete(id: string): Promise<void>;
+  purgeExpired(now: Date): Promise<void>;
+}
+
 /** Tek kullanımlık hesap kurtarma kodları (yalnızca özetleri). */
 export interface RecoveryCodeRepository {
   replaceAll(userId: string, hashes: readonly string[]): Promise<void>;
@@ -450,6 +463,7 @@ export interface Repositories {
   readonly verificationTokens: VerificationTokenRepository;
   readonly loginChallenges: LoginChallengeRepository;
   readonly recoveryCodes: RecoveryCodeRepository;
+  readonly devicePairings: DevicePairingRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;

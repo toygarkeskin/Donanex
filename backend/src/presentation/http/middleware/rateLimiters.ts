@@ -31,6 +31,7 @@ export interface RateLimiters {
   readonly passwordReset: RequestHandler;
   readonly passwordChange: RequestHandler;
   readonly emailVerification: RequestHandler;
+  readonly pairing: RequestHandler;
   readonly checkout: RequestHandler;
   readonly tracking: RequestHandler;
   readonly support: RequestHandler;
@@ -83,6 +84,8 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
     token: limiter("token", 120, `Çok fazla jeton isteği. ${LATER}`),
     passwordReset: limiter("pwreset", 5, `Çok fazla parola sıfırlama isteği. ${LATER}`),
     passwordChange: limiter("pwchange", 10, `Çok fazla deneme. ${LATER}`, failedOnly),
+    // QR eşleştirme isteği açmak: sahte isteklerle tabloyu doldurmayı sınırlar.
+    pairing: limiter("pairing", 30, `Çok fazla QR isteği. ${LATER}`),
     emailVerification: limiter("emailverify", 5, `Çok fazla doğrulama e-postası istendi. ${LATER}`),
     // Sahte siparişlerle stok kilitlemeyi sınırlar.
     checkout: limiter("checkout", 30, `Çok fazla sipariş denemesi. ${LATER}`),

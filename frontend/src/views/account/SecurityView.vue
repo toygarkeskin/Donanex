@@ -68,9 +68,11 @@ const OLAY = {
   "user.signin_blocked": "Askıdaki hesaba giriş denemesi",
   "user.sessions_revoked_by_admin": "Yönetici bütün oturumları kapattı",
   "user.recovery_codes_generated": "Kurtarma kodları yenilendi",
-  "user.recovery_code_used": "Kurtarma koduyla giriş yapıldı"
+  "user.recovery_code_used": "Kurtarma koduyla giriş yapıldı",
+  "user.device_pairing_approved": "QR ile yeni cihaza giriş onaylandı",
+  "user.device_pairing_denied": "QR giriş isteği reddedildi"
 };
-const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu" };
+const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu", qr: "QR ile cihaz onayı" };
 const UYARI = new Set(["user.login_code_locked", "user.passkey_failed", "user.signin_failed", "user.signin_blocked"]);
 
 const seviye = computed(() =>

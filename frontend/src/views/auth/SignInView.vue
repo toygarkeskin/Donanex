@@ -11,6 +11,7 @@ import {
   guvenliDonus
 } from "../../lib/oauth";
 import { useAuthStore } from "../../stores/auth";
+import QrGiris from "../../components/QrGiris.vue";
 import { useCartStore } from "../../stores/cart";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
@@ -246,6 +247,10 @@ function kodGirildi(olay) {
       <h1 class="text-xl font-bold text-ink-900">Giriş yap</h1>
       <p class="mt-1 text-sm text-ink-500">Hesabınıza girerek siparişlerinizi takip edin.</p>
     </template>
+    <template v-else-if="adim === 'qr'">
+      <h1 class="text-xl font-bold text-ink-900">QR ile giriş</h1>
+      <p class="mt-1 text-sm text-ink-500">Parola yazmadan, oturumu açık telefonunuzdan onaylayarak girin.</p>
+    </template>
     <template v-else>
       <h1 class="text-xl font-bold text-ink-900">{{ kurtarmaModu ? "Kurtarma kodu" : "Doğrulama kodu" }}</h1>
       <p v-if="kurtarmaModu" class="mt-1 text-sm text-ink-500">
@@ -287,6 +292,29 @@ function kodGirildi(olay) {
         {{ submitting ? "Kontrol ediliyor…" : "Devam et" }}
       </button>
     </form>
+
+    <QrGiris
+      v-if="adim === 'qr'"
+      :auth-request-id="authRequestId"
+      @tamam="bitir"
+      @kapat="adim = 'parola'"
+      @sure-doldu="
+        adim = 'parola';
+        error = 'Giriş isteğinin süresi doldu. Sayfayı yenileyip tekrar deneyin.';
+      "
+    />
+
+    <button
+      v-if="authRequestId && adim === 'parola'"
+      type="button"
+      class="mt-3 w-full text-center text-sm font-medium text-brand-600 hover:text-brand-700"
+      @click="
+        error = '';
+        adim = 'qr';
+      "
+    >
+      Telefonla QR okutarak giriş yap
+    </button>
 
     <div v-if="authRequestId && adim === 'parola' && passkeyDestek" class="mt-4">
       <div class="mb-4 flex items-center gap-3 text-xs text-ink-400" aria-hidden="true">
@@ -385,7 +413,7 @@ function kodGirildi(olay) {
       </p>
     </form>
 
-    <p v-else class="mt-5 text-sm text-ink-500">Giriş ekranı hazırlanıyor…</p>
+    <p v-else-if="adim !== 'qr'" class="mt-5 text-sm text-ink-500">Giriş ekranı hazırlanıyor…</p>
 
     <p v-if="adim === 'parola'" class="mt-6 text-center text-sm text-ink-500">
       Hesabınız yok mu?

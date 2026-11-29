@@ -16,7 +16,9 @@ import {
   VerifyEmailCommand,
   GetAuthorizationRequestQuery,
   BeginPasskeySignInCommand,
-  FinishPasskeySignInCommand
+  FinishPasskeySignInCommand,
+  StartDevicePairingCommand,
+  PollDevicePairingCommand
 } from "../../../application/identity";
 import { COOKIES, buildCookie, clearCookie, appendCookie } from "../support/cookies";
 
@@ -171,6 +173,41 @@ export function authRoutes({
       req.context()
     );
     await completeSignIn(req, res, result);
+  });
+
+  /* ----- QR ile cihaz eşleştirme (yeni cihaz tarafı) ----- */
+
+  router.post("/qr/start", limiters.pairing, async (req, res) => {
+    const p = await commands.execute<{ pairingId: string; pollToken: string; scanToken: string; code: string; expiresAt: string }>(
+      new StartDevicePairingCommand(),
+      req.context()
+    );
+    res.set("Cache-Control", "no-store");
+    res.status(201).json({
+      pairingId: p.pairingId,
+      pollToken: p.pollToken,
+      // Belirteç adresin "#" kısmında: sunucu günlüklerine ve Referer'a düşmez.
+      scanUrl: `${config.publicUrl}/eslestir#t=${p.scanToken}`,
+      code: p.code,
+      expiresAt: p.expiresAt
+    });
+  });
+
+  router.post("/qr/poll", async (req, res) => {
+    if (req.body?.authRequestId) await istegiDenetle(req);
+    const result = await commands.execute<{ status: string } & Partial<SignInResult>>(
+      new PollDevicePairingCommand({
+        pairingId: req.body?.pairingId,
+        pollToken: req.body?.pollToken,
+        guestCartId: req.guestCartId
+      }),
+      req.context()
+    );
+    if (result.status !== "approved") {
+      res.json({ status: result.status });
+      return;
+    }
+    await completeSignIn(req, res, result as SignInResult);
   });
 
   router.post("/sign-in/resend", limiters.signIn, async (req, res) => {
