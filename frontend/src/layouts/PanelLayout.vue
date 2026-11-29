@@ -60,7 +60,8 @@ const adminLinks = [
   { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar" },
   { name: "admin-orders", label: "Siparişler", icon: "kargo" },
   { name: "admin-tickets", label: "Destek", icon: "destek" },
-  { name: "admin-security", label: "Güvenlik", icon: "kalkan" }
+  { name: "admin-security", label: "Güvenlik", icon: "kalkan" },
+  { name: "admin-system", label: "Sistem", icon: "panel" }
 ];
 
 const storeLinks = computed(() => {

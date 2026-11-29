@@ -178,6 +178,35 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
 
+  # Otomatik şifreli yedek: açılışta bir kez, sonra her YEDEK_ARALIK_SAAT (24) saatte.
+  # Yedekler bilgisayardaki yedekler/ klasörüne düşer; anahtar ~/.donanex'ten
+  # SALT OKUNUR bağlanır (ilk anahtarı "node scripts/yedek-al.js" üretir).
+  yedek:
+    <<: *hardening
+    build:
+      context: ./scripts
+      dockerfile: yedek.Dockerfile
+    environment:
+      PGHOST: db
+      PGDATABASE: ${DB_NAME}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      YEDEK_ANAHTAR_DOSYASI: /anahtar/yedek-anahtari
+      YEDEK_ARALIK_SAAT: ${YEDEK_ARALIK_SAAT:-24}
+      YEDEK_SAKLA: ${YEDEK_SAKLA:-7}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    healthcheck:
+      disable: true
+    volumes:
+      - ./yedekler:/yedekler
+      - uploads:/data/uploads:ro
+      - ${YEDEK_ANAHTAR_KLASORU:-${USERPROFILE:-${HOME}}/.donanex}:/anahtar:ro
+
   web:
     <<: *hardening
     build:

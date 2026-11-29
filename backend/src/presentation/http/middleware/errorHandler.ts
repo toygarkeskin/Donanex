@@ -46,7 +46,27 @@ interface HttpishError extends Error {
  * hatalarda ayrıntı GİZLENİR (yığın izi, SQL metni, dosya yolu sızmaz) ve
  * olay istek numarasıyla günlüğe yazılır.
  */
-export const errorHandler: ErrorRequestHandler = (error: HttpishError, req: Request, res: Response, _next) => {
+export const errorHandler: ErrorRequestHandler = createErrorHandler();
+
+/**
+ * Beklenmeyen hata (500) olduğunda `onUnexpected` da çağrılır: yönetimdeki
+ * sistem hata kaydına düşmesi için. Kayıt yanıtı bekletmez, hatası yutulur
+ * (hata kaydı başarısız diye kullanıcıya ikinci bir hata dönmesin).
+ */
+export function createErrorHandler(onUnexpected?: (error: Error, req: Request) => void): ErrorRequestHandler {
+  return (error: HttpishError, req: Request, res: Response, next) => {
+    if (onUnexpected && !classify(error) && !error.type && !(Number.isInteger(error.status) && error.status! < 500)) {
+      try {
+        onUnexpected(error, req);
+      } catch {
+        /* kayıt hatası yanıtı etkilemez */
+      }
+    }
+    return temelHataYakalayici(error, req, res, next);
+  };
+}
+
+const temelHataYakalayici: ErrorRequestHandler = (error: HttpishError, req: Request, res: Response, _next) => {
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({ error: "invalid_body", message: "Geçersiz istek gövdesi." });
   }

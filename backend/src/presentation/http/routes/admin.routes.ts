@@ -31,7 +31,14 @@ import {
   MarkNotificationReadCommand,
   MarkAllNotificationsReadCommand
 } from "../../../application/notifications";
-import { GetDashboardQuery, GetAdminSecurityOverviewQuery, ListSecurityEventsQuery } from "../../../application/system";
+import {
+  GetDashboardQuery,
+  GetAdminSecurityOverviewQuery,
+  ListSecurityEventsQuery,
+  GetSystemStatusQuery,
+  ListSystemErrorsQuery,
+  ResolveSystemErrorCommand
+} from "../../../application/system";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
 
 /** Sistem yöneticisi paneli. Her uç ayrı ayrı izin ister. */
@@ -68,6 +75,21 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
       req.context()
     );
     res.json({ ...result, message: "Hesap durumu güncellendi." });
+  });
+
+  /* ----- sistem izleme ----- */
+
+  router.get("/system", requirePermission("system:settings"), async (req, res) => {
+    res.json(await queries.ask(new GetSystemStatusQuery(), req.context()));
+  });
+
+  router.get("/system/errors", requirePermission("system:settings"), async (req, res) => {
+    res.json(await queries.ask(new ListSystemErrorsQuery({ filters: req.query }), req.context()));
+  });
+
+  router.post("/system/errors/:fingerprint/resolve", requirePermission("system:settings"), async (req, res) => {
+    await commands.execute(new ResolveSystemErrorCommand({ fingerprint: yol(req, "fingerprint") }), req.context());
+    res.json({ resolved: true, message: "Çözüldü olarak işaretlendi; tekrar olursa yeniden açılır." });
   });
 
   /* ----- güvenlik ----- */

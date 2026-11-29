@@ -177,6 +177,8 @@ Bu izinlerin kapsamı `global`'dir: mağazaya bağlı bir rol bunları **asla** 
 | `GET /api/admin/users` | `user:read` |
 | `POST /api/admin/users/:userId/roles` | `role:assign` |
 | `PATCH /api/admin/users/:userId/status` | `user:write` (son yönetici askıya alınamaz) |
+| `GET /api/admin/system` | `system:settings`. Veritabanı, önbellek ve worker nabzı (`checks`), bekleyen olaylar (`outbox`: sayı, en eskisinin yaşı, son hata), açık hata sayıları ve bu API kopyasının son 15 dakikalık istek ölçümleri (`metrics.routes`: rota deseni başına sayı, 5xx/4xx, p50/p95 ms; en yavaş 30 uç) |
+| `GET /api/admin/system/errors` · `POST …/errors/:fingerprint/resolve` | `system:settings`. Gruplanmış hatalar (`?status=open|resolved|all`, `?source=api|web|worker`). Çözüldü işaretlenen hata tekrar olursa yeniden açılır |
 | `POST /api/admin/users/:userId/sessions/revoke` | `user:write`. Hesabın bütün oturumlarını kapatır (erişim jetonu hemen 401), yenileme jetonlarını ve hatırlanan cihazları iptal eder; hesabı askıya ALMAZ. Kendi hesabı 409 |
 | `GET /api/admin/security` | `system:audit`. 24 saat / 7 günlük hatalı parola, kilitlenen kod, passkey hatası, engellenen deneme sayıları; açık oturum, askıdaki, doğrulanmamış ve passkey kullanan hesap sayıları; son 24 saatte en çok hedef alınan 10 hesap (`targetedAccounts`) ve en çok deneme yapan 10 IP (`sourceIps`, denenen hesap sayısıyla) |
 | `GET /api/admin/security/events` | `system:audit`. Güvenlik olayları; `?q=` (e-posta, ad, IP), `?action=`, `?ip=`, `?userId=`, `?failures=1`. Geçersiz süzgeç 400. Hatalı parola denemeleri de kayıtta (kayıtsız adresler maskeli: `yo*****@ornek.com`) |
@@ -327,3 +329,10 @@ Girişli bir cihaz (telefon), yeni bir cihazdaki girişi QR okutarak onaylar. QR
 
 Belirteçlerin yalnızca HMAC özetleri tutulur (`device_pairings`). Onay ve ret, onaylayanın güvenlik geçmişine;
 giriş, `yontem: "qr"` ile `user.signed_in` olarak yazılır ve yeni cihaz bildirimi her zamanki gibi gider.
+
+## Tarayıcı hata bildirimi
+
+`POST /api/telemetry/errors` `{ message, path }` — giriş gerekmez, 15 dakikada 60 istek, her zaman `204`. Web arayüzü
+yakalanmamış hataları buraya bildirir (sayfa başına aynı hata bir kez, en fazla 10). Sunucu e-posta, uzun sayı ve
+belirteçleri maskeler; yolun sorgu dizesi ve `#` kısmı atılır, kimlikler yer tutucuya çevrilir. API'deki beklenmeyen
+hatalar (500) da aynı kayda (`source: "api"`, istek numarasıyla) düşer.

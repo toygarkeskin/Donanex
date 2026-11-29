@@ -91,7 +91,7 @@ destek talepleri
 **Her rolde** — üst menüdeki tek düğmeyle **açık/koyu tema**; tercih tarayıcıda saklanır,
 ilk ziyarette işletim sistemi ayarı kullanılır.
 
-**Sistem Yöneticisi** — genel pano ve 14 günlük grafik, **güvenlik panosu** (hatalı giriş sayıları, hedef alınan hesaplar, deneme yapan IP'ler, aranabilir güvenlik olayları, bir hesabın bütün oturumlarını uzaktan kapatma), mağaza başvuru onayı, mağaza askıya alma,
+**Sistem Yöneticisi** — genel pano ve 14 günlük grafik, **sistem izleme** (veritabanı/önbellek/worker sağlığı, bekleyen olaylar, uç başına istek süreleri, maskeli ve gruplu sunucu/tarayıcı hataları), **güvenlik panosu** (hatalı giriş sayıları, hedef alınan hesaplar, deneme yapan IP'ler, aranabilir güvenlik olayları, bir hesabın bütün oturumlarını uzaktan kapatma), mağaza başvuru onayı, mağaza askıya alma,
 kullanıcı ve rol yönetimi, tüm siparişler, tüm destek talepleri
 
 ---

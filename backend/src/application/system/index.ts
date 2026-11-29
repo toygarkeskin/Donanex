@@ -5,14 +5,21 @@ import { defineContext } from "../shared/registry";
 import * as CheckReadiness from "./queries/CheckReadiness";
 import * as GetDashboard from "./queries/GetDashboard";
 import * as SecurityQueries from "./queries/SecurityQueries";
+import * as SystemErrors from "./commands/SystemErrors";
+import * as SystemStatus from "./queries/SystemStatus";
 
 export = defineContext({
   name: "system",
-  commands: {},
+  commands: {
+    RecordSystemError: SystemErrors,
+    ResolveSystemError: SystemErrors,
+  },
   queries: {
     CheckReadiness,
     GetDashboard,
     GetAdminSecurityOverview: SecurityQueries,
     ListSecurityEvents: SecurityQueries,
+    GetSystemStatus: SystemStatus,
+    ListSystemErrors: SystemStatus,
   }
 });

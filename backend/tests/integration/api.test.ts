@@ -26,6 +26,7 @@ import type { ApiResponse } from "./helpers";
 import crypto from "crypto";
 import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postgres/rekeyFields";
 import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
+import { RecordSystemErrorCommand } from "../../src/application/system";
 import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
 
 /**
@@ -3426,6 +3427,57 @@ test("alan şifreleme: telefon ve adresler veritabanında şifreli, API'de açı
   assert.equal(yeni.decrypt(t2de.rows[0].phone, "users.phone"), "0555 000 11 11");
   await rekeyEncryptedFields(app.pool, FieldCipher.fromSpec(`${app.config.dataEncryptionKeys},${t2}`));
   assert.equal((await musteri.get("/api/me")).data.phone, "0555 000 11 11", "geri taşındı, uygulama okuyor");
+});
+
+test("sistem izleme: tarayıcı ve API hataları maskeli ve gruplu kaydedilir, yönetici durumu ve ölçümleri görür", opts, async () => {
+  const misafir = new Client(app.base);
+  const mesaj = `TypeError: x is undefined (kisi@ornek.com) ${Date.now()}`;
+  for (let i = 0; i < 3; i++) {
+    const r = await misafir.post("/api/telemetry/errors", { message: mesaj, path: `https://x.test/hesabim/siparisler/PZ-2026-00100${i}?a=1` });
+    assert.equal(r.status, 204);
+  }
+  assert.equal((await misafir.post("/api/telemetry/errors", { message: "" })).status, 204, "geçersiz bildirim de 204");
+  const kayit = await app.pool.query("SELECT message, path, count, source FROM system_errors WHERE message LIKE 'TypeError: x is undefined%' ORDER BY last_seen DESC LIMIT 1");
+  assert.equal(kayit.rows[0].count, 3, "aynı hata, farklı sipariş: tek grup");
+  assert.equal(kayit.rows[0].path, "/hesabim/siparisler/:no");
+  assert.ok(!kayit.rows[0].message.includes("kisi@ornek.com"), "e-posta maskeli");
+
+  // API'deki beklenmeyen hata (hata yakalayıcının çağırdığı komut).
+  await app.commands.execute(new RecordSystemErrorCommand({ source: "api", message: "Error: veritabanı zaman aşımı", path: "/api/orders", status: 500, requestId: "istek-1" }));
+
+  // Yetki: müşteri ve mağaza göremez.
+  const { magazaci } = await magazaciGir();
+  assert.equal((await magazaci.get("/api/admin/system")).status, 403);
+  assert.equal((await misafir.get("/api/admin/system")).status, 401);
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  await admin.get("/api/products?pageSize=5");
+  const durum = await admin.get("/api/admin/system");
+  assert.equal(durum.status, 200, JSON.stringify(durum.data));
+  assert.equal(durum.data.checks.database, true);
+  assert.equal(typeof durum.data.outbox.pending, "number");
+  assert.ok(durum.data.errors.open >= 2);
+  assert.ok(durum.data.metrics.totalRequests > 0);
+  // Liste en yavaş (p95) 30 ucu gösteriyor; anahtarlar rota DESENİ.
+  const anahtarlar = durum.data.metrics.routes.map((r: Row) => r.route as string);
+  assert.ok(anahtarlar.length > 0 && anahtarlar.length <= 30);
+  assert.ok(anahtarlar.some((k: string) => k.includes("/:")), `rota deseniyle ölçülür: ${JSON.stringify(anahtarlar.slice(0, 8))}`);
+  assert.ok(anahtarlar.every((k: string) => /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) /.test(k)));
+  assert.ok(!durum.data.metrics.routes.some((r: Row) => /[0-9a-f]{8}-[0-9a-f]{4}/.test(r.route)), "anahtarda gerçek kimlik yok");
+
+  const liste = (await admin.get("/api/admin/system/errors?source=web")).data;
+  const grup = liste.items.find((e: Row) => e.message.startsWith("TypeError: x is undefined"));
+  assert.ok(grup);
+  assert.equal((await admin.get("/api/admin/system/errors?source=kotu")).status, 400);
+  assert.equal((await admin.post(`/api/admin/system/errors/${grup.fingerprint}/resolve`, {})).status, 200);
+  assert.equal((await admin.post(`/api/admin/system/errors/${grup.fingerprint}/resolve`, {})).status, 404, "zaten çözüldü");
+  const cozulen = (await admin.get("/api/admin/system/errors?status=resolved")).data.items;
+  assert.ok(cozulen.some((e: Row) => e.fingerprint === grup.fingerprint));
+  // Tekrar olursa yeniden açılır.
+  await misafir.post("/api/telemetry/errors", { message: mesaj, path: "/hesabim/siparisler/PZ-2026-001009" });
+  const acik = (await admin.get("/api/admin/system/errors?status=open&source=web")).data.items;
+  assert.ok(acik.some((e: Row) => e.fingerprint === grup.fingerprint && e.count === 4));
 });
 
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {

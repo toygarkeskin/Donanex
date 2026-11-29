@@ -3,12 +3,14 @@
 import express, { type Express } from "express";
 import helmet from "helmet";
 
-import { requestContext, accessLog, type ChildLogger } from "./middleware/requestContext";
+import { requestContext, accessLog, requestMetrics, type ChildLogger } from "./middleware/requestContext";
 import { authenticate } from "./middleware/authenticate";
 import { cartSession } from "./middleware/cartSession";
 import { originGuard } from "./middleware/originGuard";
 import { createRateLimiters, type RateLimitRedisClient } from "./middleware/rateLimiters";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { createErrorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { RecordSystemErrorCommand } from "../../application/system";
+import { telemetryRoutes } from "./routes/telemetry.routes";
 
 import { healthRoutes } from "./routes/health.routes";
 import { oauthRoutes } from "./routes/oauth.routes";
@@ -98,6 +100,7 @@ export function createApp({
   app.use("/yuklenen", uploadRoutes({ services }));
 
   app.use(accessLog());
+  app.use(requestMetrics(services.requestMetrics));
 
   const limiters = createRateLimiters({ enabled: rateLimits, redisClient });
   const json = express.json({ limit: "64kb" });
@@ -140,11 +143,26 @@ export function createApp({
   api.use("/admin", adminRoutes(context));
   api.use(supportRoutes(context));
   api.use(feedbackRoutes(context));
+  api.use("/telemetry", telemetryRoutes(context));
   api.use(notFoundHandler);
 
   app.use("/api", api);
   app.use(notFoundHandler);
-  app.use(errorHandler);
+  app.use(
+    createErrorHandler((error, req) => {
+      void commands
+        .execute(
+          new RecordSystemErrorCommand({
+            source: "api",
+            message: `${error.name}: ${error.message}`,
+            path: req.originalUrl,
+            status: 500,
+            requestId: req.id
+          })
+        )
+        .catch(() => undefined);
+    })
+  );
 
   return app;
 }

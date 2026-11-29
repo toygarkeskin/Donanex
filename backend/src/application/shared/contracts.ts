@@ -464,6 +464,7 @@ export interface Repositories {
   readonly loginChallenges: LoginChallengeRepository;
   readonly recoveryCodes: RecoveryCodeRepository;
   readonly devicePairings: DevicePairingRepository;
+  readonly systemErrors: SystemErrorRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -635,6 +636,24 @@ export interface DashboardReadModel {
 
 export interface HealthReadModel {
   ping(): Promise<unknown>;
+}
+
+/** Sistem izleme: bekleyen olaylar ve hata kaydı (yönetim "Sistem" sayfası). */
+export interface SystemReadModel {
+  outboxBacklog(): Promise<Row>;
+  errorCounts(): Promise<Row>;
+  listErrors(filters: ListFilters): Promise<Row>;
+}
+
+/** Süreç içi istek ölçümü (son 15 dk; bkz. RequestMetrics). */
+export interface RequestMetricsPort {
+  record(key: string, status: number, durationMs: number): void;
+  snapshot(): Row;
+}
+
+export interface SystemErrorRepository {
+  record(input: Row): Promise<void>;
+  resolve(fingerprint: string): Promise<boolean>;
 }
 
 /* ---------------------------------------------------------------- */
@@ -809,6 +828,8 @@ export interface Services {
   readonly returnReadModel: ReturnReadModel;
   readonly warrantyReadModel: WarrantyReadModel;
   readonly securityReadModel: SecurityReadModel;
+  readonly systemReadModel: SystemReadModel;
+  readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;

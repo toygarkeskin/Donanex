@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import App from "./App.vue";
 import router from "./router";
 import { useAuthStore, connectUnauthorizedHandler } from "./stores/auth";
+import { hataBildiriminiBaslat } from "./lib/hataBildirimi";
 /*
  * Kurumsal yazı tipi Inter (Donanex Kurumsal Kimlik v1.0, s.11). Değişken
  * yazı tipi tek dosyada bütün kalınlıkları taşıyor; kendi sunucumuzdan
@@ -14,6 +15,9 @@ import "./style.css";
 
 const app = createApp(App);
 app.use(createPinia());
+
+// Tarayıcıdaki hatalar yönetimin "Sistem" sayfasına düşer (mesaj ve yol; kişisel veri yok).
+hataBildiriminiBaslat(app);
 
 // Jeton yenilenemediğinde oturumu temizle; router kullanıcıyı girişe yollar.
 connectUnauthorizedHandler(useAuthStore());

@@ -32,6 +32,7 @@ export interface RateLimiters {
   readonly passwordChange: RequestHandler;
   readonly emailVerification: RequestHandler;
   readonly pairing: RequestHandler;
+  readonly telemetry: RequestHandler;
   readonly checkout: RequestHandler;
   readonly tracking: RequestHandler;
   readonly support: RequestHandler;
@@ -86,6 +87,8 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
     passwordChange: limiter("pwchange", 10, `Çok fazla deneme. ${LATER}`, failedOnly),
     // QR eşleştirme isteği açmak: sahte isteklerle tabloyu doldurmayı sınırlar.
     pairing: limiter("pairing", 30, `Çok fazla QR isteği. ${LATER}`),
+    // Tarayıcı hata bildirimi: hatalı bir sayfa döngüye girerse kaydı boğmasın.
+    telemetry: limiter("telemetry", 60, `Çok fazla hata bildirimi. ${LATER}`),
     emailVerification: limiter("emailverify", 5, `Çok fazla doğrulama e-postası istendi. ${LATER}`),
     // Sahte siparişlerle stok kilitlemeyi sınırlar.
     checkout: limiter("checkout", 30, `Çok fazla sipariş denemesi. ${LATER}`),

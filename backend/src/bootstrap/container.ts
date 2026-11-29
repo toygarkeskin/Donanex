@@ -41,6 +41,8 @@ import { PgReturnReadModel } from "../infrastructure/persistence/postgres/read-m
 import { PgWarrantyReadModel } from "../infrastructure/persistence/postgres/read-models/PgWarrantyReadModel";
 import { PgSecurityReadModel } from "../infrastructure/persistence/postgres/read-models/PgSecurityReadModel";
 import { FieldCipher } from "../infrastructure/security/FieldCipher";
+import { PgSystemReadModel } from "../infrastructure/persistence/postgres/read-models/PgSystemReadModel";
+import { RequestMetrics } from "../infrastructure/monitoring/RequestMetrics";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
@@ -110,6 +112,8 @@ export function buildContainer(
     returnReadModel: new PgReturnReadModel(pool),
     warrantyReadModel: new PgWarrantyReadModel(pool, cipher),
     securityReadModel: new PgSecurityReadModel(pool),
+    systemReadModel: new PgSystemReadModel(pool),
+    requestMetrics: new RequestMetrics(),
     userReadModel: new PgUserReadModel(pool, cipher),
     supportReadModel: new PgSupportReadModel(pool),
     notificationReadModel: new PgNotificationReadModel(pool),

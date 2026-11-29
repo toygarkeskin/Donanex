@@ -35,6 +35,39 @@ export function requestContext(logger: ChildLogger): RequestHandler {
   };
 }
 
+/**
+ * İstek ölçümü: yöntem + ROTA DESENİ ("/api/me/orders/:orderId") başına süre ve
+ * durum. Gerçek kimlikler anahtara girmez; uç sayısı sınırlı kalır.
+ */
+export function requestMetrics(metrics: { record(key: string, status: number, durationMs: number): void }): RequestHandler {
+  return (req, res, next) => {
+    const startedAt = process.hrtime.bigint();
+    res.on("finish", () => {
+      /*
+       * Express, alt yönlendiriciden çıkınca req.baseUrl'i sıfırlıyor; bu yüzden
+       * desen, gerçek yoldaki parametre DEĞERLERİ rota adlarıyla değiştirilerek
+       * üretiliyor: "/api/me/orders/PZ-2026-001005" → "/api/me/orders/:orderId".
+       */
+      let desen = "(eşleşmeyen yol)";
+      if (req.route?.path) {
+        desen = req.originalUrl.split("?")[0];
+        for (const [ad, deger] of Object.entries(req.params ?? {})) {
+          if (typeof deger !== "string" || !deger) continue;
+          desen = desen.split(`/${encodeURIComponent(deger)}`).join(`/:${ad}`).split(`/${deger}`).join(`/:${ad}`);
+        }
+        // Üst yönlendiricinin parametreleri (/:storeId) alt rotada görünmüyor:
+        // kalan kimlik ve numaralar da yer tutucuya çevrilir (anahtar sayısı sınırlı kalsın).
+        desen = desen
+          .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, "/:id")
+          .replace(/\/(PZ|IA|GT|DT)-\d{4}-\d{6}(?=\/|$)/gi, "/:no")
+          .replace(/\/\d+(?=\/|$)/g, "/:n");
+      }
+      metrics.record(`${req.method} ${desen}`, res.statusCode, Number(process.hrtime.bigint() - startedAt) / 1e6);
+    });
+    next();
+  };
+}
+
 /** Tek satırlık erişim günlüğü. Sorgu dizesi ve gövde YAZILMAZ. */
 export function accessLog(): RequestHandler {
   return (req, res, next) => {

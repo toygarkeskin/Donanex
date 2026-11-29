@@ -95,7 +95,18 @@ Geri yükledikten sonra API'yi yeniden başlatın (önbellek eski veriyi tutuyor
 docker compose restart api
 ```
 
-## Düzenli çalıştırmak
+## Otomatik yedek (önerilen)
+
+`docker compose up -d` ile `yedek` servisi de açılır. Açılışta bir yedek alır, sonra **her 24 saatte bir**
+tekrarlar; en yeni 7'si saklanır. Biçim elle alınanla aynıdır (şifreli `.enc`, `yedekler/` klasörüne), yani
+`node scripts/yedek-geri-yukle.js --deneme` bu yedekleri doğrudan dener.
+
+- Anahtar bilgisayardaki `~/.donanex/yedek-anahtari` dosyasından **salt okunur** bağlanır. Dosya yoksa servis şifresiz
+  yedek almaz; günlüğe uyarı yazar ve saatte bir yeniden dener. İlk anahtarı `node scripts/yedek-al.js` üretir.
+- Ayarlar (`.env`): `YEDEK_ARALIK_SAAT` (24), `YEDEK_SAKLA` (7), `YEDEK_ANAHTAR_KLASORU` (anahtar başka yerdeyse).
+- Son durum: `docker compose logs yedek`.
+
+## Düzenli çalıştırmak (Docker dışında)
 
 Elle alınan yedek, alınmayı unutulan yedektir. Windows'ta Görev Zamanlayıcı
 (Task Scheduler) ile günlük bir görev:

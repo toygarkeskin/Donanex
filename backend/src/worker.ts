@@ -11,6 +11,7 @@
  * API'den ayrı bir süreçtir: yavaş bir SMTP sunucusu ya da dolu bir kuyruk
  * müşterinin isteğini bekletmez.
  */
+import os from "node:os";
 import { loadConfig, validateConfig } from "./config/env";
 import { createPool, waitForDatabase } from "./infrastructure/persistence/postgres/pool";
 import { RedisCache } from "./infrastructure/cache/RedisCache";
@@ -22,6 +23,7 @@ import { buildContainer } from "./bootstrap/container";
 import { startScheduler } from "./bootstrap/scheduler";
 import { startEmailConsumer } from "./bootstrap/emailConsumer";
 import { startNotificationConsumer } from "./bootstrap/notificationConsumer";
+import { WORKER_HEARTBEAT_KEY } from "./application/system/queries/SystemStatus";
 
 async function start(): Promise<void> {
   const config = loadConfig();
@@ -60,12 +62,23 @@ async function start(): Promise<void> {
   relay.start();
 
   const stopScheduler = startScheduler({ commands, unitOfWork: services.unitOfWork, logger });
+
+  /*
+   * Nabız: yönetim "Sistem" sayfası worker'ın çalıştığını bundan anlıyor.
+   * 30 sn'de bir yazılır, 120 sn'de kendiliğinden siler; 90 sn'den eskiyse
+   * "yanıt vermiyor" görünür.
+   */
+  const nabizYaz = () =>
+    cache.set(WORKER_HEARTBEAT_KEY, { at: new Date().toISOString(), host: os.hostname() }, 120).catch(() => undefined);
+  void nabizYaz();
+  const nabiz = setInterval(nabizYaz, 30_000);
   logger.info("Worker hazır: outbox aktarımı, e-posta tüketicisi ve bakım işleri çalışıyor");
 
   const shutdown = async (signal: string): Promise<void> => {
     logger.info("{Signal} alındı, kapatılıyor", { Signal: signal });
     relay.stop();
     stopScheduler();
+    clearInterval(nabiz);
     await Promise.allSettled([broker.close(), pool.end(), cache.close(), logger.close()]);
     process.exit(0);
   };
