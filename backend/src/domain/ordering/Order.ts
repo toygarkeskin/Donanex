@@ -33,6 +33,8 @@ export interface LockedProduct {
   readonly id: string;
   readonly name: string;
   readonly sku?: string | null;
+  /** Varyant açıklaması ("Kapasite: 32 GB"); varyantsız üründe yok. */
+  readonly variantLabel?: string | null;
   readonly imageUrl: string;
   readonly priceCents: number;
   readonly stock: number;
@@ -47,6 +49,8 @@ export interface OrderItem {
   readonly productName: string;
   /** Sipariş anındaki stok kodu (sonradan değişse de geçmiş sipariş bozulmaz). */
   readonly productSku: string | null;
+  /** Sipariş anındaki varyant açıklaması. */
+  readonly variantLabel: string | null;
   readonly productImageUrl: string;
   readonly unitPrice: Money;
   readonly quantity: number;
@@ -147,6 +151,7 @@ export class Order {
         productId: product.id,
         productName: product.name,
         productSku: product.sku ?? null,
+        variantLabel: product.variantLabel ?? null,
         productImageUrl: product.imageUrl,
         unitPrice,
         quantity: line.quantity,

@@ -135,6 +135,8 @@ const adSiz = computed(() => {
     </RouterLink>
 
     <div class="flex flex-1 flex-col gap-1 p-3">
+      <p v-if="product.variantCount > 1" class="text-[11px] font-medium text-brand-600">{{ product.variantCount }} seçenek</p>
+
       <!-- Mağaza adı yalnızca listede: vitrinde karşılaştırma yapılmıyor. -->
       <RouterLink
         v-if="!vitrin"

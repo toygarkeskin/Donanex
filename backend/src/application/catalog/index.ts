@@ -21,6 +21,8 @@ import * as ListRecommendations from "./queries/ListRecommendations";
 import * as ListStockMovements from "./queries/ListStockMovements";
 import * as Inventory from "./commands/Inventory";
 import * as InventoryQueries from "./queries/InventoryQueries";
+import * as Variants from "./commands/Variants";
+import * as GetProductVariants from "./queries/GetProductVariants";
 
 /*
  * Katalog bağlamı. Yeni bir kullanım senaryosu buraya eklenir; container.js
@@ -43,9 +45,14 @@ export = defineContext({
     CreateSupplier: Inventory,
     SetSupplierActive: Inventory,
     RecordGoodsReceipt: Inventory,
+    // Varyant komutları tek dosyada (Variants).
+    CreateVariantGroup: Variants,
+    AddVariant: Variants,
+    SetProductVariant: Variants,
   },
   queries: {
     ListStockMovements,
+    GetProductVariants,
     ListSuppliers: InventoryQueries,
     ListGoodsReceipts: InventoryQueries,
     GetGoodsReceipt: InventoryQueries,

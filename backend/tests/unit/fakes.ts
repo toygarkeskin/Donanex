@@ -202,6 +202,18 @@ function createStore(seed: Partial<FakeState> = {}) {
       }
     },
 
+    // Varyant: birim testleri ürünü varyantsız kurar; kurallar domain ve entegrasyon testinde.
+    variants: {
+      createGroup: async (input: Row) => ({ ...input }),
+      findGroup: async () => null,
+      lockProduct: async (storeId: string, productId: string) =>
+        (s.products.find((p) => p.id === productId && (!p.storeId || p.storeId === storeId)) as never) ?? null,
+      conflicts: async () => ({ option: false, sku: false }),
+      skuTaken: async () => false,
+      setProductVariant: async () => null,
+      removeGroupIfEmpty: async () => undefined
+    },
+
     riskReviews: {
       findOrder: async () => null,
       record: async (input: Row) => ({ ...input })

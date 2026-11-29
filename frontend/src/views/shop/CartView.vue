@@ -116,6 +116,7 @@ onMounted(() => cart.load().catch(() => {}));
               {{ item.name }}
             </RouterLink>
             <p v-else class="text-sm font-semibold text-ink-500">Kaldırılmış ürün</p>
+            <p v-if="item.variantLabel" class="text-xs text-ink-600">{{ item.variantLabel }}</p>
 
             <p v-if="item.storeName" class="text-xs text-ink-500">{{ item.storeName }}</p>
             <p v-if="!item.available" class="mt-1 text-xs font-medium text-amber-800">

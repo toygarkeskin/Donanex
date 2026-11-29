@@ -18,7 +18,23 @@ const CARD = `
    * adres (metin), görsellerin kendisi değil — görseller tarayıcıda ancak
    * fare üstüne geldiğinde iniyor.
    */
-  array_remove(ARRAY[p.image_url]::text[] || COALESCE(p.gallery_urls[1:4]::text[], ARRAY[]::text[]), NULL) AS "previewUrls"`;
+  array_remove(ARRAY[p.image_url]::text[] || COALESCE(p.gallery_urls[1:4]::text[], ARRAY[]::text[]), NULL) AS "previewUrls",
+  -- Varyantlı üründe satıştaki seçenek sayısı (kartta "3 seçenek").
+  CASE WHEN p.variant_group_id IS NULL THEN NULL
+       ELSE (SELECT COUNT(*)::int FROM products v WHERE v.variant_group_id = p.variant_group_id AND v.status = 'active')
+  END AS "variantCount"`;
+
+/*
+ * Varyant grubu vitrinde TEK kart. Temsilci, FİLTRELERE UYAN varyantlar
+ * arasından stokta olan en ucuzudur: "32 GB" aranınca kart 32 GB varyantı
+ * olur, grup listeden kaybolmaz. Aynı ürünün beş rengi listeyi beş kez
+ * doldurmaz.
+ */
+const TEMSILCI_SIRASI = `ROW_NUMBER() OVER (
+  PARTITION BY COALESCE(p.variant_group_id, p.id)
+  ORDER BY (p.stock > 0) DESC, p.price_cents, p.id
+) AS _sira`;
+const SIRALAMA_SUTUNLARI = `p.published_at AS _yayin, p.created_at AS _olusma, p.price_cents AS _fiyat, p.name AS _ad`;
 
 /**
  * Sıralama seçenekleri BURADA sabittir: kullanıcının gönderdiği metin asla
@@ -30,10 +46,10 @@ const SORTS: Record<string, string> = {
    * Taslak kaydedilip sonradan yayınlanan ürün de şeridin başına geliyor
    * (bkz. 007_product_published_at.sql).
    */
-  newest: "p.published_at DESC NULLS LAST, p.created_at DESC, p.id DESC",
-  price_asc: "p.price_cents ASC, p.id",
-  price_desc: "p.price_cents DESC, p.id",
-  name_asc: "p.name ASC, p.id"
+  newest: "_yayin DESC NULLS LAST, _olusma DESC, id DESC",
+  price_asc: "_fiyat ASC, id",
+  price_desc: "_fiyat DESC, id",
+  name_asc: "_ad ASC, id"
 };
 
 export class PgCatalogReadModel implements CatalogReadModel {
@@ -70,14 +86,20 @@ export class PgCatalogReadModel implements CatalogReadModel {
       LEFT JOIN brands b ON b.id = p.brand_id
       WHERE ${where.join(" AND ")}`;
 
-    const count = await this.db.query(`SELECT COUNT(*)::int AS total ${from}`, params);
+    const count = await this.db.query(
+      `SELECT COUNT(DISTINCT COALESCE(p.variant_group_id, p.id))::int AS total ${from}`,
+      params
+    );
     const { rows } = await this.db.query(
-      `SELECT ${CARD} ${from}
+      `SELECT * FROM (SELECT ${CARD}, ${SIRALAMA_SUTUNLARI}, ${TEMSILCI_SIRASI} ${from}) aday
+       WHERE _sira = 1
        ORDER BY ${SORTS[filters.sort] || SORTS.newest}
        LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
       params
     );
-    return paginate(rows, count.rows[0].total, filters);
+    // Sıralama ve seçim yardımcı sütunları yanıta girmez.
+    const kartlar = rows.map(({ _sira, _yayin, _olusma, _fiyat, _ad, ...kart }) => kart);
+    return paginate(kartlar, count.rows[0].total, filters);
   }
 
   async getProductBySlug(storeSlug: string, productSlug: string): Promise<Row | null> {
@@ -85,8 +107,18 @@ export class PgCatalogReadModel implements CatalogReadModel {
       // Galeri YALNIZCA ürün detayında okunuyor: listelerde kart tek görsel
       // gösteriyor, oraya da taşımak her sayfada boşuna veri çekmek olurdu.
       `SELECT ${CARD}, p.description, p.sku, p.gallery_urls AS "galleryUrls",
-              s.description AS "storeDescription"
+              s.description AS "storeDescription",
+              p.variant_options AS "variantOptions", vg.axes AS "variantAxes",
+              -- Satıştaki kardeş varyantlar (bu ürün dahil): seçici bunlardan kurulur.
+              CASE WHEN p.variant_group_id IS NULL THEN NULL ELSE (
+                SELECT json_agg(json_build_object(
+                  'id', v.id, 'slug', v.slug, 'sku', v.sku, 'options', v.variant_options,
+                  'stock', v.stock, 'price', ${money("v.price_cents")}
+                ) ORDER BY v.variant_key)
+                FROM products v WHERE v.variant_group_id = p.variant_group_id AND v.status = 'active'
+              ) END AS variants
        FROM products p
+       LEFT JOIN product_variant_groups vg ON vg.id = p.variant_group_id
        JOIN stores s ON s.id = p.store_id
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN brands b ON b.id = p.brand_id

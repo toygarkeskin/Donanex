@@ -162,6 +162,9 @@ onMounted(load);
               </div>
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-ink-800">{{ item.name }}</p>
+                <p v-if="item.variantLabel || item.sku" class="truncate text-xs text-ink-600">
+                  {{ [item.variantLabel, item.sku].filter(Boolean).join(" · ") }}
+                </p>
                 <p class="text-xs text-ink-500">{{ item.quantity }} × {{ money(item.unitPrice) }}</p>
               </div>
               <span class="text-sm font-medium">{{ money(item.lineTotal) }}</span>

@@ -22,7 +22,11 @@ import {
   ListSuppliersQuery,
   ListGoodsReceiptsQuery,
   GetGoodsReceiptQuery,
-  GetProductCostHistoryQuery
+  GetProductCostHistoryQuery,
+  GetProductVariantsQuery,
+  CreateVariantGroupCommand,
+  AddVariantCommand,
+  SetProductVariantCommand
 } from "../../../application/catalog";
 import {
   ListStoreOrdersQuery,
@@ -263,6 +267,41 @@ export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "comm
       req.context()
     );
     res.json({ ...result, message: "Kargo bilgileri kaydedildi." });
+  });
+
+  /* ----- varyantlar ----- */
+
+  router.get("/:storeId/products/:productId/variants", may("catalog:product:read"), async (req, res) => {
+    res.json(
+      await queries.ask(new GetProductVariantsQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId") }), req.context())
+    );
+  });
+
+  // Ürünü varyantlı yapar: { name, axes: ["Kapasite"], options: { Kapasite: "16 GB" } }
+  router.post("/:storeId/products/:productId/variant-group", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new CreateVariantGroupCommand({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: "Varyant grubu oluşturuldu." });
+  });
+
+  // Gruptaki üründen yeni varyant: { options, sku, price?, stock? }
+  router.post("/:storeId/products/:productId/variants", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new AddVariantCommand({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: "Varyant eklendi." });
+  });
+
+  // Gruba al / seçeneği değiştir: { groupId, options }; gruptan çıkar: { groupId: null }
+  router.put("/:storeId/products/:productId/variant", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SetProductVariantCommand({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), data: req.body }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.variantGroupId ? "Varyant güncellendi." : "Ürün varyant grubundan çıkarıldı." });
   });
 
   /* ----- tedarik: tedarikçiler, mal kabul, alış fiyatı ----- */

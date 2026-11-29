@@ -1,7 +1,7 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError } from "../../../domain/shared/errors";
+import { ConflictError, NotFoundError, ValidationError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { Product, type ProductInput } from "../../../domain/catalog/Product";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
@@ -37,6 +37,13 @@ export class UpdateProductHandler implements Handler<UpdateProductCommand, Row, 
     const product = Product.create({ ...data, id: productId, storeId });
 
     const saved = await this.unitOfWork.run(async (repos) => {
+      const mevcut = await repos.variants.lockProduct(storeId, productId);
+      if (mevcut?.variantGroupId) {
+        if (!product.sku) throw new ValidationError("Bu ürün bir varyant; stok kodu boş bırakılamaz.");
+        if (await repos.variants.skuTaken(storeId, product.sku, productId)) {
+          throw new ConflictError(`"${product.sku}" stok kodu mağazanızda başka bir üründe kullanılıyor; varyantın stok kodu tekil olmalı.`);
+        }
+      }
       // storeId sorgunun parçası: başka mağazanın ürünü güncellenemez.
       // Formdaki stok elle değiştirildiyse defter "elle düzeltme" yazar.
       await repos.stockMovements.setContext({ reason: "manual_adjustment", referenceType: "product", actorId: context.actorId ?? null });

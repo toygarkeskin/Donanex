@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
@@ -11,6 +11,7 @@ import ProductImage from "../../components/ProductImage.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import StokGecmisi from "../../components/StokGecmisi.vue";
 import AlisFiyatiGecmisi from "../../components/AlisFiyatiGecmisi.vue";
+import VaryantYonetimi from "../../components/VaryantYonetimi.vue";
 
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
@@ -248,6 +249,17 @@ async function submit() {
 }
 
 onMounted(load);
+// Varyant listesinden kardeş ürüne geçince aynı sayfa yeni ürünle dolsun.
+watch(
+  () => route.params.productId,
+  (yeni, eski) => {
+    if (yeni && yeni !== eski) {
+      loading.value = true;
+      error.value = "";
+      load();
+    }
+  }
+);
 </script>
 
 <template>
@@ -454,7 +466,16 @@ onMounted(load);
       </div>
     </form>
 
-    <StokGecmisi v-if="isEdit && !loading && storeId" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
-    <AlisFiyatiGecmisi v-if="isEdit && !loading && storeId" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <VaryantYonetimi
+      v-if="isEdit && !loading && storeId"
+      :key="`v-${route.params.productId}`"
+      :store-id="storeId"
+      :store-slug="magazaParams.storeSlug"
+      :product-id="String(route.params.productId)"
+      :product-name="form.name"
+      class="mt-6"
+    />
+    <StokGecmisi v-if="isEdit && !loading && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <AlisFiyatiGecmisi v-if="isEdit && !loading && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
   </div>
 </template>

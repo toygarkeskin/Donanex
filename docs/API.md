@@ -256,6 +256,25 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
 
+## Ürün varyantları
+
+Her varyant, kendi stok kodu (SKU), stoğu ve fiyatı olan ayrı bir ürün satırıdır; varyant grubu
+bunları bağlar ve seçenek eksenlerini (1–3, ör. `Kapasite`, `Renk`) tanımlar. Varyantta SKU
+zorunlu ve mağaza içinde tekildir.
+
+| İstek | Not |
+|---|---|
+| `GET /api/stores/:storeId/products/:productId/variants` | `catalog:product:read`. `{ group, options, siblings, storeGroups }` |
+| `POST …/products/:productId/variant-group` | `catalog:product:write`. `{ name, axes: ["Kapasite"], options: { Kapasite: "16 GB" } }`: ürünü ilk varyant yapar. SKU'suz ürün `400`, zaten grupta `409` |
+| `POST …/products/:productId/variants` | `{ options, sku, price?, stock? }`: gruptaki üründen yeni varyant (açıklama, görsel, kategori, marka kopyalanır). Aynı seçenek ya da kullanılan SKU `409` |
+| `PUT …/products/:productId/variant` | `{ groupId, options }` gruba al / seçeneği değiştir; `{ groupId: null }` gruptan çıkar (boşalan grup silinir). Başka mağazanın grubu `404` |
+
+Vitrin: `GET /api/products` grubu **tek kart** döndürür; temsilci, filtrelere uyan varyantlar
+arasından stokta olan en ucuzudur, kartta `variantCount` var. `GET /api/products/:magaza/:urun`
+`variantAxes`, `variantOptions` ve satıştaki `variants[]` (`{ id, slug, sku, options, stock, price }`)
+döndürür; seçim kardeş ürünün adresine gider. Sepet satırı ve sipariş kalemi `variantLabel`
+taşır (`"Kapasite: 32 GB · Renk: Siyah"`); sipariş kalemindeki, sipariş anının kaydıdır.
+
 ## Risk puanı (yalnızca inceleme desteği)
 
 Sipariş, verildiği ana göre kayıtlardan açıklanabilir sinyallerle puanlanır (0–100; 25+ orta, 50+

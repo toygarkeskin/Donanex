@@ -4042,3 +4042,108 @@ test("risk: yüksek riskli sipariş yönetim listesinde gerekçeleriyle; mağaza
   assert.equal(durum.rows[0].status, "pending_payment");
   await musteri.post(`/api/me/orders/${sakin.data.orderId}/cancel`, {});
 });
+
+/* ========================================================== varyantlar */
+
+test("varyant: grup ve kardeş varyant ayrı SKU/stok/fiyatla; vitrinde tek kart; sepet ve sipariş varyant açıklamasını taşır; çakışmalar ve mağaza yalıtımı", opts, async () => {
+  const { magazaci, storeId, urun, govde } = await denemeUrunu("1000.00", 5);
+  const urunYolu = `/api/stores/${storeId}/products/${urun.id}`;
+  const grupAdi = `Varyant Deneme ${Date.now()}`;
+
+  // Stok kodu olmayan ürün varyantlı yapılamaz.
+  const kodsuz = await magazaci.post(`/api/stores/${storeId}/products`, { ...govde, name: `Kodsuz ${Date.now()}`, sku: "" });
+  assert.equal(kodsuz.status, 201, JSON.stringify(kodsuz.data));
+  assert.equal(
+    (await magazaci.post(`/api/stores/${storeId}/products/${kodsuz.data.id}/variant-group`, { name: "X", axes: ["Kapasite"], options: { Kapasite: "8 GB" } })).status,
+    400
+  );
+
+  const grup = await magazaci.post(`${urunYolu}/variant-group`, { name: grupAdi, axes: ["Kapasite", "Renk"], options: { Kapasite: "16 GB", Renk: "Siyah" } });
+  assert.equal(grup.status, 201, JSON.stringify(grup.data));
+  assert.equal(grup.data.label, "Kapasite: 16 GB · Renk: Siyah");
+  assert.equal((await magazaci.post(`${urunYolu}/variant-group`, { name: "Y", axes: ["Renk"], options: { Renk: "Mavi" } })).status, 409, "zaten grupta");
+
+  // Kardeş varyant: kendi SKU, fiyat ve stok; ad ve açıklama kopyalanır.
+  const sku32 = `${govde.sku}-32`;
+  const v32 = await magazaci.post(`${urunYolu}/variants`, { options: { Kapasite: "32 GB", Renk: "Siyah" }, sku: sku32, price: "1800.00", stock: 3 });
+  assert.equal(v32.status, 201, JSON.stringify(v32.data));
+  assert.equal(v32.data.stock, 3);
+  assert.equal(Number(v32.data.priceCents), 180000);
+  // Aynı seçenek, aynı SKU ve eksik seçenek reddedilir.
+  assert.equal((await magazaci.post(`${urunYolu}/variants`, { options: { Kapasite: "32 gb", Renk: "siyah" }, sku: `${govde.sku}-X` })).status, 409);
+  assert.equal((await magazaci.post(`${urunYolu}/variants`, { options: { Kapasite: "64 GB", Renk: "Siyah" }, sku: sku32 })).status, 409);
+  assert.equal((await magazaci.post(`${urunYolu}/variants`, { options: { Kapasite: "64 GB" }, sku: `${govde.sku}-64` })).status, 400);
+  assert.equal((await magazaci.post(`${urunYolu}/variants`, { options: { Kapasite: "64 GB", Renk: "Siyah" } })).status, 400, "SKU zorunlu");
+  // Varyantın SKU'su ürün formundan boşaltılamaz, başka varyantınkine çevrilemez.
+  assert.equal((await magazaci.put(urunYolu, { ...govde, sku: "" })).status, 400);
+  assert.equal((await magazaci.put(urunYolu, { ...govde, sku: sku32 })).status, 409);
+
+  // Panel: grup ve kardeşler.
+  const panel = (await magazaci.get(`${urunYolu}/variants`)).data;
+  assert.equal(panel.group.name, grupAdi);
+  assert.deepEqual(panel.siblings.map((s: Row) => s.sku).sort(), [govde.sku, sku32].sort());
+
+  // Vitrin: grup tek kart, stokta olan en ucuz temsilci; "2 seçenek".
+  const liste = (await new Client(app.base).get(`/api/products?q=${encodeURIComponent(grupAdi.split(" ").slice(-1)[0])}&pageSize=50`)).data;
+  const kartlar = liste.items.filter((p: Row) => p.id === urun.id || p.id === v32.data.id);
+  assert.equal(kartlar.length, 1, "grup tek kart");
+  // Aramaya yalnızca 32 GB varyantının adı uyuyor: kart o varyant olur, grup kaybolmaz.
+  assert.equal(kartlar[0].id, v32.data.id);
+  const tum = (await new Client(app.base).get("/api/products?pageSize=100&minPrice=999&maxPrice=1900")).data.items;
+  const gruptan = tum.filter((p: Row) => p.id === urun.id || p.id === v32.data.id);
+  assert.equal(gruptan.length, 1, "filtresiz listede de tek kart");
+  assert.equal(gruptan[0].id, urun.id, "stokta olan en ucuz varyant temsil eder");
+  assert.equal(kartlar[0].variantCount, 2);
+
+  // Ürün sayfası: seçici için kardeşler ve eksenler.
+  const storeSlug = (await magazaci.get("/api/me")).data.stores[0].slug;
+  const sayfa = (await new Client(app.base).get(`/api/products/${storeSlug}/${urun.slug}`)).data;
+  assert.deepEqual(sayfa.variantAxes, ["Kapasite", "Renk"]);
+  assert.deepEqual(sayfa.variantOptions, { Kapasite: "16 GB", Renk: "Siyah" });
+  assert.equal(sayfa.variants.length, 2);
+  assert.ok(sayfa.variants.some((v: Row) => v.sku === sku32 && v.stock === 3 && v.price.cents === 180000));
+
+  // Sepet ve sipariş: varyant açıklaması; stok varyant başına düşer.
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: v32.data.id, quantity: 2 });
+  const sepet = (await misafir.get("/api/cart")).data;
+  assert.equal(sepet.items[0].variantLabel, "Kapasite: 32 GB · Renk: Siyah");
+  const siparis = await misafir.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  const kalem = await app.pool.query(
+    "SELECT oi.variant_label, oi.product_sku FROM order_items oi JOIN order_packages op ON op.id = oi.package_id WHERE op.order_id = $1",
+    [siparis.data.orderId]
+  );
+  assert.deepEqual([kalem.rows[0].variant_label, kalem.rows[0].product_sku], ["Kapasite: 32 GB · Renk: Siyah", sku32]);
+  const stoklar = await app.pool.query("SELECT id, stock FROM products WHERE id = ANY($1::uuid[])", [[urun.id, v32.data.id]]);
+  const stok = Object.fromEntries(stoklar.rows.map((r) => [r.id, r.stock]));
+  assert.deepEqual([stok[urun.id], stok[v32.data.id]], [5, 1], "yalnızca satılan varyantın stoğu düştü");
+  // Seçenek sonradan değişse de sipariş kaydı değişmez.
+  assert.equal(
+    (await magazaci.put(`/api/stores/${storeId}/products/${v32.data.id}/variant`, { groupId: grup.data.id, options: { Kapasite: "32 GB", Renk: "Gece Siyahı" } })).status,
+    200
+  );
+  const sonra = await app.pool.query(
+    "SELECT oi.variant_label FROM order_items oi JOIN order_packages op ON op.id = oi.package_id WHERE op.order_id = $1",
+    [siparis.data.orderId]
+  );
+  assert.equal(sonra.rows[0].variant_label, "Kapasite: 32 GB · Renk: Siyah");
+
+  // Mağaza yalıtımı: başka mağaza bu grubu kullanamaz, ürünü göremez.
+  const oyuncu = new Client(app.base);
+  assert.ok((await oyuncu.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const oyuncuMagaza = (await oyuncu.get("/api/me")).data.stores[0].id as string;
+  const yabanci = await oyuncu.post(`/api/stores/${oyuncuMagaza}/products`, { ...govde, name: `Yabancı ${Date.now()}`, sku: `Y-${Date.now()}` });
+  assert.equal(yabanci.status, 201, JSON.stringify(yabanci.data));
+  assert.equal(
+    (await oyuncu.put(`/api/stores/${oyuncuMagaza}/products/${yabanci.data.id}/variant`, { groupId: grup.data.id, options: { Kapasite: "8 GB", Renk: "Beyaz" } })).status,
+    404
+  );
+  assert.equal((await oyuncu.get(`${urunYolu}/variants`)).status, 403);
+
+  // Gruptan çıkarma: grup boşalınca silinir.
+  assert.equal((await magazaci.put(`/api/stores/${storeId}/products/${v32.data.id}/variant`, { groupId: null })).status, 200);
+  assert.equal((await magazaci.put(`${urunYolu}/variant`, { groupId: null })).status, 200);
+  const kalan = await app.pool.query("SELECT COUNT(*)::int AS n FROM product_variant_groups WHERE id = $1", [grup.data.id]);
+  assert.equal(kalan.rows[0].n, 0);
+});

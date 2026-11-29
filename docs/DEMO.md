@@ -93,6 +93,13 @@ varsa adetler toplanır, stok sınırı aşılmaz).
 4. Ürün düzenleme sayfasının altındaki **Stok geçmişi**: her değişim nedeniyle (sipariş, iptal,
    iade, garanti değişimi, elle düzeltme) ve "defter toplamı = stok" mutabakatıyla görünür.
 
+### 4c. Varyantlar
+
+1. Ürün düzenleme → **Varyantlar** → "Bu ürünü varyantlı yap" (ör. seçenek türü `Kapasite`).
+2. "Yeni varyant ekle": seçenek, stok kodu, fiyat ve stok.
+3. Vitrinde grup tek kartta "2 seçenek" olarak görünür; ürün sayfasında seçici kardeş varyanta
+   geçer. Sepet ve siparişte varyant açıklaması yazar; stok yalnızca seçilen varyanttan düşer.
+
 ### 4a. Mal kabul
 
 1. Mağaza paneli → **Mal kabul** → Tedarikçiler sekmesi → tedarikçi ekle.

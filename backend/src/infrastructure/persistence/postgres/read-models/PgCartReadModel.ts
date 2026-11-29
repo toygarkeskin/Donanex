@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
+import { VARIANT_LABEL } from "../variantSql";
 import type { CartLine } from "../../../../domain/ordering/Cart";
 import type { CartProductRow, CartReadModel } from "../../../../application/shared/contracts";
 
@@ -39,7 +40,7 @@ export class PgCartReadModel implements CartReadModel {
     const { rows } = await this.db.query(
       `SELECT ci.product_id AS "productId", ci.quantity,
               p.name, p.slug, p.image_url AS "imageUrl", p.price_cents AS "priceCents",
-              p.stock, p.status, p.store_id AS "storeId",
+              p.stock, p.status, p.store_id AS "storeId", ${VARIANT_LABEL("p")} AS "variantLabel",
               s.name AS "storeName", s.slug AS "storeSlug", s.status AS "storeStatus"
        FROM cart_items ci
        JOIN products p ON p.id = ci.product_id
@@ -62,7 +63,8 @@ export class PgCartReadModel implements CartReadModel {
         status: row.storeStatus === "active" ? row.status : "unavailable",
         storeId: row.storeId,
         storeName: row.storeName,
-        storeSlug: row.storeSlug
+        storeSlug: row.storeSlug,
+        variantLabel: row.variantLabel ?? null
       }))
     };
   }

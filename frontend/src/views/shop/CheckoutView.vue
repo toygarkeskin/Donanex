@@ -247,7 +247,10 @@ onMounted(async () => {
         <h2 class="text-base font-semibold text-ink-900">Özet</h2>
         <ul class="mt-4 space-y-3 text-sm">
           <li v-for="item in cart.items" :key="item.productId" class="flex justify-between gap-3">
-            <span class="min-w-0 flex-1 truncate text-ink-600">{{ item.name }} × {{ item.quantity }}</span>
+            <span class="min-w-0 flex-1 truncate text-ink-600">
+              {{ item.name }} × {{ item.quantity }}
+              <span v-if="item.variantLabel" class="block truncate text-xs text-ink-500">{{ item.variantLabel }}</span>
+            </span>
             <span class="font-medium">{{ money(item.lineTotal) }}</span>
           </li>
         </ul>

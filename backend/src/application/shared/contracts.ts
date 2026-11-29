@@ -18,6 +18,7 @@
 import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/AccessPolicy";
 import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
 import type { ReceiptInput, SupplierInput } from "../../domain/catalog/GoodsReceipt";
+import type { VariantGroupInput } from "../../domain/catalog/Variant";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
 import type { CartLine } from "../../domain/ordering/Cart";
 import type { OrderRef } from "../../domain/ordering/orderReference";
@@ -471,6 +472,7 @@ export interface Repositories {
   readonly coupons: CouponRepository;
   readonly inventory: InventoryRepository;
   readonly riskReviews: RiskReviewRepository;
+  readonly variants: VariantRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -655,6 +657,27 @@ export interface SystemReadModel {
 export interface RequestMetricsPort {
   record(key: string, status: number, durationMs: number): void;
   snapshot(): Row;
+}
+
+export interface VariantReadModel {
+  forProduct(storeId: string, productId: string): Promise<Row | null>;
+}
+
+export interface VariantRepository {
+  createGroup(input: VariantGroupInput & { id: string; storeId: string }): Promise<Row>;
+  findGroup(storeId: string, groupId: string): Promise<Row | null>;
+  lockProduct(storeId: string, productId: string): Promise<Row | null>;
+  conflicts(
+    storeId: string,
+    input: { groupId: string; key: string; sku: string; exceptProductId: string | null }
+  ): Promise<{ option: boolean; sku: boolean }>;
+  skuTaken(storeId: string, sku: string, exceptProductId: string): Promise<boolean>;
+  setProductVariant(
+    storeId: string,
+    productId: string,
+    variant: { groupId: string; options: Record<string, string>; key: string } | null
+  ): Promise<Row | null>;
+  removeGroupIfEmpty(storeId: string, groupId: string): Promise<void>;
 }
 
 /** Sipariş risk sinyalleri (puan domain'de hesaplanır). */
@@ -926,6 +949,7 @@ export interface Services {
   readonly personalDataReadModel: PersonalDataReadModel;
   readonly reconciliationReadModel: ReconciliationReadModel;
   readonly riskReadModel: RiskReadModel;
+  readonly variantReadModel: VariantReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

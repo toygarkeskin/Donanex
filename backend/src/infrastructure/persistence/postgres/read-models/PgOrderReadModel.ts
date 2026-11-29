@@ -28,6 +28,7 @@ const ITEMS = `
       'productId', oi.product_id,
       'name', oi.product_name,
       'sku', oi.product_sku,
+      'variantLabel', oi.variant_label,
       'imageUrl', oi.product_image_url,
       'quantity', oi.quantity,
       'unitPrice', ${money("oi.unit_price_cents")},

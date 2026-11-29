@@ -2,6 +2,7 @@
 
 import type { Db } from "../pool";
 import type { ProductRepository, Row } from "../../../../application/shared/contracts";
+import { VARIANT_LABEL } from "../variantSql";
 
 const COLUMNS = `
   id, store_id AS "storeId", category_id AS "categoryId", brand_id AS "brandId", slug, sku, name, description,
@@ -163,7 +164,7 @@ export class PgProductRepository implements ProductRepository {
   async lockForOrder(productIds: readonly string[]): Promise<Map<string, Row>> {
     const { rows } = await this.db.query(
       `SELECT p.id, p.name, p.sku, p.price_cents AS "priceCents", p.stock, p.status,
-              p.image_url AS "imageUrl", p.store_id AS "storeId",
+              p.image_url AS "imageUrl", p.store_id AS "storeId", ${VARIANT_LABEL("p")} AS "variantLabel",
               s.name AS "storeName", s.status AS "storeStatus"
        FROM products p
        JOIN stores s ON s.id = p.store_id

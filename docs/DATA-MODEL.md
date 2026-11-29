@@ -62,6 +62,13 @@ tamamlanır, hepsi iptal olduysa sipariş iptal olur.
 `order_packages.stock_released` bayrağı stoğun yalnızca bir kez iade edilmesini sağlar. Stoğu iade
 edilmiş bir paket yeniden aktif bir duruma alınamaz; aksi halde aynı stok ikinci kez satılabilirdi.
 
+**Varyantlar.** `product_variant_groups` (mağazaya bağlı, `axes` 1–3 eksen) ve `products`
+üzerinde `variant_group_id`, `variant_options` (JSON), `variant_key` (karşılaştırma anahtarı).
+Bileşik dış anahtar `(variant_group_id, store_id)` ürünün yalnızca kendi mağazasının grubuna
+girmesini veritabanında garanti eder. Grupta seçenek ve SKU tekildir (kısmi tekil dizinler). Her
+varyant ayrı ürün satırı olduğu için stok, stok defteri, sepet, sipariş, mal kabul, iade ve kupon
+değişmeden varyant başına çalışır. `order_items.variant_label` sipariş anındaki açıklamadır.
+
 **Para iadesi türleri.** `refunds.kind`: `return` (iade talebi), `warranty` (garanti), `manual` (elle
 "iade edildi"), `cancellation` (ödenmiş paketin iptali). Tablo yalnızca eklenir; mutabakat raporu
 tahsilat, sipariş ve iade kayıtlarını karşılaştırır.

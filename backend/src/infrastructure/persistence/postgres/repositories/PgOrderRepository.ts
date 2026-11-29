@@ -72,8 +72,8 @@ export class PgOrderRepository implements OrderRepository {
         // ürün sonradan değişse de geçmiş sipariş bozulmaz.
         await this.db.query(
           `INSERT INTO order_items
-             (id, package_id, product_id, product_name, product_sku, product_image_url, unit_price_cents, quantity, discount_cents)
-           VALUES (gen_random_uuid(), $1, $2, $3, $7, $4, $5, $6, $8)`,
+             (id, package_id, product_id, product_name, product_sku, product_image_url, unit_price_cents, quantity, discount_cents, variant_label)
+           VALUES (gen_random_uuid(), $1, $2, $3, $7, $4, $5, $6, $8, $9)`,
           [
             packageRows[0].id,
             item.productId,
@@ -82,7 +82,8 @@ export class PgOrderRepository implements OrderRepository {
             item.unitPrice.cents,
             item.quantity,
             item.productSku ?? null,
-            item.discount?.cents ?? 0
+            item.discount?.cents ?? 0,
+            item.variantLabel ?? null
           ]
         );
       }

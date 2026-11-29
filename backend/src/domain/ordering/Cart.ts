@@ -24,6 +24,7 @@ export interface CartProduct {
   readonly storeId: string;
   readonly storeName: string;
   readonly storeSlug: string;
+  readonly variantLabel?: string | null;
   readonly imageUrl: string;
 }
 
@@ -38,6 +39,7 @@ export interface CartItemView {
   readonly storeId?: string;
   readonly storeName?: string;
   readonly storeSlug?: string;
+  readonly variantLabel?: string | null;
   readonly unitPrice?: MoneyView;
   readonly quantity: number;
   readonly lineTotal?: MoneyView;
@@ -119,6 +121,7 @@ export class Cart {
         storeId: product.storeId,
         storeName: product.storeName,
         storeSlug: product.storeSlug,
+        variantLabel: product.variantLabel ?? null,
         unitPrice: product.price.toJSON(),
         quantity: line.quantity,
         lineTotal: product.price.multiply(line.quantity).toJSON(),

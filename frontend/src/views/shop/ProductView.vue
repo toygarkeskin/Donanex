@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { money } from "../../lib/format";
 import { useCartStore } from "../../stores/cart";
@@ -21,6 +21,7 @@ const route = useRoute();
 const cart = useCartStore();
 const toast = useToastStore();
 
+const router = useRouter();
 const product = ref(null);
 const loading = ref(true);
 const notFound = ref(false);
@@ -74,7 +75,9 @@ async function benzerleriYukle() {
   if (!product.value?.categorySlug) return;
   try {
     const sonuc = await api.get(`/products?category=${encodeURIComponent(product.value.categorySlug)}&pageSize=8`);
-    benzerler.value = (sonuc.items ?? []).filter((aday) => aday.id !== product.value.id).slice(0, 4);
+    // Aynı ürünün diğer varyantları "benzer" sayılmaz; onlar seçicide.
+    const kardesler = new Set([product.value.id, ...(product.value.variants ?? []).map((v) => v.id)]);
+    benzerler.value = (sonuc.items ?? []).filter((aday) => !kardesler.has(aday.id)).slice(0, 4);
   } catch {
     /* öneri getirilemezse sayfa olduğu gibi çalışır */
   }
@@ -115,6 +118,30 @@ async function addToCart() {
 
 onMounted(load);
 watch(() => route.fullPath, load);
+
+/*
+ * Varyant seçici. Her varyant ayrı bir ürün (kendi SKU'su, stoğu, fiyatı);
+ * seçim kardeş ürünün adresine gider. Bir eksende değer seçilince diğer
+ * eksenler korunmaya çalışılır; o birleşim yoksa o değere sahip ilk varyant.
+ */
+const eksenler = computed(() => product.value?.variantAxes || []);
+const varyantlar = computed(() => product.value?.variants || []);
+function eksenDegerleri(eksen) {
+  return [...new Set(varyantlar.value.map((v) => v.options?.[eksen]).filter(Boolean))];
+}
+function varyantBul(eksen, deger) {
+  const secili = { ...(product.value?.variantOptions || {}), [eksen]: deger };
+  return (
+    varyantlar.value.find((v) => eksenler.value.every((e) => v.options?.[e] === secili[e])) ||
+    varyantlar.value.find((v) => v.options?.[eksen] === deger)
+  );
+}
+function varyantSec(eksen, deger) {
+  const v = varyantBul(eksen, deger);
+  if (v && v.slug !== product.value.slug) {
+    router.replace({ name: "product", params: { storeSlug: product.value.storeSlug, productSlug: v.slug } });
+  }
+}
 </script>
 
 <template>
@@ -270,6 +297,34 @@ watch(() => route.fullPath, load);
         ekranda flex-wrap devreye girer: yatay kaydırma yerine düzgün bir
         alt satır.
       -->
+      <!-- Varyant seçici: her eksen için değer düğmeleri. -->
+      <div v-if="eksenler.length && varyantlar.length > 1" class="mt-4 space-y-3">
+        <div v-for="eksen in eksenler" :key="eksen">
+          <p class="mb-1.5 text-xs font-semibold text-ink-600">
+            {{ eksen }}: <span class="font-normal text-ink-900">{{ product.variantOptions?.[eksen] }}</span>
+          </p>
+          <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="eksen">
+            <button
+              v-for="deger in eksenDegerleri(eksen)"
+              :key="deger"
+              type="button"
+              role="radio"
+              :aria-checked="product.variantOptions?.[eksen] === deger"
+              class="rounded-lg border px-3 py-1.5 text-sm transition"
+              :class="[
+                product.variantOptions?.[eksen] === deger
+                  ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700'
+                  : 'border-ink-200 text-ink-700 hover:border-brand-300',
+                varyantBul(eksen, deger)?.stock > 0 ? '' : 'opacity-50 line-through'
+              ]"
+              @click="varyantSec(eksen, deger)"
+            >
+              {{ deger }}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="card mt-4 p-3 sm:p-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div v-if="product.stock > 0" class="flex items-end gap-2">
