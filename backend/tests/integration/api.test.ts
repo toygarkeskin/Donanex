@@ -3211,6 +3211,70 @@ test("yönetici güvenlik panosu: hatalı girişler kaydedilir, hedef hesap ve o
   assert.equal(yonetimOlayi.items[0].byOther, true);
 });
 
+test("kurtarma kodları: parolayla üretilir, e-posta kodu yerine bir kez kullanılır, diğer oturumları kapatır", opts, async () => {
+  const email = `kurtarma${Date.now()}@example.com`;
+  const parola = "KurtarmaTest2026";
+  const masaustu = new Client(app.base);
+  assert.equal((await masaustu.post("/api/auth/register", { fullName: "Kurtarma Deneme", email, password: parola })).status, 201);
+  assert.ok((await masaustu.signIn(email, parola)).ok);
+  assert.equal((await masaustu.get("/api/me/security")).data.recoveryCodesRemaining, 0);
+
+  // Üretim: mevcut parola şart; kodların açık hâli yalnızca bu yanıtta.
+  assert.equal((await masaustu.post("/api/me/recovery-codes", { currentPassword: "Yanlis12345" })).status, 401);
+  assert.equal((await new Client(app.base).post("/api/me/recovery-codes", { currentPassword: parola })).status, 401);
+  const sira = app.outbox.messages.length;
+  const uret = await masaustu.post("/api/me/recovery-codes", { currentPassword: parola });
+  assert.equal(uret.status, 200, JSON.stringify(uret.data));
+  assert.equal(uret.data.codes.length, 10);
+  assert.ok(uret.data.codes.every((k: string) => /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(k)));
+  assert.equal(new Set(uret.data.codes).size, 10, "kodlar benzersiz");
+  assert.equal(uret.headers.get("cache-control"), "no-store");
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject === "Kurtarma kodlarınız yenilendi", 5000, sira));
+  const kayit = await app.pool.query("SELECT code_hash FROM recovery_codes rc JOIN users u ON u.id = rc.user_id WHERE u.email = $1", [email]);
+  assert.equal(kayit.rows.length, 10);
+  const acik = uret.data.codes.map((k: string) => k.replace("-", ""));
+  assert.ok(kayit.rows.every((r) => !acik.includes(r.code_hash)), "veritabanında açık kod yok");
+  const denetim = await app.pool.query("SELECT metadata::text AS m FROM audit_log WHERE action = 'user.recovery_codes_generated' ORDER BY id DESC LIMIT 1");
+  assert.ok(!acik.some((k: string) => denetim.rows[0].m.includes(k)), "denetim kaydında kod yok");
+  assert.equal((await masaustu.get("/api/me/security")).data.recoveryCodesRemaining, 10);
+
+  // Telefon: parola + kurtarma kodu (e-posta kodu yerine).
+  const telefon = new Client(app.base);
+  const kurtarmaGirisi = async (istemci: Client, kod: string) => {
+    const authRequestId = await girisIstegi(istemci);
+    const kodSirasi = app.outbox.messages.length;
+    const adim = await istemci.post("/api/auth/sign-in", { email, password: parola, authRequestId });
+    assert.equal(adim.status, 200);
+    // Parola adımı e-posta kodu da gönderiyor; geç gelip sonraki girişin kodu sanılmasın.
+    await app.outbox.waitFor((m) => m.to === email && m.subject === "Donanex giriş kodunuz", 5000, kodSirasi);
+    return istemci.post("/api/auth/sign-in/verify", { challengeId: adim.data.challengeId, recoveryCode: kod, authRequestId, rememberDevice: true });
+  };
+  assert.equal((await kurtarmaGirisi(telefon, "AAAA-BBBB")).status, 401, "uydurma kod");
+  const kullanilan = uret.data.codes[0] as string;
+  const sira2 = app.outbox.messages.length;
+  const giris = await kurtarmaGirisi(telefon, kullanilan.toLowerCase().replace("-", " "));
+  assert.equal(giris.status, 200, JSON.stringify(giris.data));
+  assert.ok(!telefon.cookies.dnx_dev, "kurtarma koduyla girişte cihaz hatırlanmaz");
+  assert.equal((await masaustu.get("/api/me")).status, 401, "diğer oturumların erişim jetonu hemen düşer");
+  assert.ok(
+    await app.outbox.waitFor((m) => m.to === email && m.subject === "Hesabınıza kurtarma koduyla giriş yapıldı", 5000, sira2),
+    "hesap sahibine e-posta"
+  );
+
+  // Aynı kod ikinci kez çalışmaz; kalan 9.
+  assert.equal((await kurtarmaGirisi(new Client(app.base), kullanilan)).status, 401, "tek kullanımlık");
+  const yeniMasaustu = new Client(app.base);
+  const yeniGiris = await yeniMasaustu.signIn(email, parola);
+  assert.ok(yeniGiris.ok, JSON.stringify(yeniGiris));
+  const ozet = (await yeniMasaustu.get("/api/me/security")).data;
+  assert.equal(ozet.recoveryCodesRemaining, 9);
+  assert.ok(ozet.events.some((e: Row) => e.action === "user.recovery_code_used"));
+
+  // Yeniden üretince eski kodların hepsi geçersiz.
+  assert.equal((await yeniMasaustu.post("/api/me/recovery-codes", { currentPassword: parola })).status, 200);
+  assert.equal((await kurtarmaGirisi(new Client(app.base), uret.data.codes[1])).status, 401, "eski kod geçersiz");
+});
+
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {
   const { magazaci, storeId, urun, stokOku } = await denemeUrunu("80.00", 10);
   const alici = new Client(app.base);

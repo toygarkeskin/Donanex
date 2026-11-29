@@ -269,6 +269,7 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 | `DELETE /api/me/sessions/:id` | Oturumu uzaktan kapatır; o oturumun erişim jetonu hemen `401` alır, yenileme jetonları iptal. Başkasının oturumu `404`. |
 | `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
 | `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |
+| `POST /api/me/recovery-codes` | `{ currentPassword }` → `{ codes: ["ABCD-EFGH", …10], remaining }`. Eski kodların hepsi geçersiz olur; açık kodlar yalnızca bu yanıtta (`Cache-Control: no-store`), sunucuda HMAC özetleri. Kalan sayı `GET /api/me/security` → `recoveryCodesRemaining` |
 | `POST /api/me/email/verification` | Yeni e-posta doğrulama bağlantısı gönderir (3 gün geçerli; önceki bağlantı geçersiz olur). Adres zaten doğrulanmışsa göndermez: `{ sent: false, alreadyVerified: true }`. 15 dakikada 5 istek. |
 
 ## İade (cayma)
@@ -304,3 +305,11 @@ Teslim edilen paketteki ürün için **teslimden itibaren 2 yıl** içinde arız
 Sipariş detayında her paket `warrantyUntil` ve `warrantyClaims[]` taşır (misafir takibinde yok).
 Olaylar: `warranty.requested` (mağazaya bildirim), `warranty.approved`, `warranty.rejected`,
 `warranty.resolved` (müşteriye e-posta ve bildirim).
+
+## Hesap kurtarma kodları
+
+E-postasına erişemeyen kullanıcı girişin ikinci adımında e-posta kodu yerine kurtarma kodu verir:
+`POST /api/auth/sign-in/verify` `{ challengeId, recoveryCode: "ABCD-EFGH", authRequestId }`. Parola adımı yine
+zorunlu; yanlış kod e-posta koduyla aynı deneme sayacını (5) harcar. Kod tek kullanımlıktır (atomik
+tüketim). Başarılı girişte diğer bütün oturumlar ve hatırlanan cihazlar kapatılır, cihaz hatırlanmaz,
+hesap sahibine e-posta ve bildirim gider (`user.recovery_code_used`). Denetim kaydında kodların kendisi tutulmaz.

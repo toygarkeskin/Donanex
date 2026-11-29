@@ -53,6 +53,7 @@ export class GetSecurityOverviewHandler implements Handler<GetSecurityOverviewQu
       sessions: oturumlar.map((o) => ({ ...o, current: o.id === currentSessionId })),
       passkeyCount: passkeyler.length,
       trustedDeviceCount: sayim.trustedDevices,
+      recoveryCodesRemaining: sayim.recoveryCodes,
       events: olaylar
     };
   }

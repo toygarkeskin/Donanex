@@ -134,6 +134,28 @@ const templates: Record<string, Template> = {
     }
   ],
 
+  "user.recovery_codes_generated": ({ aggregateId }) => [
+    {
+      scope: "user",
+      scopeId: aggregateId,
+      kind: "user.recovery_codes_generated",
+      title: "Kurtarma kodları yenilendi",
+      body: "Eski kodlar artık çalışmaz. Siz yapmadıysanız parolanızı değiştirin.",
+      url: "/hesabim/ayarlar"
+    }
+  ],
+
+  "user.recovery_code_used": ({ aggregateId, payload }) => [
+    {
+      scope: "user",
+      scopeId: aggregateId,
+      kind: "user.recovery_code_used",
+      title: "Kurtarma koduyla giriş yapıldı",
+      body: `Diğer oturumlar kapatıldı. Kalan kod: ${String(payload.remaining ?? "?")}. Siz değilseniz parolanızı değiştirin.`,
+      url: "/hesabim/guvenlik"
+    }
+  ],
+
   "user.passkey_removed": ({ aggregateId, payload }) => [
     {
       scope: "user",

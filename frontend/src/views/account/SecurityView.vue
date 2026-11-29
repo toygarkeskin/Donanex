@@ -66,9 +66,11 @@ const OLAY = {
   "user.trusted_devices_forgotten": "Hatırlanan cihazlar unutturuldu",
   "user.signin_failed": "Hatalı parolayla giriş denemesi",
   "user.signin_blocked": "Askıdaki hesaba giriş denemesi",
-  "user.sessions_revoked_by_admin": "Yönetici bütün oturumları kapattı"
+  "user.sessions_revoked_by_admin": "Yönetici bütün oturumları kapattı",
+  "user.recovery_codes_generated": "Kurtarma kodları yenilendi",
+  "user.recovery_code_used": "Kurtarma koduyla giriş yapıldı"
 };
-const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey" };
+const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu" };
 const UYARI = new Set(["user.login_code_locked", "user.passkey_failed", "user.signin_failed", "user.signin_blocked"]);
 
 const seviye = computed(() =>

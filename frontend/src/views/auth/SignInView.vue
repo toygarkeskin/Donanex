@@ -41,7 +41,25 @@ const kodAlani = ref(null);
 const bekleme = ref(0);
 let sayac = null;
 
-const kodTam = computed(() => /^\d{6}$/.test(kod.value.replace(/\s+/g, "")));
+/*
+ * E-postaya erişilemiyorsa: e-posta kodu yerine tek kullanımlık kurtarma kodu
+ * ("ABCD-EFGH", Ayarlar'da üretilir). Parola yine şart; kod kullanılınca
+ * sunucu diğer bütün oturumları kapatıyor ve hesap sahibine e-posta gidiyor.
+ */
+const kurtarmaModu = ref(false);
+const kurtarmaKodu = ref("");
+const kodTam = computed(() =>
+  kurtarmaModu.value
+    ? /^[A-Za-z2-9]{8}$/.test(kurtarmaKodu.value.replace(/[\s-]+/g, ""))
+    : /^\d{6}$/.test(kod.value.replace(/\s+/g, ""))
+);
+
+function kurtarmayaGec(acik) {
+  kurtarmaModu.value = acik;
+  kurtarmaKodu.value = "";
+  error.value = "";
+  info.value = "";
+}
 
 /**
  * Giriş formu uygulamanın içindedir, ama akış standart OAuth yetkilendirme
@@ -135,11 +153,12 @@ async function dogrula() {
   info.value = "";
   submitting.value = true;
   try {
-    const result = await gonder("/auth/sign-in/verify", {
-      challengeId: challengeId.value,
-      code: kod.value,
-      rememberDevice: hatirla.value
-    });
+    const result = await gonder(
+      "/auth/sign-in/verify",
+      kurtarmaModu.value
+        ? { challengeId: challengeId.value, recoveryCode: kurtarmaKodu.value }
+        : { challengeId: challengeId.value, code: kod.value, rememberDevice: hatirla.value }
+    );
     if (result) bitir(result);
   } catch (requestError) {
     submitting.value = false;
@@ -147,6 +166,7 @@ async function dogrula() {
     if (/yeniden giriş/i.test(requestError.message)) geriDon();
     error.value = requestError.message;
     kod.value = "";
+    kurtarmaKodu.value = "";
     await nextTick();
     kodAlani.value?.focus();
   }
@@ -206,6 +226,8 @@ function geriDon() {
   adim.value = "parola";
   challengeId.value = null;
   kod.value = "";
+  kurtarmaModu.value = false;
+  kurtarmaKodu.value = "";
   form.password = "";
   clearInterval(sayac);
   bekleme.value = 0;
@@ -225,8 +247,12 @@ function kodGirildi(olay) {
       <p class="mt-1 text-sm text-ink-500">Hesabınıza girerek siparişlerinizi takip edin.</p>
     </template>
     <template v-else>
-      <h1 class="text-xl font-bold text-ink-900">Doğrulama kodu</h1>
-      <p class="mt-1 text-sm text-ink-500">
+      <h1 class="text-xl font-bold text-ink-900">{{ kurtarmaModu ? "Kurtarma kodu" : "Doğrulama kodu" }}</h1>
+      <p v-if="kurtarmaModu" class="mt-1 text-sm text-ink-500">
+        Ayarlar'da oluşturduğunuz kurtarma kodlarından birini girin. Her kod bir kez kullanılır; girişten sonra
+        diğer cihazlardaki oturumlarınız güvenlik için kapatılır.
+      </p>
+      <p v-else class="mt-1 text-sm text-ink-500">
         <strong class="text-ink-700">{{ maskedEmail }}</strong> adresine 6 haneli bir kod gönderdik. Kod 10 dakika geçerli.
       </p>
     </template>
@@ -284,6 +310,33 @@ function kodGirildi(olay) {
       <p class="mt-2 text-center text-xs text-ink-500">Parmak izi, yüz tanıma ya da cihaz PIN'iyle; parola gerekmez.</p>
     </div>
 
+    <form v-else-if="adim === 'kod' && kurtarmaModu" class="mt-5 space-y-4" @submit.prevent="dogrula">
+      <FormField id="kurtarma-kodu" label="Kurtarma kodu" required hint="Büyük-küçük harf ve tire fark etmez.">
+        <input
+          id="kurtarma-kodu"
+          ref="kodAlani"
+          v-model="kurtarmaKodu"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="11"
+          required
+          placeholder="ABCD-EFGH"
+          class="field text-center font-mono text-xl uppercase tracking-[0.3em]"
+        />
+      </FormField>
+      <button type="submit" class="btn-primary w-full" :disabled="submitting || !kodTam">
+        {{ submitting ? "Doğrulanıyor…" : "Kurtarma koduyla giriş yap" }}
+      </button>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <button type="button" class="font-medium text-ink-500 hover:text-ink-800" @click="geriDon">← Farklı hesap</button>
+        <button type="button" class="font-medium text-brand-600 hover:text-brand-700" @click="kurtarmayaGec(false)">
+          E-posta koduna dön
+        </button>
+      </div>
+    </form>
+
     <form v-else-if="adim === 'kod'" class="mt-5 space-y-4" @submit.prevent="dogrula">
       <FormField id="giris-kodu" label="Doğrulama kodu" required>
         <input
@@ -324,6 +377,12 @@ function kodGirildi(olay) {
           {{ bekleme > 0 ? `Yeni kod (${bekleme} sn)` : "Kodu yeniden gönder" }}
         </button>
       </div>
+      <p class="border-t border-ink-100 pt-3 text-center text-sm text-ink-500">
+        E-postanıza erişemiyor musunuz?
+        <button type="button" class="font-semibold text-brand-600 hover:text-brand-700" @click="kurtarmayaGec(true)">
+          Kurtarma kodu kullanın
+        </button>
+      </p>
     </form>
 
     <p v-else class="mt-5 text-sm text-ink-500">Giriş ekranı hazırlanıyor…</p>

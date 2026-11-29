@@ -127,6 +127,7 @@ export function authRoutes({
       new VerifySignInCodeCommand({
         challengeId: req.body?.challengeId,
         code: req.body?.code,
+        recoveryCode: req.body?.recoveryCode,
         rememberDevice: req.body?.rememberDevice,
         guestCartId: req.guestCartId
       }),

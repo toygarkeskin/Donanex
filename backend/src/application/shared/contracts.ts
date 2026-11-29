@@ -132,6 +132,14 @@ export interface LoginChallenge {
   readonly expiresAt: Date;
 }
 
+/** Tek kullanımlık hesap kurtarma kodları (yalnızca özetleri). */
+export interface RecoveryCodeRepository {
+  replaceAll(userId: string, hashes: readonly string[]): Promise<void>;
+  /** Kullanılmamış kodu atomik olarak tüketir; yoksa ya da kullanılmışsa false. */
+  consume(userId: string, hash: string, now: Date): Promise<boolean>;
+  remaining(userId: string): Promise<number>;
+}
+
 export interface LoginChallengeRepository {
   create(input: { id: string; userId: string; codeHash: string; expiresAt: Date }): Promise<void>;
   lock(id: string): Promise<LoginChallenge | null>;
@@ -441,6 +449,7 @@ export interface Repositories {
   readonly oauth: OAuthRepository;
   readonly verificationTokens: VerificationTokenRepository;
   readonly loginChallenges: LoginChallengeRepository;
+  readonly recoveryCodes: RecoveryCodeRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -576,7 +585,10 @@ export interface UserReadModel {
   /** Kullanıcının son güvenlik olayları (giriş, parola, passkey, oturum…). */
   listSecurityEvents(userId: string, limit: number): Promise<Row[]>;
   /** Güvenlik puanının dayandığı sayımlar. */
-  securityCounts(userId: string, now: Date): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean }>;
+  securityCounts(
+    userId: string,
+    now: Date
+  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number }>;
 }
 
 export interface SupportReadModel {

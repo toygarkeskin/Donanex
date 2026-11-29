@@ -18,6 +18,8 @@ export const SECURITY_ACTIONS = [
   "user.session_revoked",
   "user.other_sessions_revoked",
   "user.sessions_revoked_by_admin",
+  "user.recovery_codes_generated",
+  "user.recovery_code_used",
   "user.suspended",
   "user.active",
   "role.assigned",

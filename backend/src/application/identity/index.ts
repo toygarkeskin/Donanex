@@ -39,6 +39,7 @@ import * as RevokeSession from "./commands/RevokeSession";
 import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
 import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
 import * as RevokeUserSessions from "./commands/RevokeUserSessions";
+import * as GenerateRecoveryCodes from "./commands/GenerateRecoveryCodes";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 
 const context = defineContext({
@@ -74,6 +75,7 @@ const context = defineContext({
     RevokeOtherSessions,
     ForgetTrustedDevices,
     RevokeUserSessions,
+    GenerateRecoveryCodes,
   },
   queries: {
     GetAuthorizationRequest,

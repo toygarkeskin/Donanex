@@ -5,20 +5,37 @@ import { UnauthorizedError, ForbiddenError } from "../../../domain/shared/errors
 import { UserStatus } from "../../../domain/identity/User";
 import { isUuid } from "../../../domain/shared/guards";
 import { finishSignIn, loginCodeHash, type SignedIn } from "../services/loginCode";
-import { LOGIN_CODE_LENGTH, LOGIN_CODE_MAX_ATTEMPTS, TRUSTED_DEVICE_TTL_MS } from "../authPolicy";
+import {
+  LOGIN_CODE_LENGTH,
+  LOGIN_CODE_MAX_ATTEMPTS,
+  REVOKED_SESSION_MARK_SECONDS,
+  TRUSTED_DEVICE_TTL_MS,
+  revokedSessionKey
+} from "../authPolicy";
+import { normalizeRecoveryCode } from "../../../domain/identity/RecoveryCode";
+import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
 
 export class VerifySignInCodeCommand extends Command {
   readonly challengeId: unknown;
   readonly code: unknown;
+  /** E-postaya erişilemiyorsa e-posta kodu yerine tek kullanımlık kurtarma kodu. */
+  readonly recoveryCode: unknown;
   readonly rememberDevice: boolean;
   readonly guestCartId: string | null;
 
-  constructor(input?: { challengeId?: unknown; code?: unknown; rememberDevice?: unknown; guestCartId?: string | null }) {
+  constructor(input?: {
+    challengeId?: unknown;
+    code?: unknown;
+    recoveryCode?: unknown;
+    rememberDevice?: unknown;
+    guestCartId?: string | null;
+  }) {
     super();
     this.challengeId = input?.challengeId;
     this.code = input?.code;
+    this.recoveryCode = input?.recoveryCode;
     this.rememberDevice = input?.rememberDevice === true;
     this.guestCartId = input?.guestCartId ?? null;
   }
@@ -30,7 +47,7 @@ export interface SignInCodeVerified extends SignedIn {
 }
 
 type Sonuc =
-  | { durum: "tamam"; sonuc: SignInCodeVerified }
+  | { durum: "tamam"; sonuc: SignInCodeVerified; kapatilan: string[] }
   | { durum: "yanlis"; kalan: number }
   | { durum: "gecersiz"; mesaj: string };
 
@@ -43,25 +60,34 @@ const GECERSIZ = "Kodun süresi doldu ya da geçersiz. Lütfen yeniden giriş ya
  * atılıyor: hata işlemin içinde atılsaydı geri alma sayacı da geri alırdı
  * ve kod sınırsız denenebilirdi.
  */
+/*
+ * Kurtarma koduyla girildiğinde (e-postaya erişim yok, hesap ele geçirilmiş
+ * olabilir) diğer BÜTÜN oturumlar ve hatırlanan cihazlar kapatılıyor; hesap
+ * sahibine e-posta ve bildirim gidiyor.
+ */
 export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand, SignInCodeVerified, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly opaqueTokens: OpaqueTokens;
   private readonly clock: Clock;
+  private readonly cache: Cache;
 
-  constructor({ unitOfWork, opaqueTokens, clock }: { unitOfWork: UnitOfWork; opaqueTokens: OpaqueTokens; clock: Clock }) {
+  constructor({ unitOfWork, opaqueTokens, clock, cache }: { unitOfWork: UnitOfWork; opaqueTokens: OpaqueTokens; clock: Clock; cache: Cache }) {
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
     this.clock = clock;
+    this.cache = cache;
   }
 
   async handle(
-    { challengeId, code, rememberDevice, guestCartId }: VerifySignInCodeCommand,
+    { challengeId, code, recoveryCode, rememberDevice, guestCartId }: VerifySignInCodeCommand,
     context: UseCaseContext = {}
   ): Promise<SignInCodeVerified> {
     if (!isUuid(challengeId)) throw new UnauthorizedError(GECERSIZ);
+    const kurtarma = recoveryCode !== undefined && recoveryCode !== null && recoveryCode !== "";
+    const kurtarmaKodu = kurtarma ? normalizeRecoveryCode(recoveryCode) : null;
     // Boşluklu yapıştırma ("123 456") kabul ediliyor; geri kalan her şey rakam olmalı.
     const temiz = typeof code === "string" ? code.replace(/\s+/g, "") : "";
-    const bicimDogru = new RegExp(`^\\d{${LOGIN_CODE_LENGTH}}$`).test(temiz);
+    const bicimDogru = kurtarma ? kurtarmaKodu !== null : new RegExp(`^\\d{${LOGIN_CODE_LENGTH}}$`).test(temiz);
 
     const sonuc = await this.unitOfWork.run<Sonuc>(async (repos) => {
       const challenge = await repos.loginChallenges.lock(challengeId);
@@ -72,7 +98,11 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
         return { durum: "gecersiz", mesaj: GECERSIZ };
       }
 
-      if (!bicimDogru || loginCodeHash(this.opaqueTokens, challenge.id, temiz) !== challenge.codeHash) {
+      const dogru = kurtarma
+        ? bicimDogru &&
+          (await repos.recoveryCodes.consume(challenge.userId, this.opaqueTokens.hash(kurtarmaKodu as string), now))
+        : bicimDogru && loginCodeHash(this.opaqueTokens, challenge.id, temiz) === challenge.codeHash;
+      if (!dogru) {
         const deneme = await repos.loginChallenges.recordFailure(challenge.id);
         const kalan = LOGIN_CODE_MAX_ATTEMPTS - deneme;
         if (kalan <= 0) {
@@ -86,7 +116,7 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
           });
           return { durum: "gecersiz", mesaj: "Çok fazla hatalı deneme. Güvenliğiniz için lütfen yeniden giriş yapın." };
         }
-        return { durum: "yanlis", kalan };
+        return { durum: "yanlis", kalan, kurtarma } as Sonuc;
       }
 
       // Doğru kod: tek kullanımlık, hemen siliniyor.
@@ -104,11 +134,40 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
         opaqueTokens: this.opaqueTokens,
         clock: this.clock,
         context,
-        method: "kod"
+        method: kurtarma ? "kurtarma_kodu" : "kod"
       });
 
+      let kapatilan: string[] = [];
+      if (kurtarma) {
+        kapatilan = await repos.authSessions.listActiveIds(String(user.id), now, signedIn.session.sessionId);
+        for (const id of kapatilan) {
+          await repos.authSessions.revokeOwned(id, String(user.id));
+          await repos.oauth.revokeRefreshTokensForSession(id);
+        }
+        await repos.loginChallenges.revokeTrustedDevices(String(user.id));
+        const kalanKod = await repos.recoveryCodes.remaining(String(user.id));
+        await repos.outbox.add(
+          domainEvent(EventTypes.USER_RECOVERY_CODE_USED, "user", String(user.id), {
+            email: user.email,
+            fullName: user.fullName,
+            remaining: kalanKod,
+            revokedSessions: kapatilan.length,
+            ip: typeof context.ip === "string" ? context.ip : null
+          })
+        );
+        await repos.audit.record({
+          actorId: String(user.id),
+          action: "user.recovery_code_used",
+          resourceType: "user",
+          resourceId: String(user.id),
+          metadata: { remaining: kalanKod, revokedSessions: kapatilan.length },
+          context
+        });
+      }
+
       let trustedDevice: SignInCodeVerified["trustedDevice"] = null;
-      if (rememberDevice) {
+      // Kurtarma koduyla girişte cihaz hatırlanmaz: hesap şüpheli durumda.
+      if (rememberDevice && !kurtarma) {
         const token = this.opaqueTokens.generate();
         await repos.loginChallenges.trustDevice({
           userId: String(user.id),
@@ -118,13 +177,15 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
         trustedDevice = { token, maxAgeSeconds: Math.floor(TRUSTED_DEVICE_TTL_MS / 1000) };
       }
 
-      return { durum: "tamam", sonuc: { ...signedIn, trustedDevice } };
+      return { durum: "tamam", sonuc: { ...signedIn, trustedDevice }, kapatilan };
     });
 
     if (sonuc.durum === "yanlis") {
-      throw new UnauthorizedError(`Kod hatalı. ${sonuc.kalan} deneme hakkınız kaldı.`);
+      const ne = kurtarma ? "Kurtarma kodu hatalı ya da daha önce kullanılmış." : "Kod hatalı.";
+      throw new UnauthorizedError(`${ne} ${sonuc.kalan} deneme hakkınız kaldı.`);
     }
     if (sonuc.durum === "gecersiz") throw new UnauthorizedError(sonuc.mesaj);
+    await Promise.all(sonuc.kapatilan.map((id) => this.cache.set(revokedSessionKey(id), true, REVOKED_SESSION_MARK_SECONDS)));
     return sonuc.sonuc;
   }
 }

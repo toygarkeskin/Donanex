@@ -29,7 +29,8 @@ const BOLUMLER = [
   { id: "hesap", ad: "Hesap bilgileri" },
   { id: "eposta", ad: "E-posta" },
   { id: "parola", ad: "Parola" },
-  { id: "iki-adim", ad: "İki adımlı doğrulama" }
+  { id: "iki-adim", ad: "İki adımlı doğrulama" },
+  { id: "kurtarma", ad: "Kurtarma kodları" }
 ];
 
 const profile = reactive({ fullName: "", phone: "" });
@@ -40,13 +41,56 @@ const passwordError = ref("");
 const dogrulamaGonderiliyor = ref(false);
 const dogrulamaGonderildi = ref(false);
 const hatirlananCihaz = ref(null);
+const kalanKurtarmaKodu = ref(null);
+const kurtarmaParolasi = ref("");
+const kurtarmaUretiliyor = ref(false);
+const kurtarmaHatasi = ref("");
+/** Yeni üretilen kodlar: YALNIZCA bu ekranda bir kez gösterilir, hiçbir yere kaydedilmez. */
+const yeniKodlar = ref([]);
 
 async function cihazSayisiniYukle() {
   try {
-    hatirlananCihaz.value = (await api.get("/me/security")).trustedDeviceCount;
+    const ozet = await api.get("/me/security");
+    hatirlananCihaz.value = ozet.trustedDeviceCount;
+    kalanKurtarmaKodu.value = ozet.recoveryCodesRemaining ?? 0;
   } catch {
     hatirlananCihaz.value = null;
   }
+}
+
+async function kurtarmaKoduUret() {
+  kurtarmaHatasi.value = "";
+  kurtarmaUretiliyor.value = true;
+  try {
+    const r = await api.post("/me/recovery-codes", { currentPassword: kurtarmaParolasi.value });
+    yeniKodlar.value = r.codes;
+    kalanKurtarmaKodu.value = r.remaining;
+    kurtarmaParolasi.value = "";
+    toast.success(r.message);
+  } catch (e) {
+    kurtarmaHatasi.value = e.message;
+  } finally {
+    kurtarmaUretiliyor.value = false;
+  }
+}
+
+const kodMetni = () =>
+  `Donanex kurtarma kodları (${auth.user?.email})\nHer kod bir kez kullanılır. Güvenli bir yerde saklayın.\n\n${yeniKodlar.value.join("\n")}\n`;
+
+async function kodlariKopyala() {
+  try {
+    await navigator.clipboard.writeText(kodMetni());
+    toast.success("Kodlar panoya kopyalandı.");
+  } catch {
+    toast.error("Kopyalanamadı; kodları elle not alın.");
+  }
+}
+
+function kodlariIndir() {
+  const url = URL.createObjectURL(new Blob([kodMetni()], { type: "text/plain;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: "donanex-kurtarma-kodlari.txt" });
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 onMounted(async () => {
@@ -274,6 +318,55 @@ async function cihazlariUnut() {
         </div>
         <button v-if="hatirlananCihaz" type="button" class="btn-secondary" @click="cihazlariUnut">Hepsini unut</button>
       </div>
+    </section>
+
+    <!-- Kurtarma kodları -->
+    <section id="kurtarma" class="card scroll-mt-24 p-5" aria-labelledby="kurtarma-baslik">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="kurtarma-baslik" class="text-base font-semibold text-ink-900">Kurtarma kodları</h2>
+        <span
+          v-if="kalanKurtarmaKodu !== null"
+          class="rounded-full px-2 py-0.5 text-xs font-semibold"
+          :class="kalanKurtarmaKodu > 2 ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'"
+        >
+          {{ kalanKurtarmaKodu ? `${kalanKurtarmaKodu} kod kaldı` : "Oluşturulmadı" }}
+        </span>
+      </div>
+      <p class="mt-2 text-sm text-ink-600">
+        E-postanıza erişemezseniz girişte e-posta kodu yerine bu tek kullanımlık kodlardan birini girersiniz
+        (parolanız yine sorulur). Kodla girildiğinde diğer cihazlardaki oturumlarınız kapatılır ve size e-posta gider.
+      </p>
+
+      <div v-if="yeniKodlar.length" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
+        <p class="text-sm font-semibold text-amber-900">
+          Bu kodlar bir daha gösterilmeyecek. Şimdi kaydedin; eski kodlar artık çalışmıyor.
+        </p>
+        <ul class="mt-3 grid grid-cols-2 gap-2 font-mono text-sm text-ink-900 sm:grid-cols-5" aria-label="Kurtarma kodları">
+          <li v-for="k in yeniKodlar" :key="k" class="rounded bg-surface px-2 py-1 text-center">{{ k }}</li>
+        </ul>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary text-sm" @click="kodlariKopyala">Kopyala</button>
+          <button type="button" class="btn-secondary text-sm" @click="kodlariIndir">İndir (.txt)</button>
+          <button type="button" class="btn-ghost text-sm text-amber-900 hover:bg-amber-100" @click="yeniKodlar = []">Kaydettim, gizle</button>
+        </div>
+      </div>
+
+      <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="kurtarmaKoduUret">
+        <FormField id="kurtarma-parola" label="Mevcut parola" class="min-w-56 flex-1">
+          <input
+            id="kurtarma-parola"
+            v-model="kurtarmaParolasi"
+            type="password"
+            class="field"
+            required
+            autocomplete="current-password"
+          />
+        </FormField>
+        <button type="submit" class="btn-primary" :disabled="kurtarmaUretiliyor || !kurtarmaParolasi">
+          {{ kurtarmaUretiliyor ? "Oluşturuluyor…" : kalanKurtarmaKodu ? "Yeni kodlar oluştur" : "Kodları oluştur" }}
+        </button>
+      </form>
+      <AlertBox v-if="kurtarmaHatasi" tone="error" class="mt-3">{{ kurtarmaHatasi }}</AlertBox>
     </section>
 
     <PasskeyYonetimi @degisti="cihazSayisiniYukle" />

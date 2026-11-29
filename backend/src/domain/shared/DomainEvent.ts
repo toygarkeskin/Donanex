@@ -14,6 +14,8 @@ export const EventTypes = {
   USER_PASSKEY_ADDED: "user.passkey_added",
   USER_PASSKEY_REMOVED: "user.passkey_removed",
   USER_NEW_DEVICE_SIGNIN: "user.new_device_signin",
+  USER_RECOVERY_CODES_GENERATED: "user.recovery_codes_generated",
+  USER_RECOVERY_CODE_USED: "user.recovery_code_used",
   STORE_APPLIED: "store.applied",
   STORE_APPROVED: "store.approved",
   ORDER_PLACED: "order.placed",

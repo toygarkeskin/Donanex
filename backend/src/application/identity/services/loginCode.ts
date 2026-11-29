@@ -87,7 +87,7 @@ export async function finishSignIn(
     opaqueTokens: OpaqueTokens;
     clock: Clock;
     context: { ip?: unknown; userAgent?: unknown; [key: string]: unknown };
-    method: "kod" | "guvenilen_cihaz" | "passkey";
+    method: "kod" | "guvenilen_cihaz" | "passkey" | "kurtarma_kodu";
   }
 ): Promise<SignedIn> {
   const cart = await mergeGuestCart(repos, { guestCartId, userId: user.id });

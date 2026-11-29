@@ -22,7 +22,8 @@ import {
   RevokeSessionCommand,
   RevokeOtherSessionsCommand,
   ForgetTrustedDevicesCommand,
-  ResendEmailVerificationCommand
+  ResendEmailVerificationCommand,
+  GenerateRecoveryCodesCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -82,6 +83,19 @@ export function accountRoutes({
       ...sonuc,
       message: sonuc.alreadyVerified ? "E-posta adresiniz zaten doğrulanmış." : `Doğrulama bağlantısı ${sonuc.email} adresine gönderildi.`
     });
+  });
+
+  /**
+   * Yeni kurtarma kodları (eskiler geçersiz olur). Mevcut parola gerekli;
+   * kodların açık hâli yalnızca bu yanıtta döner, önbelleğe alınmaz.
+   */
+  router.post("/recovery-codes", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new GenerateRecoveryCodesCommand({ userId: kullanici(req), currentPassword: req.body?.currentPassword }),
+      req.context()
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({ ...sonuc, message: "Yeni kurtarma kodları oluşturuldu; eski kodlar artık geçersiz." });
   });
 
   /* ----- güvenlik merkezi (yalnızca kendi hesabı) ----- */

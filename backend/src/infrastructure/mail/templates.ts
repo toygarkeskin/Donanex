@@ -108,6 +108,31 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     };
   },
 
+  "user.recovery_codes_generated": ({ fullName }, { publicUrl }) => ({
+    subject: "Kurtarma kodlarınız yenilendi",
+    text: `Merhaba ${fullName},\n\nHesabınız için yeni kurtarma kodları oluşturuldu; eski kodlar artık çalışmaz.\n\nBunu siz yapmadıysanız hemen parolanızı değiştirin ve kodları yeniden oluşturun: ${publicUrl}/hesabim/ayarlar`,
+    html: layout(
+      "Kurtarma kodlarınız yenilendi",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınız için yeni kurtarma kodları oluşturuldu; eski kodlar artık çalışmaz.</p>
+       <p>Bunu siz yapmadıysanız hemen parolanızı değiştirin ve kodları yeniden oluşturun.</p>
+       ${button(`${publicUrl}/hesabim/ayarlar`, "Ayarlara git")}`
+    )
+  }),
+
+  "user.recovery_code_used": ({ fullName, remaining, revokedSessions, ip }, { publicUrl }) => ({
+    subject: "Hesabınıza kurtarma koduyla giriş yapıldı",
+    text: `Merhaba ${fullName},\n\nHesabınıza e-posta kodu yerine bir kurtarma koduyla giriş yapıldı (IP: ${ip ?? "bilinmiyor"}). Güvenliğiniz için diğer ${revokedSessions} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: ${remaining}.\n\nBu siz değilseniz hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,
+    html: layout(
+      "Kurtarma koduyla giriş",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınıza e-posta kodu yerine bir <strong>kurtarma koduyla</strong> giriş yapıldı (IP: ${escapeHtml(ip ?? "bilinmiyor")}).</p>
+       <p>Güvenliğiniz için diğer ${escapeHtml(revokedSessions)} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: <strong>${escapeHtml(remaining)}</strong>.</p>
+       <p>Bu siz değilseniz hemen parolanızı değiştirin.</p>
+       ${button(`${publicUrl}/parola-unuttum`, "Parolamı değiştir")}`
+    )
+  }),
+
   "user.password_reset_requested": ({ fullName, resetToken }, { publicUrl }) => {
     // Jeton "#" sonrasında taşınır: sunucu günlüklerine ve Referer başlığına düşmez.
     const link = `${publicUrl}/parola-sifirla#token=${resetToken}`;
