@@ -37,11 +37,23 @@ function coz64(metin, kaynak) {
 function anahtarAl({ olustur = false } = {}) {
   if (process.env.YEDEK_ANAHTARI) return { anahtar: coz64(process.env.YEDEK_ANAHTARI, "YEDEK_ANAHTARI"), yeni: false };
   const dosya = anahtarDosyasi();
-  if (fs.existsSync(dosya)) return { anahtar: coz64(fs.readFileSync(dosya, "utf8"), dosya), yeni: false, dosya };
+  // Önce "var mı" diye bakıp sonra okumak yerine doğrudan okunuyor: arada dosya değişemez.
+  const oku = () => ({ anahtar: coz64(fs.readFileSync(dosya, "utf8"), dosya), yeni: false, dosya });
+  try {
+    return oku();
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
   if (!olustur) throw new Error(`Yedek anahtarı bulunamadı (${dosya}). YEDEK_ANAHTARI ya da YEDEK_ANAHTAR_DOSYASI verin.`);
   const anahtar = crypto.randomBytes(32);
   fs.mkdirSync(path.dirname(dosya), { recursive: true });
-  fs.writeFileSync(dosya, anahtar.toString("base64") + "\n", { mode: 0o600 });
+  try {
+    // "wx": yalnızca dosya YOKSA yaz; aynı anda iki yedek alınırsa ikincisi var olanı ezmez, onu okur.
+    fs.writeFileSync(dosya, anahtar.toString("base64") + "\n", { mode: 0o600, flag: "wx" });
+  } catch (e) {
+    if (e.code === "EEXIST") return oku();
+    throw e;
+  }
   return { anahtar, yeni: true, dosya };
 }
 
