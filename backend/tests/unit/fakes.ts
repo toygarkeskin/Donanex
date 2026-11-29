@@ -202,6 +202,11 @@ function createStore(seed: Partial<FakeState> = {}) {
       }
     },
 
+    riskReviews: {
+      findOrder: async () => null,
+      record: async (input: Row) => ({ ...input })
+    },
+
     // Tedarik: birim testleri yalnızca kuralları sınar; SQL entegrasyon testinde.
     inventory: {
       createSupplier: async (input: Row) => ({ ...input, active: true }),

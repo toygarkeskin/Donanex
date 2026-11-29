@@ -470,6 +470,7 @@ export interface Repositories {
   readonly stockMovements: StockMovementRepository;
   readonly coupons: CouponRepository;
   readonly inventory: InventoryRepository;
+  readonly riskReviews: RiskReviewRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -654,6 +655,18 @@ export interface SystemReadModel {
 export interface RequestMetricsPort {
   record(key: string, status: number, durationMs: number): void;
   snapshot(): Row;
+}
+
+/** Sipariş risk sinyalleri (puan domain'de hesaplanır). */
+export interface RiskReadModel {
+  factsForOrder(orderId: string): Promise<Row | null>;
+  factsByReference(ref: { id: string | null; number: string | null }): Promise<Row | null>;
+  recentFacts(days: number, limit: number): Promise<Row[]>;
+}
+
+export interface RiskReviewRepository {
+  findOrder(ref: { id: string | null; number: string | null }): Promise<Row | null>;
+  record(input: { id: string; orderId: string; reviewerId: string | null; decision: string; note: string | null }): Promise<Row>;
 }
 
 /** Mutabakat: günlük satış/tahsilat/iade özeti ve tutarsızlıklar. */
@@ -912,6 +925,7 @@ export interface Services {
   readonly inventoryReadModel: InventoryReadModel;
   readonly personalDataReadModel: PersonalDataReadModel;
   readonly reconciliationReadModel: ReconciliationReadModel;
+  readonly riskReadModel: RiskReadModel;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

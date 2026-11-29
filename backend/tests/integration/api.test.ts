@@ -3976,3 +3976,69 @@ test("mutabakat: ödenmiş paket iptalinde iade kaydı yazılır, mağaza raporu
   assert.deepEqual(kodlar(eski.data.orderNumber), ["missing_refund"]);
   assert.deepEqual(kodlar(siparis.data.orderNumber), []);
 });
+
+/* ========================================================== risk puanı */
+
+test("risk: yüksek riskli sipariş yönetim listesinde gerekçeleriyle; mağaza yalnızca seviyeyi görür; inceleme kaydı otomatik işlem yapmaz", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("60000.00", 30);
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 10 });
+  const riskli = await misafir.post(
+    "/api/orders",
+    checkout({ contact: { email: `riskli-${Date.now()}@example.com`, fullName: "Riskli Alıcı", phone: "0555 000 77 88" } })
+  );
+  assert.equal(riskli.status, 201, JSON.stringify(riskli.data));
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await musteri.delete("/api/cart");
+  const ucuz = await denemeUrunu("20.00", 5);
+  await musteri.post("/api/cart/items", { productId: ucuz.urun.id, quantity: 1 });
+  const sakin = await musteri.post(
+    "/api/orders",
+    checkout({ contact: { email: "musteri@donanex.test", fullName: "Müşteri", phone: "0555 000 11 22" } })
+  );
+  assert.equal(sakin.status, 201, JSON.stringify(sakin.data));
+
+  // Yetki: müşteri ve mağaza yönetim risk uçlarına giremez.
+  assert.equal((await musteri.get("/api/admin/risk")).status, 403);
+  assert.equal((await magazaci.get("/api/admin/risk")).status, 403);
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const liste = await admin.get("/api/admin/risk");
+  assert.equal(liste.status, 200, JSON.stringify(liste.data));
+  const satir = liste.data.items.find((r: Row) => r.orderNumber === riskli.data.orderNumber);
+  assert.ok(satir, "riskli sipariş listede");
+  assert.equal(satir.level, "high");
+  assert.equal(satir.score, 55);
+  assert.deepEqual(satir.reasons.map((r: Row) => r.code).sort(), ["bulk_quantity", "guest_high_value", "very_high_value"]);
+  assert.ok(!liste.data.items.some((r: Row) => r.orderNumber === sakin.data.orderNumber), "düşük risk varsayılan listede yok");
+  assert.equal((await admin.get("/api/admin/risk?level=kotu")).status, 400);
+
+  // Mağaza: yalnızca seviye; gerekçe yok.
+  const paket = (await magazaci.get(`/api/stores/${storeId}/orders/${riskli.data.orderNumber}`)).data;
+  assert.deepEqual(paket.risk, { level: "high", review: null });
+  assert.equal((await magazaci.get(`/api/stores/${storeId}/orders/${sakin.data.orderNumber}`)).data.risk.level, "low");
+
+  // İnceleme: şüpheli gerekçesiz olmaz; meşru işaretlenince incelenmemişler listesinden çıkar.
+  const yol = `/api/admin/orders/${riskli.data.orderNumber}/risk-review`;
+  assert.equal((await admin.post(yol, { decision: "suspicious" })).status, 400);
+  assert.equal((await magazaci.post(yol, { decision: "legit" })).status, 403);
+  const karar = await admin.post(yol, { decision: "legit", note: "Kurumsal alım, müşteri arandı." });
+  assert.equal(karar.status, 201, JSON.stringify(karar.data));
+  const incelenmemis = (await admin.get("/api/admin/risk?reviewed=false")).data.items;
+  assert.ok(!incelenmemis.some((r: Row) => r.orderNumber === riskli.data.orderNumber));
+  const tek = (await admin.get(`/api/admin/orders/${riskli.data.orderNumber}/risk`)).data;
+  assert.equal(tek.review.decision, "legit");
+  assert.equal(tek.score, 55, "karar puanı değiştirmez");
+  assert.equal(
+    (await magazaci.get(`/api/stores/${storeId}/orders/${riskli.data.orderNumber}`)).data.risk.review.decision,
+    "legit"
+  );
+
+  // Otomatik işlem yok: sipariş hâlâ ödeme bekliyor, iptal edilmedi.
+  const durum = await app.pool.query("SELECT status FROM orders WHERE order_number = $1", [riskli.data.orderNumber]);
+  assert.equal(durum.rows[0].status, "pending_payment");
+  await musteri.post(`/api/me/orders/${sakin.data.orderId}/cancel`, {});
+});

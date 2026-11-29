@@ -135,6 +135,18 @@ onMounted(load);
       </span>
     </div>
 
+    <!-- Risk: mağaza yalnızca seviyeyi ve platform kararını görür (gerekçeler müşterinin güvenlik bilgisi). -->
+    <AlertBox
+      v-if="pkg.risk && pkg.risk.level !== 'low' && pkg.risk.review?.decision !== 'legit'"
+      :tone="pkg.risk.level === 'high' ? 'error' : 'warn'"
+      class="mb-6"
+      :title="pkg.risk.level === 'high' ? 'Yüksek riskli sipariş' : 'Orta riskli sipariş'"
+    >
+      <template v-if="pkg.risk.review?.decision === 'suspicious'">Platform bu siparişi şüpheli olarak işaretledi. Kargolamadan önce destek ekibiyle görüşün.</template>
+      <template v-else>Platform incelemesi bekleniyor. Yüksek tutarlı ürünleri kargolamadan önce sipariş bilgilerini kontrol edin.</template>
+    </AlertBox>
+    <p v-else-if="pkg.risk?.review?.decision === 'legit'" class="mb-6 text-sm text-emerald-700">Platform bu siparişi inceledi: meşru.</p>
+
     <AlertBox v-if="pkg.orderStatus === 'pending_payment'" tone="warn" class="mb-6">
       Bu siparişin ödemesi henüz tamamlanmadı. Ödeme alınmadan paketi hazırlamaya başlayamazsınız.
     </AlertBox>

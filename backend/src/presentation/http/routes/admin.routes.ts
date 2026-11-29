@@ -16,7 +16,14 @@ import {
   SetStoreStatusCommand
 } from "../../../application/stores";
 import { CreateCategoryCommand } from "../../../application/catalog";
-import { ListAdminOrdersQuery, GetAdminOrderQuery, GetPlatformReconciliationQuery } from "../../../application/ordering";
+import {
+  ListAdminOrdersQuery,
+  GetAdminOrderQuery,
+  GetPlatformReconciliationQuery,
+  ListRiskOrdersQuery,
+  GetOrderRiskQuery,
+  ReviewOrderRiskCommand
+} from "../../../application/ordering";
 import {
   ListTicketsQuery,
   GetTicketQuery,
@@ -126,6 +133,24 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
     const category = await commands.execute(new CreateCategoryCommand({ data: req.body }), req.context());
     res.status(201).json(category);
+  });
+
+  /* ----- risk (yalnızca inceleme desteği; otomatik işlem yok) ----- */
+
+  router.get("/risk", requirePermission("order:read"), async (req, res) => {
+    res.json(await queries.ask(new ListRiskOrdersQuery({ filters: req.query }), req.context()));
+  });
+
+  router.get("/orders/:orderRef/risk", requirePermission("order:read"), async (req, res) => {
+    res.json(await queries.ask(new GetOrderRiskQuery({ orderRef: yol(req, "orderRef") }), req.context()));
+  });
+
+  router.post("/orders/:orderRef/risk-review", requirePermission("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new ReviewOrderRiskCommand({ orderRef: yol(req, "orderRef"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: sonuc.decision === "legit" ? "Meşru olarak işaretlendi." : "Şüpheli olarak işaretlendi." });
   });
 
   /* ----- mutabakat ----- */

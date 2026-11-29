@@ -26,6 +26,8 @@ import * as GetCart from "./queries/GetCart";
 import * as Coupons from "./commands/Coupons";
 import * as CouponQueries from "./queries/CouponQueries";
 import * as ReconciliationQueries from "./queries/ReconciliationQueries";
+import * as RiskQueries from "./queries/RiskQueries";
+import * as ReviewOrderRisk from "./commands/ReviewOrderRisk";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
 import * as TrackOrder from "./queries/TrackOrder";
@@ -56,6 +58,7 @@ export = defineContext({
     // İki kupon komutu tek dosyada (Coupons).
     CreateCoupon: Coupons,
     SetCouponActive: Coupons,
+    ReviewOrderRisk,
   },
   queries: {
     GetCart,
@@ -77,5 +80,7 @@ export = defineContext({
     PreviewCoupon: CouponQueries,
     GetStoreReconciliation: ReconciliationQueries,
     GetPlatformReconciliation: ReconciliationQueries,
+    ListRiskOrders: RiskQueries,
+    GetOrderRisk: RiskQueries,
   }
 });

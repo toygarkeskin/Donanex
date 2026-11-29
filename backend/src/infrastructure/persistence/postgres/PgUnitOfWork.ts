@@ -16,6 +16,7 @@ import { PgSystemErrorRepository } from "./repositories/PgSystemErrorRepository"
 import { PgStockMovementRepository } from "./repositories/PgStockMovementRepository";
 import { PgCouponRepository } from "./repositories/PgCouponRepository";
 import { PgInventoryRepository } from "./repositories/PgInventoryRepository";
+import { PgRiskReviewRepository } from "./repositories/PgRiskReviewRepository";
 import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
@@ -74,6 +75,7 @@ export class PgUnitOfWork implements UnitOfWork {
       stockMovements: new PgStockMovementRepository(client),
       coupons: new PgCouponRepository(client),
       inventory: new PgInventoryRepository(client),
+      riskReviews: new PgRiskReviewRepository(client),
       stores: new PgStoreRepository(client),
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),

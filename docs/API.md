@@ -256,6 +256,24 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
 
+## Risk puanı (yalnızca inceleme desteği)
+
+Sipariş, verildiği ana göre kayıtlardan açıklanabilir sinyallerle puanlanır (0–100; 25+ orta, 50+
+yüksek). Puan **hiçbir işlemi otomatik engellemez**; sipariş iptal edilmez, ödeme durdurulmaz.
+
+| İstek | Not |
+|---|---|
+| `GET /api/admin/risk` | Sistem genelinde `order:read`. Son 30 günün (en yeni 500) siparişleri; varsayılan orta ve yüksek, puana göre. `?level=low\|medium\|high`, `?reviewed=false`. Her satır `{ orderNumber, score, level, reasons: [{ code, weight, label }], review }` |
+| `GET /api/admin/orders/:siparis/risk` | Tek siparişin puanı ve gerekçeleri |
+| `POST /api/admin/orders/:siparis/risk-review` | Sistem genelinde `order:refund`. `{ decision: "legit" \| "suspicious", note? }`; şüphelide not zorunlu. Yalnızca kayıt; en son karar geçerli |
+
+Sinyaller: `very_high_value` / `high_value`, `guest_high_value`, `new_account`, `bulk_quantity`,
+`velocity` (aynı e-postayla 24 saatte 3+ sipariş), `failed_payments`, `failed_signins`,
+`account_recovery` (24 saatte parola sıfırlama / kurtarma kodu / cihaz eşleştirme),
+`contact_mismatch`, `unusual_amount`; güvenilir geçmiş (`trusted_history`) puanı düşürür.
+Mağaza paket ayrıntısında (`GET …/orders/:paket`) yalnızca `risk: { level, review: { decision } }`
+görünür: gerekçeler müşterinin hesap güvenliği bilgisidir, satıcıyla paylaşılmaz.
+
 ## Mutabakat
 
 `GET /api/stores/:storeId/reconciliation` (mağaza, `order:refund`) ve `GET /api/admin/reconciliation`
