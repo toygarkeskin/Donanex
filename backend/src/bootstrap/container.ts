@@ -40,6 +40,7 @@ import { PgOrderReadModel } from "../infrastructure/persistence/postgres/read-mo
 import { PgReturnReadModel } from "../infrastructure/persistence/postgres/read-models/PgReturnReadModel";
 import { PgWarrantyReadModel } from "../infrastructure/persistence/postgres/read-models/PgWarrantyReadModel";
 import { PgSecurityReadModel } from "../infrastructure/persistence/postgres/read-models/PgSecurityReadModel";
+import { FieldCipher } from "../infrastructure/security/FieldCipher";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
@@ -94,20 +95,22 @@ export function buildContainer(
   overrides: Partial<Services> = {}
 ): Container {
   const clock = new SystemClock();
+  // Alan şifreleme: üretimde anahtar zorunlu (validateConfig); geliştirmede TOKEN_PEPPER'dan türetilir.
+  const cipher = FieldCipher.fromSpec(config.dataEncryptionKeys ?? "", config.isProduction ? undefined : config.tokenPepper);
 
   const services: BuiltServices = {
     // yazma tarafı
-    unitOfWork: new PgUnitOfWork(pool),
+    unitOfWork: new PgUnitOfWork(pool, cipher),
 
     // okuma tarafı
     catalogReadModel: new PgCatalogReadModel(pool),
     storeReadModel: new PgStoreReadModel(pool),
     cartReadModel: new PgCartReadModel(pool),
-    orderReadModel: new PgOrderReadModel(pool),
+    orderReadModel: new PgOrderReadModel(pool, cipher),
     returnReadModel: new PgReturnReadModel(pool),
-    warrantyReadModel: new PgWarrantyReadModel(pool),
+    warrantyReadModel: new PgWarrantyReadModel(pool, cipher),
     securityReadModel: new PgSecurityReadModel(pool),
-    userReadModel: new PgUserReadModel(pool),
+    userReadModel: new PgUserReadModel(pool, cipher),
     supportReadModel: new PgSupportReadModel(pool),
     notificationReadModel: new PgNotificationReadModel(pool),
     feedbackReadModel: new PgFeedbackReadModel(pool),

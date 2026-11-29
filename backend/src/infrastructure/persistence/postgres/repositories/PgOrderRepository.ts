@@ -2,6 +2,7 @@
 
 import type { Db } from "../pool";
 import type { OrderRepository, Row } from "../../../../application/shared/contracts";
+import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
 
 const ORDER_LOCK = `
   o.id, o.order_number AS "orderNumber", o.status, o.total_cents AS "totalCents",
@@ -17,9 +18,12 @@ const PACKAGE = `
 
 export class PgOrderRepository implements OrderRepository {
   private readonly db: Db;
+  private readonly cipher: FieldCipher;
 
-  constructor(client: Db) {
+  /** Teslimat adresi ve iletişim telefonu ŞİFRELİ yazılır (bkz. FieldCipher). */
+  constructor(client: Db, cipher: FieldCipher) {
     this.db = client;
+    this.cipher = cipher;
   }
 
   /** PZ-2026-001234 biçiminde okunabilir, tahmin edilmesi zor olmayan numara. */
@@ -42,8 +46,8 @@ export class PgOrderRepository implements OrderRepository {
         order.userId,
         order.contact.email,
         order.contact.fullName,
-        order.contact.phone,
-        order.shippingAddress,
+        this.cipher.encrypt(order.contact.phone, ALAN.ORDER_PHONE),
+        this.cipher.encryptJson(order.shippingAddress, ALAN.ORDER_ADDRESS),
         order.note,
         order.total.cents,
         order.status,

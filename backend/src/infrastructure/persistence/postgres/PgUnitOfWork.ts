@@ -1,6 +1,7 @@
 "use strict";
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { FieldCipher } from "../../security/FieldCipher";
 import type { Pool, PoolClient } from "pg";
 
 import { PgUserRepository } from "./repositories/PgUserRepository";
@@ -46,16 +47,18 @@ export class PgUnitOfWork implements UnitOfWork {
   private readonly pool: Pool;
   /** Her istek kendi async bağlamında kendi transaction'ını görür. */
   private readonly current = new AsyncLocalStorage<Repositories>();
+  private readonly cipher: FieldCipher;
 
-  constructor(pool: Pool) {
+  constructor(pool: Pool, cipher: FieldCipher) {
     this.pool = pool;
+    this.cipher = cipher;
   }
 
   buildRepositories(client: PoolClient): Repositories {
     return {
       // Kurulum işlerinin toplu SQL için kullandığı kaçış kapısı.
       db: client,
-      users: new PgUserRepository(client),
+      users: new PgUserRepository(client, this.cipher),
       roles: new PgRoleRepository(client),
       authSessions: new PgAuthSessionRepository(client),
       oauth: new PgOAuthRepository(client),
@@ -69,7 +72,7 @@ export class PgUnitOfWork implements UnitOfWork {
       brands: new PgBrandRepository(client),
       passkeys: new PgPasskeyRepository(client),
       carts: new PgCartRepository(client),
-      orders: new PgOrderRepository(client),
+      orders: new PgOrderRepository(client, this.cipher),
       returns: new PgReturnRepository(client),
       warranty: new PgWarrantyRepository(client),
       support: new PgSupportRepository(client),

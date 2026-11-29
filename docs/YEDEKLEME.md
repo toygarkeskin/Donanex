@@ -16,12 +16,18 @@ geri dönüldüğünde **ürünleri olup fotoğrafları olmayan** bir katalog b�
 node scripts/yedek-al.js
 ```
 
-`yedekler/` altına iki dosya yazar:
+`yedekler/` altına iki **şifreli** dosya yazar (AES-256-GCM):
 
 ```
-yedekler/donanex-2026-11-08T21-13-15.sql.gz             # veritabanı dökümü
-yedekler/donanex-2026-11-08T21-13-15-gorseller.tar.gz   # uploads volume'u
+yedekler/donanex-2026-11-08T21-13-15.sql.gz.enc             # veritabanı dökümü
+yedekler/donanex-2026-11-08T21-13-15-gorseller.tar.gz.enc   # uploads volume'u (destek talebi ekleri dahil)
 ```
+
+**Yedek anahtarı.** İlk yedekte `~/.donanex/yedek-anahtari` dosyası üretilir; yalnızca sahibi okuyabilir.
+Başka yer için `YEDEK_ANAHTAR_DOSYASI` ya da doğrudan `YEDEK_ANAHTARI` (base64, 32 bayt) verin. Anahtarı
+yedeklerden **ayrı** bir yerde (parola yöneticisi, gizli kasa) saklayın: yedekler başka diske kopyalanınca
+anahtar onlarla gitmemeli. **Anahtarsız şifreli yedek açılamaz.** Şifresiz yedek için `--sifresiz` var ama
+önerilmez. Eski şifresiz yedekler okunmaya devam eder.
 
 `pg_dump` konteynerin **içinde** çalışır; kullanıcı adını ve veritabanı adını
 oradaki ortam değişkenlerinden okur, böylece `.env` bilgisayarda okunmaz.
@@ -71,14 +77,17 @@ hâliyle yeniden kurulur. Yedekten sonra girilen her şey gider. Bu yüzden
 `--onayla` olmadan çalışmaz:
 
 ```bash
-node scripts/yedek-geri-yukle.js yedekler/donanex-2026-11-08T21-13-15.sql.gz --onayla
+node scripts/yedek-geri-yukle.js yedekler/donanex-2026-11-08T21-13-15.sql.gz.enc --onayla
 ```
 
-Görseller ayrı dosyada; **aynı damgalı** tarball'ı da açmak gerekir:
+Görseller ayrı dosyada; **aynı damgalı** tarball'ı önce çözüp sonra açmak gerekir:
 
 ```bash
+node scripts/yedek-coz.js yedekler/donanex-2026-11-08T21-13-15-gorseller.tar.gz.enc
 docker compose exec -T api sh -c 'tar -xz -C /app/var' < yedekler/donanex-2026-11-08T21-13-15-gorseller.tar.gz
 ```
+
+Çözülmüş dosyayı iş bitince silin.
 
 Geri yükledikten sonra API'yi yeniden başlatın (önbellek eski veriyi tutuyor olabilir):
 

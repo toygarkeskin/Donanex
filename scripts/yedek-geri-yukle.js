@@ -22,6 +22,7 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
+const { anahtarAl, coz, sifreliMi } = require("./yedek-sifre");
 
 const KOK = path.resolve(__dirname, "..");
 const HEDEF = path.join(KOK, "yedekler");
@@ -57,7 +58,7 @@ function enYeniYedek() {
   if (!fs.existsSync(HEDEF)) return null;
   const liste = fs
     .readdirSync(HEDEF)
-    .filter((ad) => /^donanex-.*\.sql\.gz$/.test(ad))
+    .filter((ad) => /^donanex-.*\.sql\.gz(\.enc)?$/.test(ad))
     .sort()
     .reverse();
   return liste.length ? path.join(HEDEF, liste[0]) : null;
@@ -84,7 +85,16 @@ function main() {
     process.exit(1);
   }
 
-  const sql = zlib.gunzipSync(fs.readFileSync(yedek)).toString("utf8");
+  // Şifreli yedek (.enc) önce anahtarla açılır; eski şifresiz yedekler de okunur.
+  let ham = fs.readFileSync(yedek);
+  if (sifreliMi(ham)) {
+    try {
+      ham = coz(ham, anahtarAl().anahtar);
+    } catch (e) {
+      hata(`Yedek çözülemedi (yanlış anahtar ya da bozuk dosya): ${e.message}`);
+    }
+  }
+  const sql = zlib.gunzipSync(ham).toString("utf8");
   console.log(`Yedek: ${path.relative(KOK, yedek)} (${(sql.length / 1024 / 1024).toFixed(2)} MB açılmış)`);
 
   if (deneme) {
@@ -117,8 +127,8 @@ function main() {
   if (yukle.status !== 0) hata(`Geri yükleme başarısız:\n${yukle.stderr}`);
 
   console.log("Geri yüklendi.");
-  console.log("Görseller ayrı bir dosyada; aynı damgalı *-gorseller.tar.gz dosyasını");
-  console.log("şu komutla açın:");
+  console.log("Görseller ayrı bir dosyada. Şifreliyse önce çözün, sonra açın:");
+  console.log("  node scripts/yedek-coz.js yedekler/<dosya>-gorseller.tar.gz.enc");
   console.log("  docker compose exec -T api sh -c 'tar -xz -C /app/var' < yedekler/<dosya>-gorseller.tar.gz");
 }
 

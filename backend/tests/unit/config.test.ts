@@ -20,7 +20,8 @@ const valid = {
   DB_PASSWORD: crypto.randomBytes(18).toString("hex"),
   JWT_PRIVATE_KEY: keys.privateKey,
   JWT_PUBLIC_KEY: keys.publicKey,
-  TOKEN_PEPPER: "p".repeat(40)
+  TOKEN_PEPPER: "p".repeat(40),
+  DATA_ENCRYPTION_KEYS: `v1:${crypto.randomBytes(32).toString("base64")}`
 };
 
 const problemsFor = (overrides: Record<string, string>) => validateConfig(loadConfig({ ...valid, ...overrides })).join(" | ");
@@ -67,6 +68,9 @@ test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
   assert.match(problemsFor({ ...production, COOKIE_SECURE: "false", PAYMENTS_MODE: "live" }), /COOKIE_SECURE/);
   assert.match(problemsFor({ ...production, PAYMENTS_MODE: "simulated" }), /PAYMENTS_MODE/);
   assert.match(problemsFor({ ...production, PAYMENTS_MODE: "live", SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
+  // Alan şifreleme anahtarı üretimde zorunlu; verilmişse biçimi doğrulanır.
+  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "live", DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
+  assert.match(problemsFor({ DATA_ENCRYPTION_KEYS: "v1:kisa" }), /DATA_ENCRYPTION_KEYS geçersiz/);
 });
 
 test("PUBLIC_URL sondaki eğik çizgiden arındırılır ve issuer olur", () => {

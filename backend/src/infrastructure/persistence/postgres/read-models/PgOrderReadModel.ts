@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
+import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
 import { escapeLike, money, binder, paginate } from "./sql";
 import type { ListFilters, OrderReadModel, Row } from "../../../../application/shared/contracts";
 import type { OrderRef } from "../../../../domain/ordering/orderReference";
@@ -86,9 +87,21 @@ const REFERANS = (kimlikSutunu: string): string =>
 
 export class PgOrderReadModel implements OrderReadModel {
   private readonly db: Pool;
+  private readonly cipher: FieldCipher;
 
-  constructor(pool: Pool) {
+  constructor(pool: Pool, cipher: FieldCipher) {
     this.db = pool;
+    this.cipher = cipher;
+  }
+
+  /** Teslimat adresi ve telefon veritabanında şifreli; yanıtta çözülür. */
+  private ac(row: Row | undefined): Row | null {
+    if (!row) return null;
+    const sonuc: Row = { ...row };
+    if ("shippingAddress" in row) sonuc.shippingAddress = this.cipher.decryptJson(row.shippingAddress, ALAN.ORDER_ADDRESS);
+    if ("contactPhone" in row) sonuc.contactPhone = this.cipher.decrypt(row.contactPhone, ALAN.ORDER_PHONE);
+    if ("customerPhone" in row) sonuc.customerPhone = this.cipher.decrypt(row.customerPhone, ALAN.ORDER_PHONE);
+    return sonuc;
   }
 
   async listForUser(userId: string, paging: ListFilters): Promise<Row> {
@@ -114,7 +127,7 @@ export class PgOrderReadModel implements OrderReadModel {
        WHERE ${REFERANS("o.id")} AND o.user_id = $3`,
       [ref.id, ref.number, userId]
     );
-    return rows[0] || null;
+    return this.ac(rows[0]);
   }
 
   /**
@@ -128,7 +141,7 @@ export class PgOrderReadModel implements OrderReadModel {
        WHERE o.order_number = $1 AND o.tracking_code_hash = $2`,
       [orderNumber, trackingCodeHash]
     );
-    return rows[0] || null;
+    return this.ac(rows[0]);
   }
 
   /** Mağaza paneli: yalnızca o mağazanın paketleri ve kendi ürün satırları. */
@@ -180,7 +193,7 @@ export class PgOrderReadModel implements OrderReadModel {
        WHERE ${REFERANS("op.id")} AND op.store_id = $3`,
       [ref.id, ref.number, storeId]
     );
-    return rows[0] || null;
+    return this.ac(rows[0]);
   }
 
   async listForAdmin(filters: ListFilters): Promise<Row> {
@@ -190,7 +203,8 @@ export class PgOrderReadModel implements OrderReadModel {
     if (filters.search) {
       const term = bind(`%${escapeLike(filters.search)}%`);
       where.push(`(o.order_number ILIKE ${term} OR o.contact_full_name ILIKE ${term}
-                   OR o.contact_email ILIKE ${term} OR o.contact_phone ILIKE ${term})`);
+                   OR o.contact_email ILIKE ${term})`);
+      // Telefonla arama yok: telefon şifreli saklanıyor (docs/SIFRELEME.md).
     }
     if (filters.status) where.push(`o.status = ${bind(filters.status)}`);
     if (filters.from) where.push(`(o.placed_at AT TIME ZONE 'Europe/Istanbul')::date >= ${bind(filters.from)}::date`);
@@ -226,6 +240,6 @@ export class PgOrderReadModel implements OrderReadModel {
        FROM orders o WHERE ${REFERANS("o.id")}`,
       [ref.id, ref.number]
     );
-    return rows[0] || null;
+    return this.ac(rows[0]);
   }
 }

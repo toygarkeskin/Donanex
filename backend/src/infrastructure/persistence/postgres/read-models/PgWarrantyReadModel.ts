@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
+import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
 import { money, binder, paginate } from "./sql";
 import type { ListFilters, Row, WarrantyReadModel } from "../../../../application/shared/contracts";
 
@@ -32,9 +33,11 @@ const STATUSES = ["requested", "approved", "rejected", "resolved"];
 
 export class PgWarrantyReadModel implements WarrantyReadModel {
   private readonly db: Pool;
+  private readonly cipher: FieldCipher;
 
-  constructor(pool: Pool) {
+  constructor(pool: Pool, cipher: FieldCipher) {
     this.db = pool;
+    this.cipher = cipher;
   }
 
   async listForStore(storeId: string, filters: ListFilters): Promise<Row> {
@@ -73,7 +76,14 @@ export class PgWarrantyReadModel implements WarrantyReadModel {
          AND wc.store_id = $3`,
       [ref.id, ref.number, storeId]
     );
-    return rows[0]?.r ?? null;
+    const r = rows[0]?.r;
+    if (!r) return null;
+    // Müşteri telefonu ve teslimat adresi şifreli saklanıyor.
+    return {
+      ...r,
+      customerPhone: this.cipher.decrypt(r.customerPhone, ALAN.ORDER_PHONE),
+      shippingAddress: this.cipher.decryptJson(r.shippingAddress, ALAN.ORDER_ADDRESS)
+    };
   }
 
   async listForUser(userId: string, filters: ListFilters): Promise<Row> {

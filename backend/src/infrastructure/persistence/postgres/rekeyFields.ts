@@ -1,0 +1,72 @@
+"use strict";
+
+import type { Pool } from "pg";
+import { ALAN, type FieldCipher } from "../../security/FieldCipher";
+
+/**
+ * Şifreli alanları ETKİN anahtara taşır:
+ *  - şifreleme öncesinden kalan düz değerler şifrelenir,
+ *  - eski anahtar sürümüyle şifrelenmiş değerler yeni anahtarla yeniden yazılır.
+ *
+ * Açılışta çalışır; anahtar yenileme bu sayede "yeni anahtarı başa ekle,
+ * yeniden başlat" kadar basittir. Satırlar 200'lük gruplarla işlenir ve her
+ * güncelleme "değer hâlâ okuduğum gibiyse" koşuluyla yapılır (karşılaştır-yaz):
+ * bu sırada uygulamanın yazdığı yeni değer ezilmez. Yeniden çalıştırılabilir.
+ */
+interface Sutun {
+  readonly tablo: string;
+  readonly sutun: string;
+  readonly aad: string;
+  readonly json?: boolean;
+}
+
+const SUTUNLAR: readonly Sutun[] = [
+  { tablo: "users", sutun: "phone", aad: ALAN.USER_PHONE },
+  { tablo: "user_addresses", sutun: "full_name", aad: ALAN.ADDRESS_FULL_NAME },
+  { tablo: "user_addresses", sutun: "phone", aad: ALAN.ADDRESS_PHONE },
+  { tablo: "user_addresses", sutun: "line", aad: ALAN.ADDRESS_LINE },
+  { tablo: "user_addresses", sutun: "postal_code", aad: ALAN.ADDRESS_POSTAL },
+  { tablo: "orders", sutun: "contact_phone", aad: ALAN.ORDER_PHONE },
+  { tablo: "orders", sutun: "shipping_address", aad: ALAN.ORDER_ADDRESS, json: true }
+];
+
+const GRUP = 200;
+
+export async function rekeyEncryptedFields(pool: Pool, cipher: FieldCipher): Promise<Record<string, number>> {
+  const sonuc: Record<string, number> = {};
+  const etkin = `enc:${cipher.activeVersion}:%`;
+
+  for (const s of SUTUNLAR) {
+    let toplam = 0;
+    // Adlar sabit listeden geliyor (kullanıcı girdisi değil).
+    const kosul = s.json
+      ? `NOT (${s.sutun} ? 'enc' AND ${s.sutun}->>'enc' LIKE $1)`
+      : `${s.sutun} IS NOT NULL AND ${s.sutun} <> '' AND ${s.sutun} NOT LIKE $1`;
+    for (;;) {
+      const { rows } = await pool.query(
+        `SELECT id, ${s.sutun} AS deger FROM ${s.tablo} WHERE ${kosul} ORDER BY id LIMIT ${GRUP}`,
+        [etkin]
+      );
+      if (!rows.length) break;
+      let yazilan = 0;
+      for (const r of rows) {
+        const yeni = s.json
+          ? JSON.stringify(cipher.encryptJson(cipher.decryptJson(r.deger, s.aad), s.aad))
+          : cipher.encrypt(cipher.decrypt(r.deger, s.aad), s.aad);
+        const eski = s.json ? JSON.stringify(r.deger) : r.deger;
+        const guncelle = await pool.query(
+          s.json
+            ? `UPDATE ${s.tablo} SET ${s.sutun} = $1::jsonb WHERE id = $2 AND ${s.sutun} = $3::jsonb`
+            : `UPDATE ${s.tablo} SET ${s.sutun} = $1 WHERE id = $2 AND ${s.sutun} = $3`,
+          [yeni, r.id, eski]
+        );
+        yazilan += guncelle.rowCount ?? 0;
+      }
+      toplam += yazilan;
+      // Hiçbiri yazılamadıysa (hepsi aynı anda değişti) sonsuz döngüye girme.
+      if (yazilan === 0) break;
+    }
+    if (toplam) sonuc[`${s.tablo}.${s.sutun}`] = toplam;
+  }
+  return sonuc;
+}

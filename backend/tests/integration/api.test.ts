@@ -24,6 +24,8 @@ import { RecordNotificationsCommand } from "../../src/application/notifications"
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
 import crypto from "crypto";
+import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postgres/rekeyFields";
+import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
 import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
 
 /**
@@ -3348,6 +3350,82 @@ test("QR ile cihaz eşleştirme: sayı eşleşmeden onaylanmaz, oturum yalnızca
   assert.equal((await telefon.post("/api/me/qr/inspect", { scanToken: ucuncu.data.scanUrl.split("#t=")[1] })).status, 404);
   const doldu = await new Client(app.base).post("/api/auth/qr/poll", { pairingId: ucuncu.data.pairingId, pollToken: ucuncu.data.pollToken });
   assert.equal(doldu.data.status, "expired");
+});
+
+test("alan şifreleme: telefon ve adresler veritabanında şifreli, API'de açık; düz veri ve anahtar yenileme taşınır", opts, async () => {
+  const email = `sifre${Date.now()}@example.com`;
+  const musteri = new Client(app.base);
+  assert.equal(
+    (await musteri.post("/api/auth/register", { fullName: "Şifre Deneme", email, password: "SifreDeneme2026", phone: "0555 999 88 77" })).status,
+    201
+  );
+  assert.ok((await musteri.signIn(email, "SifreDeneme2026")).ok);
+  const adres = { title: "Ev", fullName: "Şifre Deneme", phone: "0555 999 88 77", city: "İzmir", district: "Konak", line: "Gizli Sok. No:7", postalCode: "35000" };
+  assert.equal((await musteri.post("/api/me/addresses", adres)).status, 201);
+  const { urun } = await denemeUrunu("10.00", 5);
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await musteri.post(
+    "/api/orders",
+    checkout({ contact: { email, fullName: "Şifre Deneme", phone: "0555 999 88 77" }, shippingAddress: { ...adres, title: undefined } })
+  );
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+
+  // Veritabanında: hiçbir alanda düz telefon ya da sokak yok.
+  const ham = await app.pool.query(
+    `SELECT u.phone AS up, a.full_name AS an, a.phone AS ap, a.line AS al, a.postal_code AS apc,
+            o.contact_phone AS op, o.shipping_address::text AS oa
+     FROM users u JOIN user_addresses a ON a.user_id = u.id JOIN orders o ON o.user_id = u.id WHERE u.email = $1`,
+    [email]
+  );
+  const r = ham.rows[0];
+  for (const alan of ["up", "an", "ap", "al", "apc", "op"]) assert.match(String(r[alan]), /^enc:t1:/, `${alan} şifreli`);
+  assert.match(r.oa, /"enc": "enc:t1:/);
+  assert.ok(!JSON.stringify(r).includes("Gizli Sok") && !JSON.stringify(r).includes("999 88 77"), "düz değer yok");
+
+  // API: açık hâli döner.
+  assert.equal((await musteri.get("/api/me")).data.phone, "0555 999 88 77");
+  const adresler = (await musteri.get("/api/me/addresses")).data;
+  const liste = Array.isArray(adresler) ? adresler : adresler.items;
+  assert.equal(liste[0].line, "Gizli Sok. No:7");
+  assert.equal(liste[0].postalCode, "35000");
+  const detay = (await musteri.get(`/api/me/orders/${siparis.data.orderNumber}`)).data;
+  assert.equal(detay.shippingAddress.line, "Gizli Sok. No:7");
+  assert.equal(detay.contactPhone, "0555 999 88 77");
+  const { magazaci, storeId } = await magazaciGir();
+  const paket = (await magazaci.get(`/api/stores/${storeId}/orders/${siparis.data.orderNumber}`)).data;
+  assert.equal(paket.customerPhone, "0555 999 88 77", "mağaza kargo için telefonu görür");
+  assert.equal(paket.shippingAddress.city, "İzmir");
+
+  // Şifreleme öncesinden kalan DÜZ veri: okunur, açılıştaki taşıma şifreler.
+  await app.pool.query("UPDATE users SET phone = '0555 000 11 11' WHERE email = $1", [email]);
+  await app.pool.query(
+    `UPDATE orders SET shipping_address = '{"fullName":"Eski","phone":"0555","city":"Bursa","district":"Nilüfer","line":"Eski Cad. 1"}'::jsonb
+     WHERE order_number = $1`,
+    [siparis.data.orderNumber]
+  );
+  assert.equal((await musteri.get("/api/me")).data.phone, "0555 000 11 11", "düz değer okunabilir");
+  const etkin = FieldCipher.fromSpec(app.config.dataEncryptionKeys);
+  const tasinan = await rekeyEncryptedFields(app.pool, etkin);
+  assert.ok(tasinan["users.phone"] >= 1 && tasinan["orders.shipping_address"] >= 1, JSON.stringify(tasinan));
+  const sonra = await app.pool.query(
+    "SELECT u.phone, o.shipping_address->>'enc' AS enc FROM users u JOIN orders o ON o.user_id = u.id WHERE u.email = $1",
+    [email]
+  );
+  assert.match(sonra.rows[0].phone, /^enc:t1:/);
+  assert.match(sonra.rows[0].enc, /^enc:t1:/);
+  assert.equal((await musteri.get(`/api/me/orders/${siparis.data.orderNumber}`)).data.shippingAddress.line, "Eski Cad. 1");
+  assert.deepEqual(await rekeyEncryptedFields(app.pool, etkin), {}, "ikinci çalıştırmada yapılacak iş yok");
+
+  // Anahtar yenileme: t2 etkin olunca her şey t2'ye taşınır; sonra geri (test ortamı t1 ile sürüyor).
+  const t2 = `t2:${crypto.randomBytes(32).toString("base64")}`;
+  const yeni = FieldCipher.fromSpec(`${t2},${app.config.dataEncryptionKeys}`);
+  const ileri = await rekeyEncryptedFields(app.pool, yeni);
+  assert.ok(Object.values(ileri).reduce((a: number, b: number) => a + b, 0) >= 7, JSON.stringify(ileri));
+  const t2de = await app.pool.query("SELECT phone FROM users WHERE email = $1", [email]);
+  assert.match(t2de.rows[0].phone, /^enc:t2:/);
+  assert.equal(yeni.decrypt(t2de.rows[0].phone, "users.phone"), "0555 000 11 11");
+  await rekeyEncryptedFields(app.pool, FieldCipher.fromSpec(`${app.config.dataEncryptionKeys},${t2}`));
+  assert.equal((await musteri.get("/api/me")).data.phone, "0555 000 11 11", "geri taşındı, uygulama okuyor");
 });
 
 test("iade: elle iade edildi kalan tutarı kaydeder, stoğu geri vermez", opts, async () => {

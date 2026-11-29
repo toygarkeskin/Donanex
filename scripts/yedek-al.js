@@ -11,15 +11,20 @@
  * Node ile yazıldı çünkü projenin geri kalan araçları da Node; böylece
  * Windows'ta Git Bash gerekmeden, PowerShell'den de çalışır.
  *
+ * Yedekler AES-256-GCM ile ŞİFRELİ yazılır (.enc); anahtar yedeklerden ayrı
+ * durur (bkz. scripts/yedek-sifre.js, docs/YEDEKLEME.md).
+ *
  * Kullanım:
- *   node scripts/yedek-al.js            # yedekler/ altına yazar
+ *   node scripts/yedek-al.js            # yedekler/ altına şifreli yazar
  *   node scripts/yedek-al.js --sakla 14 # son 14 yedeği tutar (varsayılan 7)
+ *   node scripts/yedek-al.js --sifresiz # şifrelemeden (önerilmez)
  */
 
 const { execFileSync, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
+const { anahtarAl, sifrele } = require("./yedek-sifre");
 
 const KOK = path.resolve(__dirname, "..");
 const HEDEF = path.join(KOK, "yedekler");
@@ -69,6 +74,19 @@ function main() {
   fs.mkdirSync(HEDEF, { recursive: true });
   const d = damga();
 
+  const sifresiz = process.argv.includes("--sifresiz");
+  let anahtar = null;
+  if (!sifresiz) {
+    const a = anahtarAl({ olustur: true });
+    anahtar = a.anahtar;
+    if (a.yeni) {
+      console.warn(`UYARI: Yeni yedek anahtarı üretildi: ${a.dosya}`);
+      console.warn("       Bu dosyayı yedeklerden AYRI, güvenli bir yere kopyalayın; anahtarsız yedek açılamaz.");
+    }
+  }
+  const yaz = (yol, veri) => fs.writeFileSync(anahtar ? `${yol}.enc` : yol, anahtar ? sifrele(veri, anahtar) : veri);
+  const uzanti = anahtar ? ".enc" : "";
+
   /* ---------------- veritabanı ---------------- */
   // pg_dump konteynerin İÇİNDE çalışır; kullanıcı ve veritabanı adını
   // oradaki ortam değişkenlerinden okur, böylece .env burada okunmaz.
@@ -83,7 +101,7 @@ function main() {
   if (!dokum.stdout || dokum.stdout.length === 0) {
     hata("pg_dump boş çıktı verdi; yedek yazılmadı.");
   }
-  fs.writeFileSync(sqlYolu, zlib.gzipSync(dokum.stdout));
+  yaz(sqlYolu, zlib.gzipSync(dokum.stdout));
 
   /* ---------------- yüklenen görseller ---------------- */
   // Görseller API konteynerindeki /app/var/uploads altında (uploads volume).
@@ -93,7 +111,7 @@ function main() {
     const tar = compose(["exec", "-T", "api", "sh", "-c", "tar -cz -C /app/var uploads"], { ikili: true });
     if (tar.status === 0 && tar.stdout?.length) {
       gorselYolu = path.join(HEDEF, `donanex-${d}-gorseller.tar.gz`);
-      fs.writeFileSync(gorselYolu, tar.stdout);
+      yaz(gorselYolu, tar.stdout);
     } else {
       console.warn("UYARI: Görseller yedeklenemedi; veritabanı yedeği alındı.");
     }
@@ -104,21 +122,24 @@ function main() {
   /* ---------------- eski yedekleri temizle ---------------- */
   const sqlYedekleri = fs
     .readdirSync(HEDEF)
-    .filter((ad) => /^donanex-.*\.sql\.gz$/.test(ad))
+    .filter((ad) => /^donanex-.*\.sql\.gz(\.enc)?$/.test(ad))
     .sort()
     .reverse();
 
   for (const eski of sqlYedekleri.slice(saklama)) {
     fs.rmSync(path.join(HEDEF, eski), { force: true });
     // Aynı damgaya ait görsel yedeği de gider.
-    const esi = eski.replace(/\.sql\.gz$/, "-gorseller.tar.gz");
-    fs.rmSync(path.join(HEDEF, esi), { force: true });
+    for (const ek of ["", ".enc"]) {
+      const esi = eski.replace(/\.sql\.gz(\.enc)?$/, `-gorseller.tar.gz${ek}`);
+      fs.rmSync(path.join(HEDEF, esi), { force: true });
+    }
   }
 
   const boyut = (yol) => `${(fs.statSync(yol).size / 1024 / 1024).toFixed(2)} MB`;
   console.log("Yedek alındı:");
-  console.log(`  veritabanı : ${path.relative(KOK, sqlYolu)}  (${boyut(sqlYolu)})`);
-  if (gorselYolu) console.log(`  görseller  : ${path.relative(KOK, gorselYolu)}  (${boyut(gorselYolu)})`);
+  console.log(`  veritabanı : ${path.relative(KOK, sqlYolu + uzanti)}  (${boyut(sqlYolu + uzanti)})`);
+  if (gorselYolu) console.log(`  görseller  : ${path.relative(KOK, gorselYolu + uzanti)}  (${boyut(gorselYolu + uzanti)})`);
+  console.log(`  şifreleme  : ${anahtar ? "AES-256-GCM" : "YOK (--sifresiz)"}`);
   console.log(`  saklanan   : en yeni ${saklama} yedek`);
 }
 

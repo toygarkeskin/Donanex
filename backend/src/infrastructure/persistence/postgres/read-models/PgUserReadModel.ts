@@ -1,15 +1,18 @@
 "use strict";
 
 import type { Pool } from "pg";
+import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
 import { escapeLike, binder, paginate } from "./sql";
 import type { RoleAssignment as RoleAssignmentRow } from "../../../../domain/identity/AccessPolicy";
 import type { ListFilters, Row, UserReadModel } from "../../../../application/shared/contracts";
 
 export class PgUserReadModel implements UserReadModel {
   private readonly db: Pool;
+  private readonly cipher: FieldCipher;
 
-  constructor(pool: Pool) {
+  constructor(pool: Pool, cipher: FieldCipher) {
     this.db = pool;
+    this.cipher = cipher;
   }
 
   async getProfile(userId: string): Promise<Row | null> {
@@ -19,7 +22,7 @@ export class PgUserReadModel implements UserReadModel {
        FROM users WHERE id = $1`,
       [userId]
     );
-    return rows[0] || null;
+    return rows[0] ? { ...rows[0], phone: this.cipher.decrypt(rows[0].phone, ALAN.USER_PHONE) } : null;
   }
 
   /** AccessPolicy'nin kurulduğu kaynak: rol atamaları ve getirdikleri izinler. */
@@ -52,7 +55,13 @@ export class PgUserReadModel implements UserReadModel {
        FROM user_addresses WHERE user_id = $1 ORDER BY created_at`,
       [userId]
     );
-    return rows;
+    return rows.map((r) => ({
+      ...r,
+      fullName: this.cipher.decrypt(r.fullName, ALAN.ADDRESS_FULL_NAME),
+      phone: this.cipher.decrypt(r.phone, ALAN.ADDRESS_PHONE),
+      line: this.cipher.decrypt(r.line, ALAN.ADDRESS_LINE),
+      postalCode: this.cipher.decrypt(r.postalCode, ALAN.ADDRESS_POSTAL)
+    }));
   }
 
   async listPasskeys(userId: string): Promise<Row[]> {

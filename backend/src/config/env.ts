@@ -1,6 +1,7 @@
 "use strict";
 
 import path from "node:path";
+import { FieldCipher } from "../infrastructure/security/FieldCipher";
 import dotenv from "dotenv";
 
 import type { DbConfig } from "../infrastructure/persistence/postgres/pool";
@@ -47,6 +48,11 @@ export interface AppConfig {
   readonly rabbitUrl: string;
   readonly jwt: { readonly privateKey: string; readonly publicKey: string };
   readonly tokenPepper: string;
+  /**
+   * Alan şifreleme anahtarları: "v2:<base64 32 bayt>,v1:<…>" (ilki etkin).
+   * Geliştirme/testte boşsa TOKEN_PEPPER'dan türetilir; üretimde zorunlu.
+   */
+  readonly dataEncryptionKeys: string;
   readonly logging: { readonly url: string; readonly apiKey: string; readonly level: LogLevel };
   readonly smtp: SmtpConfig;
   readonly bootstrapAdmin: { readonly email: string; readonly password: string };
@@ -116,6 +122,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       publicKey: pem(env.JWT_PUBLIC_KEY)
     }),
     tokenPepper: env.TOKEN_PEPPER || "",
+    dataEncryptionKeys: env.DATA_ENCRYPTION_KEYS || "",
 
     logging: Object.freeze({
       url: env.SEQ_URL || "",
@@ -169,7 +176,18 @@ export function validateConfig(config: AppConfig): string[] {
     problems.push("BOOTSTRAP_ADMIN_PASSWORD en az 12 karakter olmalıdır (ya da boş bırakın, üretilsin).");
   }
 
+  if (config.dataEncryptionKeys) {
+    try {
+      FieldCipher.fromSpec(config.dataEncryptionKeys);
+    } catch (hata) {
+      problems.push(`DATA_ENCRYPTION_KEYS geçersiz: ${hata instanceof Error ? hata.message : String(hata)}`);
+    }
+  }
+
   if (config.isProduction) {
+    if (!config.dataEncryptionKeys) {
+      problems.push("Üretimde DATA_ENCRYPTION_KEYS zorunludur (generate-env.js ile üretin; veriden ayrı saklayın).");
+    }
     if (!config.cookieSecure) {
       problems.push("Üretimde COOKIE_SECURE=true olmalıdır (HTTPS zorunlu).");
     }

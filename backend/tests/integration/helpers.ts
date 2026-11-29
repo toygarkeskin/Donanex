@@ -145,6 +145,8 @@ async function startHarness() {
     rabbitUrl: "",
     jwt: { privateKey: keys.privateKey, publicKey: keys.publicKey },
     tokenPepper: "t".repeat(48),
+    // Testler GERÇEK sürümlü anahtarla çalışır (geliştirme türetmesiyle değil).
+    dataEncryptionKeys: `t1:${crypto.randomBytes(32).toString("base64")}`,
     // "as const": aksi halde string e genisler ve LogLevel i karsilamaz.
     logging: { url: "", apiKey: "", level: "error" as const },
     smtp: {},

@@ -50,6 +50,7 @@ x-backend-env: &backend-env
   JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?.env içinde tanımlı olmalı — generate-env.js ile üretin}
   JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?.env içinde tanımlı olmalı}
   TOKEN_PEPPER: ${TOKEN_PEPPER:?.env içinde tanımlı olmalı}
+  DATA_ENCRYPTION_KEYS: ${DATA_ENCRYPTION_KEYS:-}
   COOKIE_SECURE: ${COOKIE_SECURE:-false}
   BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@donanex.test}
   BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}

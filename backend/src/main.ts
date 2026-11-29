@@ -9,6 +9,8 @@
 import { loadConfig, validateConfig } from "./config/env";
 import { createPool, waitForDatabase } from "./infrastructure/persistence/postgres/pool";
 import { runMigrations } from "./infrastructure/persistence/postgres/migrate";
+import { rekeyEncryptedFields } from "./infrastructure/persistence/postgres/rekeyFields";
+import { FieldCipher } from "./infrastructure/security/FieldCipher";
 import { RedisCache } from "./infrastructure/cache/RedisCache";
 import { SeqLogger } from "./infrastructure/logging/SeqLogger";
 import { buildContainer } from "./bootstrap/container";
@@ -33,6 +35,17 @@ async function start(): Promise<void> {
 
   await waitForDatabase(pool, { log: (message: string) => logger.info(message) });
   await runMigrations(pool, (message: string) => logger.info(message));
+
+  // Düz kalmış ya da eski anahtarla şifreli alanları etkin anahtara taşı.
+  // Hata açılışı durdurur: çözülemeyen veri (eksik anahtar) sessizce geçilmemeli.
+  const cipher = FieldCipher.fromSpec(config.dataEncryptionKeys, config.isProduction ? undefined : config.tokenPepper);
+  const yenilenen = await rekeyEncryptedFields(pool, cipher);
+  if (Object.keys(yenilenen).length) {
+    logger.info("Şifreli alanlar etkin anahtara taşındı ({Version}): {Counts}", {
+      Version: cipher.activeVersion,
+      Counts: JSON.stringify(yenilenen)
+    });
+  }
 
   if (config.redisUrl) {
     try {
