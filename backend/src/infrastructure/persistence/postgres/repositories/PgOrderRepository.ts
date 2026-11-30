@@ -109,6 +109,11 @@ export class PgOrderRepository implements OrderRepository {
    * Ödeme için sipariş kilidi. Erişim ya sahiplikle ya takip koduyla kanıtlanır;
    * ikisi de yoksa sipariş bulunamaz.
    */
+  async lockById(orderId: string): Promise<Row | null> {
+    const { rows } = await this.db.query(`SELECT ${ORDER_LOCK} FROM orders o WHERE o.id = $1 FOR UPDATE`, [orderId]);
+    return rows[0] || null;
+  }
+
   async lockForPayment({
     orderId,
     userId,
@@ -135,6 +140,11 @@ export class PgOrderRepository implements OrderRepository {
     const { rows } = await this.db.query(
       `SELECT ${ORDER_LOCK} FROM orders o
        WHERE o.status = 'pending_payment' AND o.placed_at < $1
+         AND NOT EXISTS (
+           SELECT 1 FROM payment_attempts pa
+           WHERE pa.order_id = o.id
+             AND (pa.status = 'review' OR (pa.status = 'initialized' AND pa.created_at > NOW() - INTERVAL '1 hour'))
+         )
        ORDER BY o.placed_at
        LIMIT $2
        FOR UPDATE SKIP LOCKED`,

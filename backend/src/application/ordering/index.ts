@@ -29,6 +29,7 @@ import * as ReconciliationQueries from "./queries/ReconciliationQueries";
 import * as RiskQueries from "./queries/RiskQueries";
 import * as AnalyticsQueries from "./queries/AnalyticsQueries";
 import * as ReviewOrderRisk from "./commands/ReviewOrderRisk";
+import * as CheckoutForm from "./commands/CheckoutForm";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
 import * as TrackOrder from "./queries/TrackOrder";
@@ -60,6 +61,10 @@ export = defineContext({
     CreateCoupon: Coupons,
     SetCouponActive: Coupons,
     ReviewOrderRisk,
+    // Ödeme formu komutları tek dosyada (CheckoutForm).
+    StartCheckoutForm: CheckoutForm,
+    CompleteCheckoutForm: CheckoutForm,
+    HandlePaymentWebhook: CheckoutForm,
   },
   queries: {
     GetCart,

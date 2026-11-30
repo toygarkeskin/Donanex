@@ -40,7 +40,10 @@ export interface AppConfig {
   /** Express'in "trust proxy" ayarı: atlanacak vekil sayısı ya da false. */
   readonly trustProxy: number | string | false;
   readonly cookieSecure: boolean;
+  /** "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu). */
   readonly paymentsMode: string;
+  /** iyzico anahtarları yalnızca ortam değişkeninden gelir; depoya girmez. */
+  readonly iyzico?: { readonly apiKey: string; readonly secretKey: string; readonly baseUrl: string; readonly buyerIdentityNumber: string };
   readonly seedDemoData: boolean;
   readonly uploadDir: string;
   readonly db: DbConfig;
@@ -100,6 +103,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     trustProxy: env.TRUST_PROXY ? Number(env.TRUST_PROXY) || env.TRUST_PROXY : false,
     cookieSecure: flag(env.COOKIE_SECURE, isProduction),
     paymentsMode: env.PAYMENTS_MODE || "simulated",
+    iyzico: Object.freeze({
+      apiKey: env.IYZICO_API_KEY || "",
+      secretKey: env.IYZICO_SECRET_KEY || "",
+      // Varsayılan test (sandbox) ortamı; gerçek ortam için https://api.iyzipay.com verilir.
+      baseUrl: env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com",
+      // TCKN toplanmıyor; iyzico alıcı kimlik numarası istiyor. İşletme kararıyla değiştirilebilir.
+      buyerIdentityNumber: env.IYZICO_BUYER_IDENTITY_NUMBER || "11111111111"
+    }),
     seedDemoData: flag(env.SEED_DEMO_DATA, false),
     // Yüklenen ürün görsellerinin yeri. Konteynerde kalıcı bir volume;
     // yerel çalışmada proje altındaki var/ klasörü (git tarafından yok sayılır).
@@ -157,6 +168,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 export function validateConfig(config: AppConfig): string[] {
   const problems: string[] = [];
 
+  if (!["simulated", "iyzico"].includes(config.paymentsMode)) {
+    problems.push('PAYMENTS_MODE "simulated" ya da "iyzico" olmalıdır.');
+  }
+  if (config.paymentsMode === "iyzico" && (!config.iyzico?.apiKey || !config.iyzico?.secretKey)) {
+    problems.push("PAYMENTS_MODE=iyzico için IYZICO_API_KEY ve IYZICO_SECRET_KEY zorunludur.");
+  }
   if (!config.db.database || !config.db.user || !config.db.password) {
     problems.push("DB_NAME, DB_USER ve DB_PASSWORD zorunludur.");
   }

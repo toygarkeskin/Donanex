@@ -1,0 +1,66 @@
+# Ödeme (iyzico)
+
+Donanex gerçek ödemeyi iyzico'nun **ödeme formu** (Checkout Form) ile alır. Kart bilgisi Donanex'e hiç
+gelmez: müşteri iyzico'nun sayfasında öder, Donanex kart numarası görmez ve saklamaz (PCI DSS kapsamı
+ödeme sayfasının sahibi iyzico'dadır).
+
+## Akış
+
+1. Müşteri siparişi verir, ödeme sayfasında **Kartla öde**ye basar.
+   `POST /api/orders/:orderId/checkout-form`: sipariş sahibi (hesap ya da takip kodu) doğrulanır; tutar ve
+   kalemler sunucuda siparişten kurulur (kalem tutarı kupon indirimi düşülmüş satır tutarı; kalemlerin toplamı
+   sipariş toplamına eşit olmalı). Bir **ödeme denemesi** açılır; iyzico'nun verdiği token'ın yalnızca özeti
+   saklanır. Tarayıcı iyzico'nun sayfasına gider.
+2. iyzico tarayıcıyı `POST /api/payments/iyzico/callback` adresine token ile döndürür. Token bizim açtığımız
+   bir denemeye ait değilse reddedilir. Sonuç token ile iyzico'ya **sunucudan sorulur**
+   (`/payment/iyzipos/checkoutform/auth/ecom/detail`); şunlar eşleşmeden sipariş ödendi sayılmaz:
+   sepet = sipariş, konuşma = deneme, tahsil edilen tutar = sipariş toplamı. Müşteri
+   `/odeme/:orderId?sonuc=odendi|inceleme|basarisiz|hata` sayfasına döner.
+3. iyzico ayrıca `POST /api/payments/iyzico/webhook` bildirimi gönderir (özellikle inceleme sonuçları için).
+   İmza (`X-IYZ-SIGNATURE-V3`), 2 saatlik zaman toleransı ve tekrar kaydı denetlenir; sonuç yine iyzico'ya
+   sorulur.
+
+**Tekrar ve sıra:** geri dönüş ve webhook aynı işi yapar ve tekrarlanabilir; aynı iyzico ödemesi iki kez
+"başarılı" yazılamaz (veritabanında tekil dizin). Ödendi olan sipariş geri alınmaz.
+
+**Sonuçlar:**
+- Kart reddi: başarısız ödeme kaydı yazılır, sipariş açık kalır; müşteri başka kartla yeniden dener.
+- iyzico incelemesi (`fraudStatus = 0`): sipariş açık kalır ve süre dolumunda iptal edilmez; sonuç webhook ile
+  gelir.
+- Tutar ya da sepet uyuşmazlığı: ödendi sayılmaz, `payment.mismatch` denetim kaydı ve sistem hatası yazılır.
+- Para alındı ama sipariş artık ödeme beklemiyor (ör. süresi dolup iptal edildi): otomatik işlem yapılmaz;
+  mutabakat raporu `paid_but_unsettled` olarak gösterir.
+
+Ödeme sayfası açıkken (deneme 1 saatten yeni) ya da iyzico incelemesindeyken sipariş süre dolumunda iptal
+edilmez.
+
+## Test ortamına bağlama (sandbox)
+
+1. https://sandbox-merchant.iyzipay.com/auth/register adresinden test hesabı açın (sandbox doğrulama kodu
+   iyzico'nun belgesinde: 123456). **Ayarlar → İşyeri Ayarları → API Anahtarları**.
+2. `.env`:
+   ```
+   PAYMENTS_MODE=iyzico
+   IYZICO_API_KEY=sandbox-...
+   IYZICO_SECRET_KEY=sandbox-...
+   IYZICO_BASE_URL=https://sandbox-api.iyzipay.com
+   ```
+3. `PUBLIC_URL` müşterinin tarayıcısının ulaştığı **HTTPS** adres olmalı (iyzico geri dönüş adresinde
+   geçerli SSL istiyor); yerelde tünel adresi kullanılabilir.
+4. Webhook: iyzico panelinde **Ayarlar → İşyeri Ayarları → İşyeri Bildirimleri** alanına
+   `<PUBLIC_URL>/api/payments/iyzico/webhook`. İmza başlığı (`X-IYZ-SIGNATURE-V3`) hesapta ayrıca açılmalı;
+   iyzico belgesine göre bunun için entegrasyon ekibine yazılır. İmza açılmadan gelen bildirimler 400 ile
+   reddedilir (güvenli varsayılan); ödeme yine geri dönüşle tamamlanır.
+5. `docker compose up -d --build api worker web`. Ödeme sayfasında **Kartla öde**; iyzico'nun test kartları
+   iyzico belgesinde.
+
+## Bilinçli sınırlar (sonraki dilimler)
+
+- **Pazaryeri (alt üye işyeri):** mağaza payının `subMerchantKey` / `subMerchantPrice` ile ayrılması ve
+  ürün onayıyla hakediş. Sözleşme ve adaptör buna hazır; mağaza kaydı ve komisyon oranı (işletme kararı)
+  gelince açılır. Şimdilik ödeme platform hesabına alınır.
+- **iyzico'ya iade çağrısı:** iade kayıtları Donanex'te yazılıyor ve her kalemin iyzico işlem numarası
+  saklanıyor (`payment_items`); iadenin iyzico'ya iletilmesi sonraki dilimde.
+- **Mobil uygulama:** ödeme sayfası web'de; mobilde tarayıcıda açılması sonraki dilimde.
+- **Alıcı kimlik numarası:** TCKN toplanmadığı için yer tutucu gönderiliyor
+  (`IYZICO_BUYER_IDENTITY_NUMBER`). Gerçek ortamda nasıl ele alınacağı işletme ve iyzico ile netleşmeli.

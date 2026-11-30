@@ -445,4 +445,33 @@ class Client {
   }
 }
 
-export { enabled, skip, startHarness, Client, ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_PASSWORD, REDIRECT_URI };
+/**
+ * Aynı veritabanı ve önbellekle, gerçek ödeme modunda (iyzico) ikinci bir API.
+ * iyzico yerine sahte sunucuya bağlanır; asıl koşum benzetim modunda kalır.
+ */
+async function startIyzicoApp(
+  harness: Awaited<ReturnType<typeof startHarness>>,
+  iyzico: { baseUrl: string; apiKey: string; secretKey: string }
+) {
+  const config: AppConfig = Object.freeze({
+    ...harness.config,
+    paymentsMode: "iyzico",
+    iyzico: { ...iyzico, buyerIdentityNumber: "11111111111" }
+  });
+  const { commands, queries, services } = buildContainer(
+    { pool: harness.pool, cache: harness.cache, logger: silentLogger, config },
+    { mailer: harness.outbox.mailer }
+  );
+  const app = createApp({ commands, queries, services, config, rateLimits: false });
+  const server = await new Promise<Server>((resolve) => {
+    const listener = app.listen(0, () => resolve(listener));
+  });
+  return {
+    base: `http://127.0.0.1:${portOf(server)}`,
+    async stop() {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  };
+}
+
+export { enabled, skip, startHarness, startIyzicoApp, Client, ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_PASSWORD, REDIRECT_URI };

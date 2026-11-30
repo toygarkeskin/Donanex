@@ -138,7 +138,8 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       -- Başarılı ödemesi olan sipariş "ödeme başarısız" ya da hâlâ "ödeme bekliyor".
       SELECT 'paid_but_unsettled', o.order_number, NULL, o.total_cents, p.amount_cents, p.created_at
       FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded'
-      WHERE o.status IN ('payment_failed', 'pending_payment')
+      WHERE o.status IN ('payment_failed', 'pending_payment', 'cancelled')
+        AND NOT EXISTS (SELECT 1 FROM refunds rf WHERE rf.order_id = o.id)
       UNION ALL
       -- Sipariş toplamı paketlerin net toplamına eşit değil.
       SELECT 'package_total_mismatch', o.order_number, NULL, o.total_cents,

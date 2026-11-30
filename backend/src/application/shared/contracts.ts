@@ -265,6 +265,8 @@ export interface OrderRepository {
     userId?: string | null;
     trackingCodeHash?: string | null;
   }): Promise<Row | null>;
+  /** Yalnızca sahipliği başka yoldan kanıtlanmış akışlar için (ödeme sağlayıcısı geri dönüşü). */
+  lockById(orderId: string): Promise<Row | null>;
   lockUnpaidOlderThan(cutoff: Date, limit: number): Promise<Row[]>;
   listPackages(orderId: string): Promise<Row[]>;
   listPackageStatuses(orderId: string): Promise<string[]>;
@@ -473,6 +475,7 @@ export interface Repositories {
   readonly inventory: InventoryRepository;
   readonly riskReviews: RiskReviewRepository;
   readonly variants: VariantRepository;
+  readonly payments: PaymentRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -657,6 +660,81 @@ export interface SystemReadModel {
 export interface RequestMetricsPort {
   record(key: string, status: number, durationMs: number): void;
   snapshot(): Row;
+}
+
+/* Ödeme sağlayıcısı (ödeme formu). Kart bilgisi bu sözleşmede hiç yok. */
+export interface CheckoutAddress {
+  readonly contactName: string;
+  readonly city: string;
+  readonly country: string;
+  readonly address: string;
+  readonly zipCode?: string | null;
+}
+
+export interface CheckoutLine {
+  readonly id: string;
+  readonly name: string;
+  readonly category: string;
+  readonly priceCents: number;
+  readonly subMerchantKey?: string | null;
+  readonly subMerchantPriceCents?: number | null;
+}
+
+export interface CheckoutRequest {
+  readonly conversationId: string;
+  readonly basketId: string;
+  readonly priceCents: number;
+  readonly paidPriceCents: number;
+  readonly callbackUrl: string;
+  readonly buyer: {
+    readonly id: string;
+    readonly name: string;
+    readonly surname: string;
+    readonly identityNumber: string;
+    readonly email: string;
+    readonly gsmNumber: string;
+    readonly registrationAddress: string;
+    readonly city: string;
+    readonly country: string;
+    readonly ip?: string | null;
+  };
+  readonly shippingAddress: CheckoutAddress;
+  readonly billingAddress: CheckoutAddress;
+  readonly lines: readonly CheckoutLine[];
+}
+
+export interface CheckoutSession {
+  readonly token: string;
+  readonly paymentPageUrl: string;
+}
+
+export interface CheckoutResult {
+  readonly ok: boolean;
+  readonly paymentStatus: string | null;
+  readonly paymentId: string | null;
+  readonly paidPriceCents: number | null;
+  readonly basketId: string | null;
+  readonly conversationId: string | null;
+  readonly fraudStatus: number | null;
+  readonly items: readonly { itemId: string; paymentTransactionId: string; priceCents: number }[];
+  readonly errorMessage: string | null;
+}
+
+export interface PaymentGateway {
+  readonly provider: string;
+  initializeCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
+  retrieveCheckout(token: string): Promise<CheckoutResult>;
+  verifyWebhookSignature(payload: Row, signature: string): boolean;
+}
+
+export interface PaymentRepository {
+  checkoutLines(orderId: string): Promise<Row[]>;
+  checkoutContact(orderId: string): Promise<Row | null>;
+  createAttempt(input: { id: string; orderId: string; provider: string; tokenHash: string }): Promise<void>;
+  lockAttemptByToken(tokenHash: string): Promise<Row | null>;
+  finishAttempt(id: string, input: { status: string; providerPaymentId?: string | null; errorMessage?: string | null }): Promise<void>;
+  recordItems(paymentId: string, items: readonly { orderItemId: string; providerTransactionId: string; priceCents: number }[]): Promise<void>;
+  rememberWebhookEvent(provider: string, eventKey: string): Promise<boolean>;
 }
 
 export interface AnalyticsReadModel {
@@ -956,6 +1034,9 @@ export interface Services {
   readonly riskReadModel: RiskReadModel;
   readonly variantReadModel: VariantReadModel;
   readonly analyticsReadModel: AnalyticsReadModel;
+  readonly paymentGateway: PaymentGateway;
+  /** Sağlayıcıya gönderilen alıcı kimlik numarası (TCKN toplanmadığı için yer tutucu). */
+  readonly paymentBuyerIdentityNumber: string;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

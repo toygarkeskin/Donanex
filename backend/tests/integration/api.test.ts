@@ -12,6 +12,7 @@ import {
   enabled,
   skip,
   startHarness,
+  startIyzicoApp,
   Client,
   ADMIN_EMAIL,
   ADMIN_PASSWORD,
@@ -20,6 +21,7 @@ import {
 } from "./helpers";
 
 import { RecordNotificationsCommand } from "../../src/application/notifications";
+import { startFakeIyzico, FAKE_API_KEY, FAKE_SECRET_KEY } from "./fakeIyzico";
 
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
@@ -4199,4 +4201,146 @@ test("analitik: en çok satanlar, kategori, stok tükenme tahmini ve müşteri s
   assert.ok(platform.data.summary.orders >= 1 && platform.data.summary.collected >= 30000);
   assert.ok(platform.data.topStores.some((s: Row) => s.revenue >= 30000));
   assert.ok(!JSON.stringify(platform.data).includes("musteri@donanex.test"));
+});
+
+/* ========================================================== iyzico ödeme formu */
+
+test("iyzico: ödeme formu imzalı istekle açılır, sonuç sağlayıcıya sorulur; tekrar eden geri dönüş ve webhook çift ödeme yazmaz; red, inceleme ve tutar uyuşmazlığı", opts, async () => {
+  const sahte = await startFakeIyzico();
+  const iyzico = await startIyzicoApp(app, { baseUrl: sahte.base, apiKey: FAKE_API_KEY, secretKey: FAKE_SECRET_KEY });
+  try {
+    const musteri = new Client(iyzico.base);
+    assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+    assert.equal((await musteri.get("/api/payments/methods")).data.mode, "iyzico");
+
+    const { urun } = await denemeUrunu("150.00", 20);
+    const siparisAc = async (adet: number) => {
+      await musteri.delete("/api/cart");
+      await musteri.post("/api/cart/items", { productId: urun.id, quantity: adet });
+      const s = await musteri.post("/api/orders", checkout({ contact: { email: "musteri@donanex.test", fullName: "Ayşe Nur Yılmaz", phone: "0555 123 45 67" } }));
+      assert.equal(s.status, 201, JSON.stringify(s.data));
+      return s.data;
+    };
+    const geriDonus = (token: string) =>
+      musteri.request("POST", "/api/payments/iyzico/callback", `token=${encodeURIComponent(token)}`, {
+        "Content-Type": "application/x-www-form-urlencoded",
+        // Sağlayıcının sayfasından gelen siteler arası gönderim: CSRF korumasına takılmamalı.
+        Origin: "https://sandbox-api.iyzipay.com",
+        "Sec-Fetch-Site": "cross-site"
+      });
+    const durum = async (orderId: string) =>
+      (await app.pool.query("SELECT status FROM orders WHERE id = $1", [orderId])).rows[0].status;
+
+    /* --- 1) Başarılı ödeme --- */
+    const s1 = await siparisAc(2);
+    assert.equal((await musteri.post(`/api/orders/${s1.orderId}/payment`, { outcome: "success" })).status, 409, "benzetim kapalı");
+    const yabanci = new Client(iyzico.base);
+    assert.ok((await yabanci.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+    assert.equal((await yabanci.post(`/api/orders/${s1.orderId}/checkout-form`, {})).status, 404, "başkasının siparişi");
+
+    const form = await musteri.post(`/api/orders/${s1.orderId}/checkout-form`, {});
+    assert.equal(form.status, 200, JSON.stringify(form.data));
+    assert.match(form.data.paymentPageUrl, /^http:\/\/sahte-iyzico\.test\/odeme\//);
+    assert.equal(sahte.yetkisiz, 0, "istek imzası belgedeki formülle doğrulandı");
+    const { token, istek, paymentId } = sahte.son();
+    assert.equal(istek.basketId, s1.orderId);
+    assert.deepEqual([istek.price, istek.paidPrice, istek.currency], ["300.00", "300.00", "TRY"]);
+    assert.equal(istek.callbackUrl, `${app.config.publicUrl}/api/payments/iyzico/callback`);
+    assert.deepEqual([istek.buyer.name, istek.buyer.surname, istek.buyer.gsmNumber], ["Ayşe Nur", "Yılmaz", "+905551234567"]);
+    assert.equal(istek.shippingAddress.city, "Ankara");
+    assert.equal(istek.basketItems.length, 1);
+    assert.equal(istek.basketItems[0].price, "300.00");
+    assert.ok(!JSON.stringify(istek).match(/cardNumber|cvc/i), "kart bilgisi bizden gitmez");
+
+    // Bilinmeyen token: hiçbir siparişi ödenmiş yapmaz.
+    const uydurma = await geriDonus("uydurma-token-12345678");
+    assert.equal(uydurma.status, 303);
+    assert.match(uydurma.headers.get("location") ?? "", /\?odeme=hata$/);
+
+    const donus = await geriDonus(token);
+    assert.equal(donus.status, 303, JSON.stringify(donus.data));
+    assert.equal(donus.headers.get("location"), `${app.config.publicUrl}/odeme/${s1.orderId}?sonuc=odendi`);
+    assert.equal(await durum(s1.orderId), "paid");
+    const odeme = await app.pool.query(
+      "SELECT provider, status, amount_cents, reference FROM payments WHERE order_id = $1 AND status = 'succeeded'",
+      [s1.orderId]
+    );
+    assert.deepEqual(
+      odeme.rows.map((r) => [r.provider, Number(r.amount_cents), r.reference]),
+      [["iyzico", 30000, paymentId]]
+    );
+    const kalem = await app.pool.query(
+      "SELECT pi.provider_transaction_id FROM payment_items pi JOIN payments p ON p.id = pi.payment_id WHERE p.order_id = $1",
+      [s1.orderId]
+    );
+    assert.equal(kalem.rows.length, 1, "iade ve onay için işlem numarası saklandı");
+
+    // Tekrar eden geri dönüş ve webhook ikinci ödeme yazmaz.
+    assert.match((await geriDonus(token)).headers.get("location") ?? "", /sonuc=odendi$/);
+    const olay = {
+      iyziEventType: "CHECKOUT_FORM_AUTH",
+      iyziPaymentId: Number(paymentId),
+      token,
+      paymentConversationId: istek.conversationId,
+      status: "SUCCESS",
+      iyziEventTime: Date.now(),
+      merchantId: 1
+    };
+    const kanca = (govde: Row, imza: string) =>
+      fetch(`${iyzico.base}/api/payments/iyzico/webhook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-IYZ-SIGNATURE-V3": imza },
+        body: JSON.stringify(govde)
+      });
+    assert.equal((await kanca(olay, "0".repeat(64))).status, 400, "imzasız bildirim reddedilir");
+    assert.equal((await kanca({ ...olay, status: "FAILURE" }, sahte.webhookImzasi(olay))).status, 400, "imza içerikle bağlı");
+    const k1 = await kanca(olay, sahte.webhookImzasi(olay));
+    assert.equal(k1.status, 200);
+    const k2 = await kanca(olay, sahte.webhookImzasi(olay));
+    assert.equal(((await k2.json()) as Row).duplicate, true, "aynı olay ikinci kez işlenmez");
+    const eski = { ...olay, iyziEventTime: Date.now() - 3 * 60 * 60 * 1000, status: "SUCCESS", iyziPaymentId: 1 };
+    assert.equal((await kanca(eski, sahte.webhookImzasi(eski))).status, 400, "eski bildirim reddedilir");
+    const sayi = await app.pool.query("SELECT COUNT(*)::int AS n FROM payments WHERE order_id = $1 AND status = 'succeeded'", [s1.orderId]);
+    assert.equal(sayi.rows[0].n, 1);
+
+    /* --- 2) Kart reddi: sipariş açık kalır, yeniden denenir --- */
+    const s2 = await siparisAc(1);
+    await musteri.post(`/api/orders/${s2.orderId}/checkout-form`, {});
+    const red = sahte.son();
+    sahte.sonucAyarla(red.token, "failure");
+    assert.match((await geriDonus(red.token)).headers.get("location") ?? "", /sonuc=basarisiz$/);
+    assert.equal(await durum(s2.orderId), "pending_payment", "başka kartla yeniden denenebilir");
+    await musteri.post(`/api/orders/${s2.orderId}/checkout-form`, {});
+    const ikinci = sahte.son();
+    assert.notEqual(ikinci.token, red.token);
+    assert.match((await geriDonus(ikinci.token)).headers.get("location") ?? "", /sonuc=odendi$/);
+    assert.equal(await durum(s2.orderId), "paid");
+
+    /* --- 3) Sağlayıcı incelemesi ve dolandırıcılık reddi --- */
+    const s3 = await siparisAc(1);
+    await musteri.post(`/api/orders/${s3.orderId}/checkout-form`, {});
+    const inc = sahte.son();
+    sahte.sonucAyarla(inc.token, "review");
+    assert.match((await geriDonus(inc.token)).headers.get("location") ?? "", /sonuc=inceleme$/);
+    assert.equal(await durum(s3.orderId), "pending_payment");
+    // İnceleme sonucu onaylanınca webhook gelir: sonuç yeniden sorulur ve ödenir.
+    sahte.sonucAyarla(inc.token, "success");
+    const onay = { iyziEventType: "CHECKOUT_FORM_AUTH", iyziPaymentId: Number(inc.paymentId), token: inc.token, paymentConversationId: inc.istek.conversationId, status: "SUCCESS", iyziEventTime: Date.now() };
+    assert.equal((await kanca(onay, sahte.webhookImzasi(onay))).status, 200);
+    assert.equal(await durum(s3.orderId), "paid");
+
+    /* --- 4) Tutar uyuşmazlığı: ödendi sayılmaz, denetime yazılır --- */
+    const s4 = await siparisAc(1);
+    await musteri.post(`/api/orders/${s4.orderId}/checkout-form`, {});
+    const yanlis = sahte.son();
+    sahte.sonucAyarla(yanlis.token, "wrong_amount");
+    assert.match((await geriDonus(yanlis.token)).headers.get("location") ?? "", /sonuc=hata$/);
+    assert.equal(await durum(s4.orderId), "pending_payment");
+    const denetim = await app.pool.query("SELECT COUNT(*)::int AS n FROM audit_log WHERE action = 'payment.mismatch' AND resource_id = $1", [s4.orderId]);
+    assert.equal(denetim.rows[0].n, 1);
+    await musteri.post(`/api/me/orders/${s4.orderId}/cancel`, {});
+  } finally {
+    await iyzico.stop();
+    await sahte.stop();
+  }
 });

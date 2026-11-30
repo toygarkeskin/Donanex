@@ -256,6 +256,18 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 - **`couponCode`** (gövdede, isteğe bağlı): mağaza kuponu. Geçersizse sipariş açılmaz: `409`,
   `details: { reason: "coupon_invalid", code }`. `expectedTotalCents` indirimli toplamdır.
 
+## Ödeme (iyzico)
+
+| İstek | Not |
+|---|---|
+| `GET /api/payments/methods` | `{ mode: "simulated" \| "iyzico" }` |
+| `POST /api/orders/:orderId/checkout-form` | `{ trackingCode? }`. Sahiplik: hesap ya da takip kodu. `{ paymentPageUrl }`; benzetim modunda `409` |
+| `POST /api/payments/iyzico/callback` | iyzico'nun form gönderimi (`token`); `303` ile `/odeme/:orderId?sonuc=…` |
+| `POST /api/payments/iyzico/webhook` | `X-IYZ-SIGNATURE-V3` zorunlu; imzasız, eski ya da tekrar eden olay işlenmez |
+
+Ayrıntı ve kurulum: [ODEME.md](ODEME.md). Benzetim ucu (`POST /api/orders/:orderId/payment`) yalnızca
+`PAYMENTS_MODE=simulated` iken açık; üretimde benzetim açılamaz.
+
 ## Analitik
 
 `GET /api/stores/:storeId/analytics?days=7|30|90` (mağaza, `order:read`; çalışan dahil) ve

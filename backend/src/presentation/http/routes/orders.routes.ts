@@ -8,7 +8,8 @@ import { Router } from "express";
 import {
   PlaceOrderCommand,
   ProcessPaymentCommand,
-  TrackOrderQuery
+  TrackOrderQuery,
+  StartCheckoutFormCommand
 } from "../../../application/ordering";
 import { COOKIES, clearCookie, appendCookie } from "../support/cookies";
 
@@ -60,6 +61,27 @@ export function orderRoutes({ commands, queries, config, limiters }: Pick<RouteC
       req.context()
     );
     res.json(result);
+  });
+
+  /** Hangi ödeme yolu açık: "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu). */
+  router.get("/payments/methods", (_req, res) => {
+    res.json({ mode: config.paymentsMode });
+  });
+
+  /**
+   * Gerçek ödeme: sağlayıcının ödeme sayfasını açar ve adresini döndürür.
+   * Erişim siparişin sahibi olmakla ya da takip kodunu bilmekle kanıtlanır.
+   */
+  router.post("/orders/:orderId/checkout-form", limiters.checkout, async (req, res) => {
+    const sonuc = await commands.execute(
+      new StartCheckoutFormCommand({
+        orderId: yol(req, "orderId"),
+        trackingCode: req.body?.trackingCode ?? null,
+        userId: req.auth?.userId ?? null
+      }),
+      req.context()
+    );
+    res.json(sonuc);
   });
 
   /** Misafir takibi: sipariş numarası + takip kodu. Kişisel veri dönmez. */

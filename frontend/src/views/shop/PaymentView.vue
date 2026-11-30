@@ -1,6 +1,6 @@
 <script setup>
-import { onMounted, ref } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { computed, onMounted, ref } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { useAuthStore } from "../../stores/auth";
 import { useCartStore } from "../../stores/cart";
@@ -9,6 +9,7 @@ import AlertBox from "../../components/AlertBox.vue";
 import PageHeader from "../../components/PageHeader.vue";
 
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
 const cart = useCartStore();
 const toast = useToastStore();
@@ -17,16 +18,59 @@ const saved = ref(null);
 const result = ref(null);
 const processing = ref(false);
 const copied = ref(false);
+/** "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu); sunucu söyler. */
+const mod = ref(null);
+
+/*
+ * Sağlayıcıdan dönüş: sunucu sonucu iyzico'ya SORDUKTAN sonra buraya
+ * ?sonuc= ile yönlendirir. Adres çubuğundaki değer yalnızca mesajı seçer;
+ * siparişin ödenip ödenmediğinin kaynağı sunucudur.
+ */
+const DONUS = {
+  odendi: { tone: "success", metin: "Ödeme alındı, siparişiniz onaylandı." },
+  inceleme: {
+    tone: "info",
+    metin: "Ödemeniz ödeme kuruluşunun incelemesinde. Sonuç kısa sürede e-postayla ve siparişlerinizde görünecek."
+  },
+  basarisiz: { tone: "error", metin: "Ödeme tamamlanamadı. Kart bilgilerinizi kontrol edip yeniden deneyebilirsiniz." },
+  hata: { tone: "error", metin: "Ödeme doğrulanamadı. Kartınızdan çekim yapıldıysa destek ekibimizle iletişime geçin." }
+};
+const donus = computed(() => DONUS[route.query.sonuc] ?? null);
+const tekrarDenenebilir = computed(() => ["basarisiz", "hata"].includes(route.query.sonuc));
 
 /**
  * Takip kodu yalnızca sipariş yanıtında açık gelir ve sessionStorage'da
  * bu sekme için saklanır. Sunucuda yalnızca özeti vardır.
  */
-onMounted(() => {
+onMounted(async () => {
   const stored = sessionStorage.getItem(`donanex.order.${route.params.orderId}`);
   if (stored) saved.value = JSON.parse(stored);
   cart.load().catch(() => {});
+  try {
+    mod.value = (await api.get("/payments/methods")).mode;
+  } catch {
+    mod.value = "simulated";
+  }
 });
+
+/** Gerçek ödeme: sağlayıcının güvenli sayfasına gider (kart bilgisi orada girilir). */
+async function kartlaOde() {
+  processing.value = true;
+  try {
+    const r = await api.post(`/orders/${route.params.orderId}/checkout-form`, {
+      trackingCode: saved.value?.trackingCode ?? null
+    });
+    window.location.assign(r.paymentPageUrl);
+  } catch (error) {
+    toast.error(error.message);
+    processing.value = false;
+  }
+}
+
+async function yenidenDene() {
+  await router.replace({ query: {} });
+  await kartlaOde();
+}
 
 async function pay(outcome) {
   processing.value = true;
@@ -61,10 +105,14 @@ async function copyCode() {
   <div class="mx-auto max-w-2xl">
     <PageHeader title="Ödeme" :description="saved ? `Sipariş ${saved.orderNumber}` : ''" />
 
-    <AlertBox tone="warn" title="Bu bir ödeme benzetimidir">
+    <AlertBox v-if="mod === 'simulated'" tone="warn" title="Bu bir ödeme benzetimidir">
       Gerçek bir ödeme sağlayıcısı bağlı değildir ve hiçbir para hareketi olmaz.
       <strong>Kart bilgisi girmeyin.</strong> Aşağıdan sonucu siz seçersiniz; sistem gerçek bir ödeme
       dönmüş gibi davranır.
+    </AlertBox>
+
+    <AlertBox v-if="donus" :tone="donus.tone" class="mb-2">
+      <p class="font-semibold">{{ donus.metin }}</p>
     </AlertBox>
 
     <div v-if="saved" class="card mt-6 p-5">
@@ -82,14 +130,30 @@ async function copyCode() {
       </p>
     </div>
 
-    <AlertBox v-else tone="warn" class="mt-6">
+    <AlertBox v-else-if="!auth.isSignedIn" tone="warn" class="mt-6">
       Bu siparişin takip kodu bu sekmede bulunamadı. Ödeme yapabilmek için siparişi oluşturduğunuz
       sekmeyi kullanın ya da giriş yaparak
       <RouterLink :to="{ name: 'account-orders' }" class="font-semibold underline">siparişlerinizden</RouterLink>
       devam edin.
     </AlertBox>
 
-    <div v-if="!result" class="mt-6 flex flex-col gap-3">
+    <!-- Gerçek ödeme (iyzico) -->
+    <div v-if="mod === 'iyzico' && (!donus || tekrarDenenebilir)" class="mt-6 space-y-3">
+      <button
+        type="button"
+        class="btn-primary w-full py-3"
+        :disabled="processing"
+        @click="tekrarDenenebilir ? yenidenDene() : kartlaOde()"
+      >
+        {{ processing ? "Ödeme sayfası açılıyor…" : tekrarDenenebilir ? "Yeniden dene" : "Kartla öde" }}
+      </button>
+      <p class="text-center text-xs text-ink-500">
+        Kart bilgilerinizi iyzico'nun güvenli ödeme sayfasında girersiniz; Donanex kart bilgisi görmez ve saklamaz.
+      </p>
+    </div>
+
+    <!-- Benzetim -->
+    <div v-if="mod === 'simulated' && !result && !donus" class="mt-6 flex flex-col gap-3">
       <button type="button" class="btn-primary py-3" :disabled="processing" @click="pay('success')">
         {{ processing ? "İşleniyor…" : "Ödemeyi başarılı tamamla" }}
       </button>
@@ -98,8 +162,8 @@ async function copyCode() {
       </button>
     </div>
 
-    <div v-else class="mt-6 space-y-4">
-      <AlertBox :tone="result.status === 'paid' ? 'success' : 'error'">
+    <div v-if="result || (donus && !tekrarDenenebilir)" class="mt-6 space-y-4">
+      <AlertBox v-if="result" :tone="result.status === 'paid' ? 'success' : 'error'">
         <p v-if="result.status === 'paid'" class="font-semibold">
           Ödeme alındı — sipariş {{ result.orderNumber }} onaylandı.
         </p>

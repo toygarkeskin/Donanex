@@ -61,16 +61,19 @@ test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
   const production = { NODE_ENV: "production" };
 
   // Üretim varsayılanları zaten güvenli: Secure çerez açık, benzetim kapalı.
-  const config = loadConfig({ ...valid, ...production, PAYMENTS_MODE: "live" });
+  const config = loadConfig({ ...valid, ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" });
   assert.equal(config.cookieSecure, true);
   assert.deepEqual(validateConfig(config), []);
 
-  assert.match(problemsFor({ ...production, COOKIE_SECURE: "false", PAYMENTS_MODE: "live" }), /COOKIE_SECURE/);
+  assert.match(problemsFor({ ...production, COOKIE_SECURE: "false", PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" }), /COOKIE_SECURE/);
   assert.match(problemsFor({ ...production, PAYMENTS_MODE: "simulated" }), /PAYMENTS_MODE/);
-  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "live", SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
+  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s", SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
   // Alan şifreleme anahtarı üretimde zorunlu; verilmişse biçimi doğrulanır.
-  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "live", DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
+  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s", DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
   assert.match(problemsFor({ DATA_ENCRYPTION_KEYS: "v1:kisa" }), /DATA_ENCRYPTION_KEYS geçersiz/);
+  // Gerçek ödeme modu anahtarsız açılmaz; bilinmeyen mod reddedilir.
+  assert.match(problemsFor({ PAYMENTS_MODE: "iyzico" }), /IYZICO_API_KEY/);
+  assert.match(problemsFor({ PAYMENTS_MODE: "live" }), /PAYMENTS_MODE/);
 });
 
 test("PUBLIC_URL sondaki eğik çizgiden arındırılır ve issuer olur", () => {
@@ -96,7 +99,7 @@ test("PUBLIC_URL tünele çevrilse bile yerel giriş adresi kayıtlı kalır", (
 
 test("Üretimde ek giriş adresi varsayılan olarak yoktur", () => {
   // localhost'a dönen bir redirect_uri üretimde yalnızca saldırı yüzeyi.
-  const config = loadConfig({ ...valid, NODE_ENV: "production", PAYMENTS_MODE: "live" });
+  const config = loadConfig({ ...valid, NODE_ENV: "production", PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" });
   assert.deepEqual(config.extraRedirectUris, []);
 });
 

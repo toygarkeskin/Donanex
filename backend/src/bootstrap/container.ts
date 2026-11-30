@@ -11,6 +11,7 @@
  * için burada kod değiştirmek gerekmez, MODULES listesine eklemek yeter.
  */
 import type { Pool } from "pg";
+import { DisabledPaymentGateway, IyzicoGateway } from "../infrastructure/payments/IyzicoGateway";
 
 import { CommandBus, QueryBus } from "../application/shared/cqrs/bus";
 import { loggingMiddleware } from "../application/shared/cqrs/logging";
@@ -164,6 +165,11 @@ export function buildContainer(
     // handler'ların ihtiyaç duyduğu ayarlar
     publicUrl: config.publicUrl,
     paymentsMode: config.paymentsMode,
+    paymentGateway:
+      config.paymentsMode === "iyzico" && config.iyzico
+        ? new IyzicoGateway({ apiKey: config.iyzico.apiKey, secretKey: config.iyzico.secretKey, baseUrl: config.iyzico.baseUrl })
+        : new DisabledPaymentGateway(),
+    paymentBuyerIdentityNumber: config.iyzico?.buyerIdentityNumber ?? "11111111111",
     // Passkey'in geçerli olduğu siteler: PUBLIC_URL ve giriş dönüşü için
     // kayıtlı yerel adresler (aynı güven listesi).
     passkeyOrigins: Object.freeze(

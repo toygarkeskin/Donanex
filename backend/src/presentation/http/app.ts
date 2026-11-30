@@ -7,6 +7,7 @@ import { requestContext, accessLog, requestMetrics, type ChildLogger } from "./m
 import { authenticate } from "./middleware/authenticate";
 import { cartSession } from "./middleware/cartSession";
 import { originGuard } from "./middleware/originGuard";
+import { paymentProviderRoutes } from "./routes/payments.routes";
 import { createRateLimiters, type RateLimitRedisClient } from "./middleware/rateLimiters";
 import { createErrorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { RecordSystemErrorCommand } from "../../application/system";
@@ -121,6 +122,9 @@ export function createApp({
     authenticate({ tokenIssuer: services.tokenIssuer, queries }),
     oauthRoutes.endpoints(context)
   );
+
+  /* ---------- Ödeme sağlayıcısı geri dönüşü ve webhook (CSRF korumasının dışında) ---------- */
+  app.use("/api/payments", limiters.api, form, json, paymentProviderRoutes(context));
 
   /* ---------- Uygulama API'si ---------- */
   const api = express.Router();
