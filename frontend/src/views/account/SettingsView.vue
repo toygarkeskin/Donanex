@@ -86,6 +86,26 @@ async function kodlariKopyala() {
   }
 }
 
+/*
+ * Hesap silme (KVKK silme talebi). Kişisel veriler hemen silinir ya da
+ * anonimleşir; mali kayıtlar 10 yıl saklanır. Parola ve yazılı onay ister.
+ */
+const silme = reactive({ acik: false, parola: "", onay: "", hata: "", gonderiliyor: false });
+async function hesabiSil() {
+  silme.hata = "";
+  silme.gonderiliyor = true;
+  try {
+    await api.post("/me/delete-account", { currentPassword: silme.parola, confirm: silme.onay });
+    toast.success("Hesabınız silindi.");
+    auth.clear();
+    window.location.assign("/");
+  } catch (e) {
+    silme.hata = e.message;
+  } finally {
+    silme.gonderiliyor = false;
+  }
+}
+
 /* Kişisel veri dökümü (KVKK erişim talebi): hesaba bağlı veriler JSON dosyası olarak iner. */
 const veriIniyor = ref(false);
 async function verileriIndir() {
@@ -398,6 +418,43 @@ async function cihazlariUnut() {
         {{ veriIniyor ? "Hazırlanıyor…" : "Verilerimi indir (.json)" }}
       </button>
       <p class="mt-2 text-xs text-ink-500">İndirme işlemi güvenlik geçmişinize kaydedilir.</p>
+    </section>
+
+    <!-- Hesabı sil -->
+    <section id="hesabi-sil" class="card scroll-mt-24 border-red-200 p-5" aria-labelledby="hesabi-sil-baslik">
+      <h2 id="hesabi-sil-baslik" class="text-base font-semibold text-red-700">Hesabımı sil</h2>
+      <p class="mt-2 text-sm text-ink-600">
+        Adınız, e-postanız, telefonunuz, adresleriniz, oturumlarınız, passkey'leriniz ve bildirimleriniz silinir;
+        siparişlerinizdeki ad, telefon ve açık adres anonimleşir. Yasal yükümlülük gereği sipariş ve ödeme tutarları
+        10 yıl, kimliğinizle ilişkilendirilmeden saklanır. Yorumlarınız "Silinmiş kullanıcı" adıyla kalır.
+        <strong>Bu işlem geri alınamaz.</strong> İsterseniz önce verilerinizi indirin.
+      </p>
+      <p class="mt-2 text-xs text-ink-500">
+        Tamamlanmamış siparişiniz, açık iade ya da garanti talebiniz varsa ya da bir mağazanın sahibiyseniz önce
+        bunların tamamlanması gerekir.
+      </p>
+      <button v-if="!silme.acik" type="button" class="btn-secondary mt-4 text-red-700" @click="silme.acik = true">
+        Hesabımı silmek istiyorum
+      </button>
+      <form v-else class="mt-4 space-y-3" @submit.prevent="hesabiSil">
+        <FormField id="silme-parola" label="Mevcut parola">
+          <input id="silme-parola" v-model="silme.parola" type="password" class="field" required autocomplete="current-password" />
+        </FormField>
+        <FormField id="silme-onay" label='Onaylamak için "HESABIMI SİL" yazın'>
+          <input id="silme-onay" v-model="silme.onay" type="text" class="field" required autocomplete="off" />
+        </FormField>
+        <AlertBox v-if="silme.hata" tone="error">{{ silme.hata }}</AlertBox>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            class="btn-primary bg-red-600 hover:bg-red-700"
+            :disabled="silme.gonderiliyor || !silme.parola || silme.onay.trim().toLocaleUpperCase('tr-TR') !== 'HESABIMI SİL'"
+          >
+            {{ silme.gonderiliyor ? "Siliniyor…" : "Hesabımı kalıcı olarak sil" }}
+          </button>
+          <button type="button" class="btn-ghost" @click="Object.assign(silme, { acik: false, parola: '', onay: '', hata: '' })">Vazgeç</button>
+        </div>
+      </form>
     </section>
 
     <RouterLink

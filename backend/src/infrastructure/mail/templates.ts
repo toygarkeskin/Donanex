@@ -160,6 +160,18 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     )
   }),
 
+  "user.account_deleted": ({ fullName, retentionYears }) => ({
+    subject: "Hesabınız silindi",
+    text: `Merhaba ${fullName},\n\nDonanex hesabınız isteğiniz üzerine silindi. Adınız, iletişim bilgileriniz, adresleriniz ve oturumlarınız silindi ya da anonimleştirildi.\n\nYasal yükümlülük gereği sipariş ve ödeme tutarları ${retentionYears} yıl, kimliğinizle ilişkilendirilmeden saklanır.\n\nBu işlemi siz yapmadıysanız hemen destek ekibiyle iletişime geçin.`,
+    html: layout(
+      "Hesabınız silindi",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Donanex hesabınız isteğiniz üzerine silindi. Adınız, iletişim bilgileriniz, adresleriniz ve oturumlarınız silindi ya da anonimleştirildi.</p>
+       <p>Yasal yükümlülük gereği sipariş ve ödeme tutarları ${escapeHtml(retentionYears)} yıl, kimliğinizle ilişkilendirilmeden saklanır.</p>
+       <p><strong>Bu işlemi siz yapmadıysanız</strong> hemen destek ekibiyle iletişime geçin.</p>`
+    )
+  }),
+
   "user.passkey_added": ({ fullName, passkeyName }, { publicUrl }) => ({
     subject: "Hesabınıza yeni passkey eklendi",
     text: `Merhaba ${fullName},\n\nHesabınıza "${passkeyName}" adlı yeni bir passkey eklendi. Bu cihazla artık parola yazmadan giriş yapabilirsiniz.\n\nBu işlemi siz yapmadıysanız hemen parolanızı değiştirin ve passkey'i silin: ${publicUrl}/hesabim/ayarlar`,

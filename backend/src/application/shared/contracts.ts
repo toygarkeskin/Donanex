@@ -477,6 +477,7 @@ export interface Repositories {
   readonly variants: VariantRepository;
   readonly payments: PaymentRepository;
   readonly providerRefunds: ProviderRefundRepository;
+  readonly accountDeletion: AccountDeletionRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -733,6 +734,11 @@ export interface PaymentGateway {
   retrieveCheckout(token: string): Promise<CheckoutResult>;
   refund(request: { providerTransactionId: string; priceCents: number; conversationId: string }): Promise<RefundResult>;
   verifyWebhookSignature(payload: Row, signature: string): boolean;
+}
+
+export interface AccountDeletionRepository {
+  blockers(userId: string): Promise<Row>;
+  anonymize(userId: string, input: { anonEmail: string; purgeAfter: Date }): Promise<void>;
 }
 
 export interface ProviderRefundRepository {
@@ -1061,6 +1067,8 @@ export interface Services {
   readonly providerRefundReadModel: ProviderRefundReadModel;
   /** Sağlayıcıya gönderilen alıcı kimlik numarası (TCKN toplanmadığı için yer tutucu). */
   readonly paymentBuyerIdentityNumber: string;
+  /** Platform komisyonu, baz puan (1000 = %10); sipariş anında pakete yazılır. */
+  readonly platformCommissionBps: number;
   readonly requestMetrics: RequestMetricsPort;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;

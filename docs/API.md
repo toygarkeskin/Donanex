@@ -126,6 +126,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 |---|---|
 | `GET /api/me` | Profil, roller, mağazalar |
 | `PUT /api/me/profile` · `PUT /api/me/password` | Profil ve parola |
+| `POST /api/me/delete-account` | `{ currentPassword, confirm: "HESABIMI SİL" }`. Mağaza sahibi, tamamlanmamış sipariş ya da açık iade/garanti varken `409`. Kişisel veri silinir/anonimleşir, sipariş tutarları 10 yıl saklanır (`purgeAfter`); oturum çerezleri silinir, eski erişim jetonu anında geçersiz olur, özgün adrese bilgi e-postası gider |
 | `GET /api/me/data-export` | Kişisel veri dökümü (JSON, `attachment`, `Cache-Control: no-store`, 15 dakikada en fazla 5). Hesap ve roller, adresler, siparişler (teslimat bilgisi çözülmüş), iade, garanti, yorum, soru-cevap, destek talepleri, bildirimler, aktif sepet, oturumlar, passkey adları ve güvenlik olayları. Parola özeti, belirteç özetleri, passkey açık anahtarları ve kurtarma kodu özetleri **yer almaz**. Her indirme `user.data_exported` olarak denetime yazılır |
 | `GET/POST /api/me/addresses` · `PUT/DELETE /api/me/addresses/:addressId` | Adres defteri |
 | `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz |
@@ -329,6 +330,10 @@ görünür: gerekçeler müşterinin hesap güvenliği bilgisidir, satıcıyla p
 son 30 gün, en fazla 366 gün; gün sınırı Europe/Istanbul). Yanıt `{ from, to, days[], totals, issues[] }`,
 tutarlar kuruş.
 
+- Komisyon: sipariş anında pakete yazılan oran (`commission_bps`, şu an 1000 = %10) üzerinden; iade edilen
+  tutarın komisyonu geri döner. Mağaza: `commission`, `payout` (hakediş = net satış − iadeler − net komisyon);
+  platform: `commission` (komisyon geliri), `payout` (mağazalara hakediş). Mağaza paket ayrıntısında
+  `commissionBps`, `commission`, `payout`.
 - Mağaza günü: satışın günü başarılı ödemenin günüdür. `packages`, `gross`, `discount`, `sales` (net
   satış), iadeler türüne göre `cancellations` / `returns` / `warranty` / `manual`, `refunds`, `net`.
 - Platform günü: `payments`, `collected` (tahsilat), `orderTotal`, `discount`, `refunds`, `net`.

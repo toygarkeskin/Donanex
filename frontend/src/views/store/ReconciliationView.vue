@@ -13,7 +13,7 @@ const yol = computed(() => `/stores/${storeId.value}/reconciliation`);
   <div>
     <PageHeader
       title="Mutabakat"
-      description="Ödemesi alınmış satışlar, kupon indirimi ve iadeler gün gün. Platform komisyonu henüz tanımlı değil; tutarlar komisyon öncesi."
+      description="Ödemesi alınmış satışlar, kupon indirimi, iadeler, platform komisyonu ve hakedişiniz gün gün. Komisyon sipariş anındaki orandan (%10) hesaplanır; iade edilen tutarın komisyonu geri döner."
     />
     <MutabakatRaporu :yol="yol" tur="magaza" />
   </div>

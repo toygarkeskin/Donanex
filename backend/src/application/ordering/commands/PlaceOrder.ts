@@ -72,20 +72,24 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
   private readonly ids: IdGenerator;
   private readonly clock: Clock;
   private readonly cache: Cache;
+  private readonly platformCommissionBps: number;
 
   constructor({
     unitOfWork,
     opaqueTokens,
     ids,
     clock,
-    cache
+    cache,
+    platformCommissionBps
   }: {
     unitOfWork: UnitOfWork;
     opaqueTokens: OpaqueTokens;
     ids: IdGenerator;
     clock: Clock;
     cache: Cache;
+    platformCommissionBps?: number;
   }) {
+    this.platformCommissionBps = platformCommissionBps ?? 0;
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
     this.ids = ids;
@@ -184,6 +188,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         orderNumber: await repos.orders.nextOrderNumber(),
         trackingCodeHash: this.opaqueTokens.hash(trackingCode),
         placedAt: this.clock.now(),
+        // Sipariş anının komisyon oranı (sonradan değişse de bu siparişin hakedişi değişmez).
+        commissionBps: this.platformCommissionBps,
         ...draft
       });
 

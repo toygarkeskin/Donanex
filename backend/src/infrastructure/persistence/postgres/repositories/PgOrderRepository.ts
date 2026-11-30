@@ -61,10 +61,10 @@ export class PgOrderRepository implements OrderRepository {
 
     for (const pkg of order.packages) {
       const { rows: packageRows } = await this.db.query(
-        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status, discount_cents, coupon_code)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6)
+        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status, discount_cents, coupon_code, commission_bps)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7)
          RETURNING id`,
-        [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status, pkg.discount?.cents ?? 0, pkg.couponCode ?? null]
+        [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status, pkg.discount?.cents ?? 0, pkg.couponCode ?? null, order.commissionBps ?? 0]
       );
       paketler.push({ id: packageRows[0].id, storeId: pkg.storeId });
       for (const item of pkg.items) {

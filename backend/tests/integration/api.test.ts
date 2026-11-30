@@ -4442,3 +4442,108 @@ test("iyzico iade: ödenmiş paketin iptali sağlayıcıya iletilir; çift iade 
     await sahte.stop();
   }
 });
+
+/* ========================================================== komisyon ve hakediş */
+
+test("komisyon: %10 sipariş anında pakete yazılır; mağaza paket ayrıntısında ve mutabakatta komisyon ve hakediş; iadede komisyon geri döner", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("150.00", 10);
+  const yol = `/api/stores/${storeId}/reconciliation`;
+  const once = (await magazaci.get(yol)).data.totals;
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await musteri.delete("/api/cart");
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+  const s = await musteri.post("/api/orders", checkout());
+  assert.equal(s.status, 201, JSON.stringify(s.data));
+  await musteri.post(`/api/orders/${s.data.orderId}/payment`, { outcome: "success" });
+
+  const paket = (await magazaci.get(`/api/stores/${storeId}/orders/${s.data.orderNumber}`)).data;
+  assert.equal(paket.commissionBps, 1000);
+  assert.deepEqual([paket.commission.cents, paket.payout.cents], [3000, 27000]);
+
+  const sonra = (await magazaci.get(yol)).data.totals;
+  assert.equal(sonra.commission - once.commission, 3000);
+  assert.equal(sonra.payout - once.payout, 27000);
+
+  // İptal: tüm tutar iade, komisyon da geri döner → hakediş ve komisyon farkı sıfır.
+  assert.equal((await musteri.post(`/api/me/orders/${s.data.orderId}/cancel`, {})).status, 200);
+  const iptal = (await magazaci.get(yol)).data.totals;
+  assert.equal(iptal.commission - once.commission, 0);
+  assert.equal(iptal.payout - once.payout, 0);
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const platform = (await admin.get("/api/admin/reconciliation")).data.totals;
+  assert.equal(typeof platform.commission, "number");
+  assert.equal(platform.payout, platform.net - platform.commission, "hakediş = net − komisyon");
+});
+
+/* ========================================================== hesap silme */
+
+test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişisel veri anonimleşir, sipariş tutarı 10 yıl kalır; giriş imkânsız", opts, async () => {
+  const email = `silinecek${Date.now()}@example.com`;
+  const parola = "SilinecekHesap2026";
+  const kisi = new Client(app.base);
+  assert.equal((await kisi.post("/api/auth/register", { fullName: "Silinecek Kişi", email, password: parola })).status, 201);
+  assert.ok((await kisi.signIn(email, parola)).ok);
+  const benimId = (await kisi.get("/api/me")).data.id as string;
+  await kisi.post("/api/me/addresses", { title: "Ev", fullName: "Silinecek Kişi", phone: "0555 999 88 77", city: "Bursa", district: "Nilüfer", line: "Gizli Sok. 7" });
+
+  // Teslim edilmiş bir sipariş (mali kayıt) ve açık bir sipariş.
+  const { magazaci, storeId, urun } = await denemeUrunu("80.00", 10);
+  const siparisVer = async () => {
+    await kisi.delete("/api/cart");
+    await kisi.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+    const s = await kisi.post("/api/orders", checkout({ contact: { email, fullName: "Silinecek Kişi", phone: "0555 999 88 77" } }));
+    assert.equal(s.status, 201, JSON.stringify(s.data));
+    return s.data;
+  };
+  const teslim = await siparisVer();
+  await kisi.post(`/api/orders/${teslim.orderId}/payment`, { outcome: "success" });
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    await magazaci.patch(`/api/stores/${storeId}/orders/${teslim.orderNumber}/status`, { status });
+  }
+  const acik = await siparisVer();
+
+  // Onay ve parola zorunlu.
+  assert.equal((await kisi.post("/api/me/delete-account", { currentPassword: parola, confirm: "evet" })).status, 400);
+  assert.equal((await kisi.post("/api/me/delete-account", { currentPassword: "yanlis", confirm: "HESABIMI SİL" })).status, 401);
+  // Açık sipariş varken silinmez.
+  const engel = await kisi.post("/api/me/delete-account", { currentPassword: parola, confirm: "hesabımı sil" });
+  assert.equal(engel.status, 409, JSON.stringify(engel.data));
+  assert.match(engel.data.message, new RegExp(acik.orderNumber));
+  // Mağaza sahibi de silinemez.
+  assert.equal((await magazaci.post("/api/me/delete-account", { currentPassword: DEMO_PASSWORD, confirm: "HESABIMI SİL" })).status, 409);
+
+  await kisi.post(`/api/me/orders/${acik.orderId}/cancel`, {});
+  const sira = app.outbox.messages.length;
+  const sil = await kisi.post("/api/me/delete-account", { currentPassword: parola, confirm: "HESABIMI SİL" });
+  assert.equal(sil.status, 200, JSON.stringify(sil.data));
+  assert.equal(new Date(sil.data.purgeAfter).getUTCFullYear(), new Date().getUTCFullYear() + 10);
+
+  // Bilgilendirme özgün adrese gitti.
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject === "Hesabınız silindi", 5000, sira));
+
+  // Kişisel veri yok; mali kayıt duruyor.
+  const u = (await app.pool.query("SELECT email, full_name, phone, status, purge_after FROM users WHERE id = $1", [benimId])).rows[0];
+  assert.deepEqual([u.full_name, u.phone, u.status], ["Silinmiş kullanıcı", null, "deleted"]);
+  assert.ok(!u.email.includes("silinecek") && u.email.endsWith("@silinmis.invalid"));
+  assert.equal((await app.pool.query("SELECT COUNT(*)::int AS n FROM user_addresses WHERE user_id = $1", [benimId])).rows[0].n, 0);
+  const s = (await app.pool.query("SELECT contact_full_name, contact_email, total_cents, anonymized_at FROM orders WHERE id = $1", [teslim.orderId])).rows[0];
+  assert.equal(s.contact_full_name, "Silinmiş kullanıcı");
+  assert.ok(!s.contact_email.includes("silinecek"));
+  assert.equal(Number(s.total_cents), 8000, "tutar saklanır");
+  assert.ok(s.anonymized_at);
+  const butunVeri = JSON.stringify((await app.pool.query("SELECT * FROM orders WHERE user_id = $1", [benimId])).rows);
+  assert.ok(!butunVeri.includes("Gizli Sok") && !butunVeri.includes("0555 999"), "açık adres ve telefon şifreli bile kalmadı");
+  // Mağaza siparişi görür, kişiyi görmez.
+  const paket = (await magazaci.get(`/api/stores/${storeId}/orders/${teslim.orderNumber}`)).data;
+  assert.equal(paket.customerName, "Silinmiş kullanıcı");
+  assert.equal(paket.shippingAddress.city, "Ankara");
+
+  // Eski oturum ve yeni giriş çalışmaz.
+  // Aktif olmayan hesap: askıya alınmış hesapla aynı yanıt (erişim yok).
+  assert.ok([401, 403].includes((await kisi.get("/api/me")).status));
+  assert.equal((await new Client(app.base).signIn(email, parola)).ok, false);
+});

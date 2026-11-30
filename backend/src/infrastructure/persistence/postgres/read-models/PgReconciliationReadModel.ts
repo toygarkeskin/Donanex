@@ -14,10 +14,15 @@ import type { ReconciliationReadModel, Row } from "../../../../application/share
 const GUN = (ifade: string) => `(${ifade} AT TIME ZONE 'Europe/Istanbul')::date`;
 const SINIR = 200;
 
-/** Ödemesi alınmış paketler ve net tutarları (indirim düşülmüş). */
+/**
+ * Ödemesi alınmış paketler, net tutarları (indirim düşülmüş) ve sipariş anında
+ * yazılan komisyon oranıyla platform komisyonu (yarım kuruş yukarı yuvarlanır).
+ */
 const ODENMIS_PAKETLER = `
   SELECT op.id, op.order_id, op.store_id, op.status, op.subtotal_cents, op.discount_cents,
-         op.subtotal_cents - op.discount_cents AS net_cents, p.created_at AS paid_at
+         op.subtotal_cents - op.discount_cents AS net_cents, p.created_at AS paid_at,
+         op.commission_bps,
+         ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint AS commission_cents
   FROM order_packages op
   JOIN LATERAL (
     SELECT created_at FROM payments
@@ -41,7 +46,8 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       `WITH gunler AS (SELECT generate_series($2::date, $3::date, INTERVAL '1 day')::date AS day),
        satis AS (
          SELECT ${GUN("paid_at")} AS day, COUNT(*)::int AS packages,
-                SUM(subtotal_cents)::bigint AS gross, SUM(discount_cents)::bigint AS discount, SUM(net_cents)::bigint AS sales
+                SUM(subtotal_cents)::bigint AS gross, SUM(discount_cents)::bigint AS discount, SUM(net_cents)::bigint AS sales,
+                SUM(commission_cents)::bigint AS commission
          FROM (${ODENMIS_PAKETLER} WHERE op.store_id = $1) x
          WHERE ${GUN("paid_at")} BETWEEN $2::date AND $3::date
          GROUP BY 1
@@ -52,7 +58,9 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
                 SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'cancellation')::bigint AS cancellations,
                 SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'return')::bigint AS returns,
                 SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'warranty')::bigint AS warranty,
-                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'manual')::bigint AS manual
+                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'manual')::bigint AS manual,
+                -- İade edilen tutarın komisyonu mağazaya geri döner.
+                SUM(ROUND(rf.amount_cents * op.commission_bps / 10000.0))::bigint AS "refundCommission"
          FROM refunds rf JOIN order_packages op ON op.id = rf.package_id
          WHERE op.store_id = $1 AND ${GUN("rf.created_at")} BETWEEN $2::date AND $3::date
          GROUP BY 1
@@ -62,7 +70,10 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
               COALESCE(s.discount, 0) AS discount, COALESCE(s.sales, 0) AS sales,
               COALESCE(i.refunds, 0) AS refunds, COALESCE(i.cancellations, 0) AS cancellations,
               COALESCE(i.returns, 0) AS returns, COALESCE(i.warranty, 0) AS warranty, COALESCE(i.manual, 0) AS manual,
-              COALESCE(s.sales, 0) - COALESCE(i.refunds, 0) AS net
+              COALESCE(s.sales, 0) - COALESCE(i.refunds, 0) AS net,
+              COALESCE(s.commission, 0) - COALESCE(i."refundCommission", 0) AS commission,
+              -- Hakediş: net satış − iadeler − (komisyon − iade edilen komisyon).
+              COALESCE(s.sales, 0) - COALESCE(i.refunds, 0) - (COALESCE(s.commission, 0) - COALESCE(i."refundCommission", 0)) AS payout
        FROM gunler g LEFT JOIN satis s ON s.day = g.day LEFT JOIN iade i ON i.day = g.day
        ORDER BY g.day DESC`,
       [storeId, from, to]
@@ -82,14 +93,23 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
          WHERE p.status = 'succeeded' AND ${GUN("p.created_at")} BETWEEN $1::date AND $2::date
          GROUP BY 1
        ),
+       komisyon AS (
+         SELECT ${GUN("paid_at")} AS day, SUM(commission_cents)::bigint AS commission
+         FROM (${ODENMIS_PAKETLER}) x WHERE ${GUN("paid_at")} BETWEEN $1::date AND $2::date GROUP BY 1
+       ),
        iade AS (
-         SELECT ${GUN("created_at")} AS day, SUM(amount_cents)::bigint AS refunds
-         FROM refunds WHERE ${GUN("created_at")} BETWEEN $1::date AND $2::date GROUP BY 1
+         SELECT ${GUN("rf.created_at")} AS day, SUM(rf.amount_cents)::bigint AS refunds,
+                SUM(ROUND(rf.amount_cents * op.commission_bps / 10000.0))::bigint AS "refundCommission"
+         FROM refunds rf JOIN order_packages op ON op.id = rf.package_id
+         WHERE ${GUN("rf.created_at")} BETWEEN $1::date AND $2::date GROUP BY 1
        )
        SELECT g.day::text AS day, COALESCE(t.payments, 0) AS payments, COALESCE(t.collected, 0) AS collected,
               COALESCE(t."orderTotal", 0) AS "orderTotal", COALESCE(t.discount, 0) AS discount,
-              COALESCE(i.refunds, 0) AS refunds, COALESCE(t.collected, 0) - COALESCE(i.refunds, 0) AS net
-       FROM gunler g LEFT JOIN tahsilat t ON t.day = g.day LEFT JOIN iade i ON i.day = g.day
+              COALESCE(i.refunds, 0) AS refunds, COALESCE(t.collected, 0) - COALESCE(i.refunds, 0) AS net,
+              -- Platformun komisyon geliri (iade edilen komisyon düşülmüş) ve mağazalara hakediş.
+              COALESCE(k.commission, 0) - COALESCE(i."refundCommission", 0) AS commission,
+              COALESCE(t.collected, 0) - COALESCE(i.refunds, 0) - (COALESCE(k.commission, 0) - COALESCE(i."refundCommission", 0)) AS payout
+       FROM gunler g LEFT JOIN tahsilat t ON t.day = g.day LEFT JOIN komisyon k ON k.day = g.day LEFT JOIN iade i ON i.day = g.day
        ORDER BY g.day DESC`,
       [from, to]
     );

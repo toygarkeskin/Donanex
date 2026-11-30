@@ -226,6 +226,11 @@ function createStore(seed: Partial<FakeState> = {}) {
       lockForAdmin: async () => null
     },
 
+    accountDeletion: {
+      blockers: async () => ({ ownsStore: false, openOrders: [], openClaims: 0 }),
+      anonymize: async () => undefined
+    },
+
     riskReviews: {
       findOrder: async () => null,
       record: async (input: Row) => ({ ...input })

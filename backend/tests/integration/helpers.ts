@@ -130,6 +130,7 @@ async function startHarness() {
     trustProxy: false,
     cookieSecure: false,
     paymentsMode: "simulated",
+    platformCommissionBps: 1000,
     seedDemoData: true,
     // Her koşu kendi geçici klasörüne yazar; testler birbirinin dosyasını görmez.
     uploadDir: fs.mkdtempSync(path.join(os.tmpdir(), "donanex-yukleme-")),

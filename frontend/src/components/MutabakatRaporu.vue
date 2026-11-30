@@ -37,7 +37,9 @@ const SUTUNLAR = computed(() =>
         ["returns", "Ürün iadesi", true],
         ["warranty", "Garanti iadesi", true],
         ["manual", "Elle iade", true],
-        ["net", "Kalan", true]
+        ["net", "Kalan", true],
+        ["commission", "Komisyon", true],
+        ["payout", "Hakediş", true]
       ]
     : [
         ["payments", "Ödeme", false],
@@ -45,7 +47,9 @@ const SUTUNLAR = computed(() =>
         ["discount", "Kupon indirimi", true],
         ["collected", "Tahsilat", true],
         ["refunds", "İade", true],
-        ["net", "Net", true]
+        ["net", "Net", true],
+        ["commission", "Komisyon geliri", true],
+        ["payout", "Mağazalara hakediş", true]
       ]
 );
 

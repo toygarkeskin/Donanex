@@ -957,3 +957,29 @@ geri alınır. Reddedilen iade yönetici tarafından yeniden denenir (yalnızca 
 
 **Mobil:** ödeme sayfası uygulama içi tarayıcıda (expo-web-browser); dönüşte sonuç sunucudan sorulur.
 
+## 61. Komisyon %10, sipariş anında pakete yazılır; hakediş mutabakatta
+
+**Karar (kullanıcı, 2026-11-30):** tek oran %10 (`PLATFORM_COMMISSION_BPS=1000`). Oran her pakete sipariş
+anında yazılır (G.1): oran değişse de geçmiş siparişin hakedişi değişmez; bu karardan önceki paketler
+komisyonsuz. İade edilen tutarın komisyonu mağazaya geri döner. Hakediş = net satış − iadeler − net
+komisyon; mağaza ve platform mutabakatında gün gün, mağaza paket ayrıntısında paket başına.
+
+## 62. Eski eksik iadeler geriye dönük yazıldı
+
+**Karar (kullanıcı, 2026-11-30):** 021'den önce iptal edilen ödenmiş paketler için eksik tutar
+`cancellation` iadesi olarak yazılır (026 göçü). Yalnızca benzetimle ödenmiş siparişler: gerçek
+sağlayıcıyla ödenmiş bir siparişe yazılan iade sağlayıcıya iade çağrısı başlatır, onlar elle ele alınır.
+
+## 63. Hesap silme: kişisel veri hemen, mali kayıt 10 yıl
+
+**Karar (kullanıcı, 2026-11-30):** Vergi Usul Kanunu saklama süresi 10 yıl. Hesap satırı silinmez,
+anonimleşir; siparişlerde ad, telefon, açık adres ve not silinir (il kalır), tutarlar kalır. Yorumlar
+"Silinmiş kullanıcı" adıyla kalır, güvenlik kayıtlarında IP ve tarayıcı bilgisi silinir. Mağaza sahipliği,
+tamamlanmamış sipariş ya da açık iade/garanti varken silinmez (müşterinin hakkı ve satıcının yükümlülüğü
+yarıda kalmasın). Parola + yazılı onay zorunlu; erişim politikası önbelleği temizlenir, eski jeton anında
+geçersiz olur.
+
+## 64. TCKN toplanmaz
+
+**Karar (kullanıcı öneriyi onayladı, 2026-11-30):** iyzico'ya yer tutucu (`11111111111`). Ayrıntı: ODEME.md.
+

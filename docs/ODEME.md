@@ -53,6 +53,14 @@ Yönetim → **Sağlayıcı iadeleri**: başarısız olanı yeniden deneme; ince
 kontrol edip notla "tamamlandı" işaretleme. Mutabakat raporu iletilemeyen iadeleri
 `provider_refund_pending` olarak gösterir.
 
+## Alıcı kimlik numarası (TCKN)
+
+Karar (2026-11-30): TCKN **toplanmaz**; iyzico'ya `11111111111` gönderilir (`IYZICO_BUYER_IDENTITY_NUMBER`).
+Gerekçe: veri en aza indirme (TCKN hassas bir kimlik verisi, Donanex'in işi için gerekmiyor) ve kimliği
+bilinmeyen bireysel alıcı için bu değerin e-Arşiv'de de kullanılması. Canlıya geçmeden önce iyzico'nun bu
+değeri hesabınız için kabul ettiği teyit edilmeli; kurumsal (fatura gerektiren) alıcılar için ayrıca
+vergi numarası alanı gerekirse ayrı karar.
+
 ## Mobil
 
 Mobil uygulama ödeme sayfasını uygulama içi tarayıcıda açar; tarayıcı kapanınca siparişin durumunu
@@ -83,5 +91,3 @@ sunucudan sorar. Kart bilgisi uygulamaya gelmez.
 - **Pazaryeri (alt üye işyeri):** mağaza payının `subMerchantKey` / `subMerchantPrice` ile ayrılması ve
   ürün onayıyla hakediş. Sözleşme ve adaptör buna hazır; mağaza kaydı ve komisyon oranı (işletme kararı)
   gelince açılır. Şimdilik ödeme platform hesabına alınır.
-- **Alıcı kimlik numarası:** TCKN toplanmadığı için yer tutucu gönderiliyor
-  (`IYZICO_BUYER_IDENTITY_NUMBER`). Gerçek ortamda nasıl ele alınacağı işletme ve iyzico ile netleşmeli.

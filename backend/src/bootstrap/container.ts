@@ -172,6 +172,7 @@ export function buildContainer(
         ? new IyzicoGateway({ apiKey: config.iyzico.apiKey, secretKey: config.iyzico.secretKey, baseUrl: config.iyzico.baseUrl })
         : new DisabledPaymentGateway(),
     paymentBuyerIdentityNumber: config.iyzico?.buyerIdentityNumber ?? "11111111111",
+    platformCommissionBps: config.platformCommissionBps ?? 1000,
     // Passkey'in geçerli olduğu siteler: PUBLIC_URL ve giriş dönüşü için
     // kayıtlı yerel adresler (aynı güven listesi).
     passkeyOrigins: Object.freeze(

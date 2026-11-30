@@ -20,6 +20,7 @@ import { PgRiskReviewRepository } from "./repositories/PgRiskReviewRepository";
 import { PgVariantRepository } from "./repositories/PgVariantRepository";
 import { PgPaymentRepository } from "./repositories/PgPaymentRepository";
 import { PgProviderRefundRepository } from "./repositories/PgProviderRefundRepository";
+import { PgAccountDeletionRepository } from "./repositories/PgAccountDeletionRepository";
 import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
@@ -82,6 +83,7 @@ export class PgUnitOfWork implements UnitOfWork {
       variants: new PgVariantRepository(client),
       payments: new PgPaymentRepository(client, this.cipher),
       providerRefunds: new PgProviderRefundRepository(client),
+      accountDeletion: new PgAccountDeletionRepository(client, this.cipher),
       stores: new PgStoreRepository(client),
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),

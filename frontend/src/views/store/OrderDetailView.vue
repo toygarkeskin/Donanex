@@ -132,6 +132,9 @@ onMounted(load);
         <span v-if="pkg.discount?.cents" class="block text-xs text-emerald-700">
           {{ money(pkg.subtotal) }} − kupon {{ pkg.couponCode }} {{ money(pkg.discount) }} (indirimi mağaza karşılar)
         </span>
+        <span v-if="pkg.commissionBps" class="block text-xs text-ink-500">
+          Komisyon %{{ pkg.commissionBps / 100 }}: {{ money(pkg.commission) }} · Hakediş {{ money(pkg.payout) }}
+        </span>
       </span>
     </div>
 

@@ -44,6 +44,8 @@ export interface AppConfig {
   readonly paymentsMode: string;
   /** iyzico anahtarları yalnızca ortam değişkeninden gelir; depoya girmez. */
   readonly iyzico?: { readonly apiKey: string; readonly secretKey: string; readonly baseUrl: string; readonly buyerIdentityNumber: string };
+  /** Platform komisyonu, baz puan (1000 = %10). Karar: tek oran %10. */
+  readonly platformCommissionBps: number;
   readonly seedDemoData: boolean;
   readonly uploadDir: string;
   readonly db: DbConfig;
@@ -111,6 +113,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       // TCKN toplanmıyor; iyzico alıcı kimlik numarası istiyor. İşletme kararıyla değiştirilebilir.
       buyerIdentityNumber: env.IYZICO_BUYER_IDENTITY_NUMBER || "11111111111"
     }),
+    platformCommissionBps: Number(env.PLATFORM_COMMISSION_BPS ?? 1000),
     seedDemoData: flag(env.SEED_DEMO_DATA, false),
     // Yüklenen ürün görsellerinin yeri. Konteynerde kalıcı bir volume;
     // yerel çalışmada proje altındaki var/ klasörü (git tarafından yok sayılır).
@@ -168,6 +171,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
 export function validateConfig(config: AppConfig): string[] {
   const problems: string[] = [];
 
+  if (!Number.isInteger(config.platformCommissionBps) || config.platformCommissionBps < 0 || config.platformCommissionBps > 5000) {
+    problems.push("PLATFORM_COMMISSION_BPS 0 ile 5000 arasında bir tam sayı olmalıdır (1000 = %10).");
+  }
   if (!["simulated", "iyzico"].includes(config.paymentsMode)) {
     problems.push('PAYMENTS_MODE "simulated" ya da "iyzico" olmalıdır.');
   }

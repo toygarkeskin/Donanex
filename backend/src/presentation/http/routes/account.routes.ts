@@ -27,7 +27,8 @@ import {
   InspectDevicePairingCommand,
   ApproveDevicePairingCommand,
   ExportMyDataQuery,
-  RecordDataExportCommand
+  RecordDataExportCommand,
+  DeleteAccountCommand
 } from "../../../application/identity";
 import {
   ListMyOrdersQuery,
@@ -53,7 +54,7 @@ import {
   MarkAllNotificationsReadCommand
 } from "../../../application/notifications";
 import { requireAuth } from "../middleware/authenticate";
-import { COOKIES, buildCookie, appendCookie } from "../support/cookies";
+import { COOKIES, buildCookie, appendCookie, clearCookie } from "../support/cookies";
 
 /** Kullanıcının kendi hesabı. Tüm uçlar yalnızca kendi verisine erişir. */
 export function accountRoutes({
@@ -91,6 +92,21 @@ export function accountRoutes({
     res.set("Cache-Control", "no-store");
     res.set("Content-Disposition", `attachment; filename="donanex-verilerim-${gun}.json"`);
     res.type("application/json").send(JSON.stringify(veri, null, 2));
+  });
+
+  /**
+   * Hesabı sil (KVKK silme talebi): mevcut parola ve "HESABIMI SİL" onayı.
+   * Kişisel veriler hemen anonimleşir, mali kayıtlar 10 yıl saklanır. Oturum
+   * çerezleri burada silinir.
+   */
+  router.post("/delete-account", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new DeleteAccountCommand({ userId: kullanici(req), currentPassword: req.body?.currentPassword, confirm: req.body?.confirm }),
+      req.context()
+    );
+    appendCookie(res, clearCookie(COOKIES.SSO, { secure: config.cookieSecure, sameSite: "Lax" }));
+    appendCookie(res, clearCookie(COOKIES.REFRESH, { secure: config.cookieSecure, sameSite: "Strict" }));
+    res.json({ ...sonuc, message: "Hesabınız silindi." });
   });
 
   /** Doğrulama bağlantısını yeniden gönderir (önceki bağlantı geçersiz olur). */

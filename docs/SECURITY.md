@@ -93,9 +93,11 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
 - **Mağaza komisyonu/ödeşme yok.** Çok satıcılı bir donanexın mali tarafı modellenmedi.
 - **Hukuki metinler yok.** KVKK aydınlatma metni, mesafeli satış sözleşmesi, iade koşulları
   işletmeden gelmelidir.
-- **KVKK: erişim var, silme yok.** Kişi verisinin dökümünü Ayarlar → Verilerim'den indirir
-  (`GET /api/me/data-export`). Hesap silme / anonimleştirme yapılmadı: sipariş ve fatura kayıtlarının
-  ne kadar saklanacağı hukuki bir karar. Bu teknik araç KVKK'ya uyumu tek başına sağlamaz.
+- **KVKK: erişim ve silme.** Kişi verisinin dökümünü Ayarlar → Verilerim'den indirir, hesabını
+  Ayarlar → Hesabımı sil'den siler. Silmede kişisel veri hemen silinir/anonimleşir; mali kayıtlar
+  (sipariş tutarları, ödemeler, iadeler) 10 yıl saklanır (`users.purge_after`). Süre sonunda kayıtların
+  imhası için zamanlanmış iş henüz yok (ilk süre 2036'da doluyor). Bu teknik araçlar KVKK'ya uyumu tek
+  başına sağlamaz; hukuki inceleme önerilir.
 - **Tek dil.** Arayüz yalnızca Türkçedir.
 
 ## Güvenlik açığı bildirimi

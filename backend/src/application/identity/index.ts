@@ -44,11 +44,13 @@ import * as DevicePairing from "./commands/DevicePairing";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 import * as ExportMyData from "./queries/ExportMyData";
 import * as RecordDataExport from "./commands/RecordDataExport";
+import * as DeleteAccount from "./commands/DeleteAccount";
 
 const context = defineContext({
   name: "identity",
   commands: {
     RecordDataExport,
+    DeleteAccount,
     RegisterUser,
     SignIn,
     VerifySignInCode,

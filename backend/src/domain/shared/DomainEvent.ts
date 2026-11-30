@@ -9,6 +9,7 @@ export const EventTypes = {
   USER_REGISTERED: "user.registered",
   USER_PASSWORD_RESET_REQUESTED: "user.password_reset_requested",
   USER_PASSWORD_CHANGED: "user.password_changed",
+  USER_ACCOUNT_DELETED: "user.account_deleted",
   USER_EMAIL_VERIFICATION_REQUESTED: "user.email_verification_requested",
   USER_LOGIN_CODE_REQUESTED: "user.login_code_requested",
   USER_PASSKEY_ADDED: "user.passkey_added",
