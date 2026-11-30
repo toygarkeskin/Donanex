@@ -23,7 +23,10 @@ import {
   ListRiskOrdersQuery,
   GetOrderRiskQuery,
   ReviewOrderRiskCommand,
-  GetPlatformAnalyticsQuery
+  GetPlatformAnalyticsQuery,
+  ListProviderRefundsQuery,
+  RetryProviderRefundCommand,
+  ResolveProviderRefundCommand
 } from "../../../application/ordering";
 import {
   ListTicketsQuery,
@@ -134,6 +137,25 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
     const category = await commands.execute(new CreateCategoryCommand({ data: req.body }), req.context());
     res.status(201).json(category);
+  });
+
+  /* ----- sağlayıcıya iletilen iadeler ----- */
+
+  router.get("/provider-refunds", requirePermission("order:refund"), async (req, res) => {
+    res.json(await queries.ask(new ListProviderRefundsQuery({ filters: req.query }), req.context()));
+  });
+
+  router.post("/provider-refunds/:refundId/retry", requirePermission("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new RetryProviderRefundCommand({ refundId: yol(req, "refundId") }), req.context());
+    res.json({ ...sonuc, message: "İade yeniden kuyruğa alındı." });
+  });
+
+  router.post("/provider-refunds/:refundId/resolve", requirePermission("order:refund"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new ResolveProviderRefundCommand({ refundId: yol(req, "refundId"), note: req.body?.note }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "İade tamamlandı olarak işaretlendi." });
   });
 
   /* ----- analitik ----- */

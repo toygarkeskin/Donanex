@@ -61,6 +61,7 @@ const adminLinks = [
   { name: "admin-orders", label: "Siparişler", icon: "kargo" },
   { name: "admin-analytics", label: "Analitik", icon: "panel" },
   { name: "admin-reconciliation", label: "Mutabakat", icon: "belge" },
+  { name: "admin-provider-refunds", label: "Sağlayıcı iadeleri", icon: "iade" },
   { name: "admin-risk", label: "Risk", icon: "kalkan" },
   { name: "admin-tickets", label: "Destek", icon: "destek" },
   { name: "admin-security", label: "Güvenlik", icon: "kalkan" },

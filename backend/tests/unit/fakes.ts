@@ -214,6 +214,18 @@ function createStore(seed: Partial<FakeState> = {}) {
       removeGroupIfEmpty: async () => undefined
     },
 
+    // Sağlayıcı iadesi: birim testlerinde ödemeler benzetim; iletim entegrasyon testinde.
+    providerRefunds: {
+      claimPending: async () => [],
+      markStaleProcessing: async () => 0,
+      detail: async () => null,
+      candidates: async () => [],
+      insertPart: async () => undefined,
+      finishPart: async () => undefined,
+      setStatus: async () => undefined,
+      lockForAdmin: async () => null
+    },
+
     riskReviews: {
       findOrder: async () => null,
       record: async (input: Row) => ({ ...input })

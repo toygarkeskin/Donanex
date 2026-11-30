@@ -34,6 +34,30 @@ gelmez: müşteri iyzico'nun sayfasında öder, Donanex kart numarası görmez v
 Ödeme sayfası açıkken (deneme 1 saatten yeni) ya da iyzico incelemesindeyken sipariş süre dolumunda iptal
 edilmez.
 
+## İadeler
+
+İade kaydı (`refunds`) Donanex'te her zaman aynı akışlarla yazılır: iade talebi, ödenmiş paketin iptali,
+garanti ve elle "iade edildi". Sipariş gerçek sağlayıcıyla ödendiyse veritabanı tetikleyicisi iadeyi
+**sağlayıcıya iletilecek** olarak işaretler (`provider_refunds`); iade yazan hiçbir akış bunu unutamaz.
+Benzetimle ödenmiş siparişlerin iadesi iletilmez.
+
+Worker 5 dakikada bir bekleyenleri iletir (`POST /payment/refund`, kalem işlem numarası + tutar):
+- Tutar, iadenin ilgili olduğu kalemlere dağıtılır: iade talebinde talebin ürünleri, garantide talebin
+  ürünü, iptal ve elle iadede paketin tüm kalemleri. Bir kaleme ödenenden fazlası gönderilmez. Yer yetmezse
+  iade gönderilmez, incelemeye düşer.
+- **Çift iade yok:** her çağrıdan önce parça `sent` olarak kaydedilir. Sonucu kaydedilemeyen çağrı
+  otomatik tekrarlanmaz; iade 10 dakika sonra `needs_review` olur.
+- Sağlayıcı reddederse iade `failed` olur; yönetici yeniden dener (yalnızca kalan tutar gönderilir).
+
+Yönetim → **Sağlayıcı iadeleri**: başarısız olanı yeniden deneme; incelemedekini sağlayıcı panelinden
+kontrol edip notla "tamamlandı" işaretleme. Mutabakat raporu iletilemeyen iadeleri
+`provider_refund_pending` olarak gösterir.
+
+## Mobil
+
+Mobil uygulama ödeme sayfasını uygulama içi tarayıcıda açar; tarayıcı kapanınca siparişin durumunu
+sunucudan sorar. Kart bilgisi uygulamaya gelmez.
+
 ## Test ortamına bağlama (sandbox)
 
 1. https://sandbox-merchant.iyzipay.com/auth/register adresinden test hesabı açın (sandbox doğrulama kodu
@@ -59,8 +83,5 @@ edilmez.
 - **Pazaryeri (alt üye işyeri):** mağaza payının `subMerchantKey` / `subMerchantPrice` ile ayrılması ve
   ürün onayıyla hakediş. Sözleşme ve adaptör buna hazır; mağaza kaydı ve komisyon oranı (işletme kararı)
   gelince açılır. Şimdilik ödeme platform hesabına alınır.
-- **iyzico'ya iade çağrısı:** iade kayıtları Donanex'te yazılıyor ve her kalemin iyzico işlem numarası
-  saklanıyor (`payment_items`); iadenin iyzico'ya iletilmesi sonraki dilimde.
-- **Mobil uygulama:** ödeme sayfası web'de; mobilde tarayıcıda açılması sonraki dilimde.
 - **Alıcı kimlik numarası:** TCKN toplanmadığı için yer tutucu gönderiliyor
   (`IYZICO_BUYER_IDENTITY_NUMBER`). Gerçek ortamda nasıl ele alınacağı işletme ve iyzico ile netleşmeli.

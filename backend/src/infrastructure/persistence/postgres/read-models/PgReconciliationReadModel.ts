@@ -141,6 +141,13 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       WHERE o.status IN ('payment_failed', 'pending_payment', 'cancelled')
         AND NOT EXISTS (SELECT 1 FROM refunds rf WHERE rf.order_id = o.id)
       UNION ALL
+      -- İade kaydı var ama ödeme sağlayıcısına iletilemedi (başarısız ya da incelemede).
+      SELECT 'provider_refund_pending', o.order_number, NULL, r.amount_cents,
+             COALESCE((SELECT SUM(pp.price_cents) FROM provider_refund_parts pp WHERE pp.refund_id = r.id AND pp.status = 'succeeded'), 0),
+             pr.updated_at
+      FROM provider_refunds pr JOIN refunds r ON r.id = pr.refund_id JOIN orders o ON o.id = r.order_id
+      WHERE pr.status IN ('failed', 'needs_review')
+      UNION ALL
       -- Sipariş toplamı paketlerin net toplamına eşit değil.
       SELECT 'package_total_mismatch', o.order_number, NULL, o.total_cents,
              SUM(op.subtotal_cents - op.discount_cents), o.placed_at

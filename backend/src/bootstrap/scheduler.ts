@@ -4,7 +4,7 @@ import type { Logger, Services } from "../application/shared/contracts";
 import type { CommandBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
 
-import { ExpireUnpaidOrdersCommand } from "../application/ordering";
+import { ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../application/ordering";
 import { UNPAID_ORDER_TTL_MINUTES, GUEST_CART_TTL_MS } from "../application/identity/authPolicy";
 
 /**
@@ -30,6 +30,18 @@ export function startScheduler({
           new ExpireUnpaidOrdersCommand({ olderThanMinutes: UNPAID_ORDER_TTL_MINUTES })
         );
         return expired ? { Expired: expired } : null;
+      }
+    },
+    {
+      // İadelerin ödeme sağlayıcısına iletilmesi (benzetim modunda yalnızca takılı kalanları işaretler).
+      name: "provider-refunds",
+      run: async () => {
+        const r = await commands.execute<{ succeeded: number; failed: number; needsReview: number }>(
+          new ProcessProviderRefundsCommand({ limit: 20 })
+        );
+        return r.succeeded || r.failed || r.needsReview
+          ? { Succeeded: r.succeeded, Failed: r.failed, NeedsReview: r.needsReview }
+          : null;
       }
     },
     {

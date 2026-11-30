@@ -22,6 +22,7 @@ import {
 
 import { RecordNotificationsCommand } from "../../src/application/notifications";
 import { startFakeIyzico, FAKE_API_KEY, FAKE_SECRET_KEY } from "./fakeIyzico";
+import { ProcessProviderRefundsCommand } from "../../src/application/ordering";
 
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
@@ -4339,6 +4340,103 @@ test("iyzico: ödeme formu imzalı istekle açılır, sonuç sağlayıcıya soru
     const denetim = await app.pool.query("SELECT COUNT(*)::int AS n FROM audit_log WHERE action = 'payment.mismatch' AND resource_id = $1", [s4.orderId]);
     assert.equal(denetim.rows[0].n, 1);
     await musteri.post(`/api/me/orders/${s4.orderId}/cancel`, {});
+  } finally {
+    await iyzico.stop();
+    await sahte.stop();
+  }
+});
+
+/* ============================================== sağlayıcıya iade (iyzico) */
+
+test("iyzico iade: ödenmiş paketin iptali sağlayıcıya iletilir; çift iade yok; ret ve yeniden deneme; yarıda kalan çağrı incelemeye düşer; benzetim siparişleri iletilmez", opts, async () => {
+  const sahte = await startFakeIyzico();
+  const iyzico = await startIyzicoApp(app, { baseUrl: sahte.base, apiKey: FAKE_API_KEY, secretKey: FAKE_SECRET_KEY });
+  try {
+    const musteri = new Client(iyzico.base);
+    assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+    const admin = new Client(app.base);
+    assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+    const { urun } = await denemeUrunu("150.00", 30);
+
+    const odenmisSiparis = async () => {
+      await musteri.delete("/api/cart");
+      await musteri.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+      const s = await musteri.post("/api/orders", checkout({ contact: { email: "musteri@donanex.test", fullName: "Ayşe Yılmaz", phone: "0555 123 45 67" } }));
+      assert.equal(s.status, 201, JSON.stringify(s.data));
+      await musteri.post(`/api/orders/${s.data.orderId}/checkout-form`, {});
+      const { token } = sahte.son();
+      const d = await musteri.request("POST", "/api/payments/iyzico/callback", `token=${token}`, { "Content-Type": "application/x-www-form-urlencoded" });
+      assert.match(d.headers.get("location") ?? "", /sonuc=odendi$/);
+      const tx = (await app.pool.query(
+        "SELECT pi.provider_transaction_id AS tx FROM payment_items pi JOIN payments p ON p.id = pi.payment_id WHERE p.order_id = $1",
+        [s.data.orderId]
+      )).rows[0].tx as string;
+      return { orderId: s.data.orderId as string, orderNumber: s.data.orderNumber as string, tx };
+    };
+    const iptalEt = async (orderId: string) => {
+      assert.equal((await musteri.post(`/api/me/orders/${orderId}/cancel`, {})).status, 200);
+      return (await app.pool.query("SELECT id FROM refunds WHERE order_id = $1", [orderId])).rows[0].id as string;
+    };
+    const durum = async (refundId: string) =>
+      (await app.pool.query("SELECT status FROM provider_refunds WHERE refund_id = $1", [refundId])).rows[0]?.status;
+    const isle = () => iyzico.commands.execute<Row>(new ProcessProviderRefundsCommand({ limit: 50 }));
+
+    /* --- 1) Başarılı iletim, tekrar çalıştırma çift iade yapmaz --- */
+    const s1 = await odenmisSiparis();
+    const r1 = await iptalEt(s1.orderId);
+    assert.equal(await durum(r1), "pending", "tetikleyici iletim kaydı açtı");
+    await isle();
+    assert.equal(await durum(r1), "succeeded");
+    assert.equal(sahte.iadeEdilen(s1.tx), 30000);
+    assert.ok(sahte.iadeler.some((i) => i.paymentTransactionId === s1.tx && i.price === "300.00"));
+    await isle();
+    assert.equal(sahte.iadeEdilen(s1.tx), 30000, "ikinci çalıştırma yeniden iade etmez");
+
+    /* --- 2) Sağlayıcı reddi → başarısız; mutabakatta görünür; yönetici yeniden dener --- */
+    const s2 = await odenmisSiparis();
+    sahte.iadeleriReddet(true);
+    const r2 = await iptalEt(s2.orderId);
+    await isle();
+    assert.equal(await durum(r2), "failed");
+    const liste = (await admin.get("/api/admin/provider-refunds?status=failed")).data;
+    assert.ok(liste.items.some((r: Row) => r.refundId === r2 && /reddetti/.test(r.lastError)));
+    const mutabakat = (await admin.get("/api/admin/reconciliation")).data.issues;
+    assert.ok(mutabakat.some((i: Row) => i.code === "provider_refund_pending" && i.orderNumber === s2.orderNumber));
+    assert.equal((await musteri.post(`/api/admin/provider-refunds/${r2}/retry`, {})).status, 403);
+    sahte.iadeleriReddet(false);
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r2}/retry`, {})).status, 200);
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r2}/retry`, {})).status, 409, "yalnızca başarısız yeniden denenir");
+    await isle();
+    assert.equal(await durum(r2), "succeeded");
+    assert.equal(sahte.iadeEdilen(s2.tx), 30000);
+
+    /* --- 3) Yarıda kalan çağrı: otomatik tekrarlanmaz, incelemeye düşer --- */
+    const s3 = await odenmisSiparis();
+    const r3 = await iptalEt(s3.orderId);
+    // Süreç çağrı sırasında durmuş gibi: parça "sent", iade 1 saattir "processing".
+    await app.pool.query(
+      "INSERT INTO provider_refund_parts (id, refund_id, provider_transaction_id, price_cents, status) VALUES (gen_random_uuid(), $1, $2, 30000, 'sent')",
+      [r3, s3.tx]
+    );
+    await app.pool.query("UPDATE provider_refunds SET status = 'processing', updated_at = NOW() - INTERVAL '1 hour' WHERE refund_id = $1", [r3]);
+    const onceki = sahte.iadeler.length;
+    await isle();
+    assert.equal(await durum(r3), "needs_review");
+    assert.equal(sahte.iadeler.length, onceki, "sonucu bilinmeyen iade yeniden gönderilmedi");
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r3}/retry`, {})).status, 409);
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r3}/resolve`, {})).status, 400, "not zorunlu");
+    assert.equal(
+      (await admin.post(`/api/admin/provider-refunds/${r3}/resolve`, { note: "iyzico panelinde iade görüldü (IADE-x)." })).status,
+      200
+    );
+    assert.equal(await durum(r3), "succeeded");
+
+    /* --- 4) Benzetimle ödenmiş siparişin iadesi sağlayıcıya iletilmez --- */
+    const iletilen = await app.pool.query(
+      `SELECT COUNT(*)::int AS n FROM provider_refunds pr JOIN refunds r ON r.id = pr.refund_id
+       JOIN payments p ON p.order_id = r.order_id AND p.status = 'succeeded' WHERE p.provider = 'simulated'`
+    );
+    assert.equal(iletilen.rows[0].n, 0);
   } finally {
     await iyzico.stop();
     await sahte.stop();

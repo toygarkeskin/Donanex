@@ -468,6 +468,7 @@ async function startIyzicoApp(
   });
   return {
     base: `http://127.0.0.1:${portOf(server)}`,
+    commands,
     async stop() {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }

@@ -30,6 +30,8 @@ import * as RiskQueries from "./queries/RiskQueries";
 import * as AnalyticsQueries from "./queries/AnalyticsQueries";
 import * as ReviewOrderRisk from "./commands/ReviewOrderRisk";
 import * as CheckoutForm from "./commands/CheckoutForm";
+import * as ProviderRefunds from "./commands/ProviderRefunds";
+import * as ListProviderRefunds from "./queries/ListProviderRefunds";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
 import * as TrackOrder from "./queries/TrackOrder";
@@ -65,6 +67,10 @@ export = defineContext({
     StartCheckoutForm: CheckoutForm,
     CompleteCheckoutForm: CheckoutForm,
     HandlePaymentWebhook: CheckoutForm,
+    // Sağlayıcıya iade komutları tek dosyada (ProviderRefunds).
+    ProcessProviderRefunds: ProviderRefunds,
+    RetryProviderRefund: ProviderRefunds,
+    ResolveProviderRefund: ProviderRefunds,
   },
   queries: {
     GetCart,
@@ -90,5 +96,6 @@ export = defineContext({
     GetOrderRisk: RiskQueries,
     GetStoreAnalytics: AnalyticsQueries,
     GetPlatformAnalytics: AnalyticsQueries,
+    ListProviderRefunds,
   }
 });

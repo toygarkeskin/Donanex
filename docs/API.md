@@ -263,6 +263,7 @@ Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün ka
 | `GET /api/payments/methods` | `{ mode: "simulated" \| "iyzico" }` |
 | `POST /api/orders/:orderId/checkout-form` | `{ trackingCode? }`. Sahiplik: hesap ya da takip kodu. `{ paymentPageUrl }`; benzetim modunda `409` |
 | `POST /api/payments/iyzico/callback` | iyzico'nun form gönderimi (`token`); `303` ile `/odeme/:orderId?sonuc=…` |
+| `GET /api/admin/provider-refunds?status=` · `POST …/:refundId/retry` · `POST …/:refundId/resolve` | Sistem genelinde `order:refund`. Yeniden deneme yalnızca `failed`; elle tamamlama `failed`/`needs_review` ve `note` zorunlu |
 | `POST /api/payments/iyzico/webhook` | `X-IYZ-SIGNATURE-V3` zorunlu; imzasız, eski ya da tekrar eden olay işlenmez |
 
 Ayrıntı ve kurulum: [ODEME.md](ODEME.md). Benzetim ucu (`POST /api/orders/:orderId/payment`) yalnızca

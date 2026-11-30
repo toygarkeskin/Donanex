@@ -476,6 +476,7 @@ export interface Repositories {
   readonly riskReviews: RiskReviewRepository;
   readonly variants: VariantRepository;
   readonly payments: PaymentRepository;
+  readonly providerRefunds: ProviderRefundRepository;
   readonly passkeys: PasskeyRepository;
   readonly stores: StoreRepository;
   readonly products: ProductRepository;
@@ -720,11 +721,33 @@ export interface CheckoutResult {
   readonly errorMessage: string | null;
 }
 
+export interface RefundResult {
+  readonly ok: boolean;
+  readonly reference: string | null;
+  readonly errorMessage: string | null;
+}
+
 export interface PaymentGateway {
   readonly provider: string;
   initializeCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
   retrieveCheckout(token: string): Promise<CheckoutResult>;
+  refund(request: { providerTransactionId: string; priceCents: number; conversationId: string }): Promise<RefundResult>;
   verifyWebhookSignature(payload: Row, signature: string): boolean;
+}
+
+export interface ProviderRefundRepository {
+  claimPending(limit: number): Promise<string[]>;
+  markStaleProcessing(olderThanMinutes: number): Promise<number>;
+  detail(refundId: string): Promise<Row | null>;
+  candidates(refundId: string): Promise<Row[]>;
+  insertPart(input: { id: string; refundId: string; providerTransactionId: string; priceCents: number }): Promise<void>;
+  finishPart(id: string, input: { status: "succeeded" | "failed"; reference?: string | null; error?: string | null }): Promise<void>;
+  setStatus(refundId: string, status: string, input?: { error?: string | null; note?: string | null }): Promise<void>;
+  lockForAdmin(refundId: string): Promise<Row | null>;
+}
+
+export interface ProviderRefundReadModel {
+  list(filters: { status: string | null; limit: number; offset: number }): Promise<{ items: Row[]; total: number }>;
 }
 
 export interface PaymentRepository {
@@ -1035,6 +1058,7 @@ export interface Services {
   readonly variantReadModel: VariantReadModel;
   readonly analyticsReadModel: AnalyticsReadModel;
   readonly paymentGateway: PaymentGateway;
+  readonly providerRefundReadModel: ProviderRefundReadModel;
   /** Sağlayıcıya gönderilen alıcı kimlik numarası (TCKN toplanmadığı için yer tutucu). */
   readonly paymentBuyerIdentityNumber: string;
   readonly requestMetrics: RequestMetricsPort;

@@ -7,6 +7,7 @@ import type {
   CheckoutResult,
   CheckoutSession,
   PaymentGateway,
+  RefundResult,
   Row
 } from "../../application/shared/contracts";
 
@@ -33,6 +34,7 @@ export interface IyzicoConfig {
 
 export const INITIALIZE_PATH = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
 export const RETRIEVE_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail";
+export const REFUND_PATH = "/payment/refund";
 
 /** Kuruşu iyzico'nun beklediği ondalık metne çevirir ("1234.50"). */
 export const tutar = (cents: number): string => (cents / 100).toFixed(2);
@@ -159,6 +161,25 @@ export class IyzicoGateway implements PaymentGateway {
     };
   }
 
+  /** Kalem bazında iade (paymentTransactionId + tutar; tutar kalemin ödenenini aşamaz). */
+  async refund(r: { providerTransactionId: string; priceCents: number; conversationId: string }): Promise<RefundResult> {
+    const veri = await this.post(REFUND_PATH, {
+      locale: "tr",
+      conversationId: r.conversationId,
+      paymentTransactionId: r.providerTransactionId,
+      price: tutar(r.priceCents),
+      currency: "TRY"
+    });
+    if (veri.status !== "success") {
+      return { ok: false, reference: null, errorMessage: String(veri.errorMessage ?? "Sağlayıcı iadeyi reddetti.") };
+    }
+    return {
+      ok: true,
+      reference: String(veri.refundHostReference ?? veri.hostReference ?? veri.paymentTransactionId ?? ""),
+      errorMessage: null
+    };
+  }
+
   verifyWebhookSignature(payload: Row, signature: string): boolean {
     if (typeof signature !== "string" || !/^[0-9a-f]{64}$/i.test(signature)) return false;
     const beklenen = Buffer.from(iyzicoWebhookSignature(this.config.secretKey, payload), "hex");
@@ -180,6 +201,10 @@ export class DisabledPaymentGateway implements PaymentGateway {
   }
 
   retrieveCheckout(): Promise<CheckoutResult> {
+    return this.kapali();
+  }
+
+  refund(): Promise<RefundResult> {
     return this.kapali();
   }
 
