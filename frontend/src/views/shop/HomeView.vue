@@ -49,7 +49,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="space-y-8">
+  <div class="space-y-10 sm:space-y-12">
     <!-- Sayfanın ana başlığı (ekran okuyucu ve arama motoru için); görünen başlık slider'da. -->
     <h1 class="sr-only">Donanex — çok satıcılı teknoloji mağazası</h1>
     <!--
@@ -67,8 +67,8 @@ onMounted(async () => {
       Ürünü olmayan kategori hiç çizilmiyor.
     -->
     <section v-if="categories.length">
-      <h2 class="mb-4 text-lg font-bold text-ink-900">Ne arıyorsunuz?</h2>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <h2 class="mb-5 text-lg font-semibold tracking-tight text-ink-900">Ne arıyorsunuz?</h2>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5 xl:grid-cols-6">
         <RouterLink
           v-for="kategori in categories"
           :key="kategori.id"
@@ -129,7 +129,7 @@ onMounted(async () => {
       </div>
 
       <LoadingBlock v-if="loading" :rows="2" />
-      <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <div v-else class="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4 xl:grid-cols-6">
         <ProductCard v-for="product in products" :key="product.id" :product="product" gorunum="vitrin" zaman-goster />
       </div>
     </section>
