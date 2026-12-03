@@ -172,7 +172,7 @@ async function signOut() {
         sayfa yatay kayıyordu. Yan boşluk (px-4) DEĞİŞMEDİ: altındaki arama
         ve içerikle hizası bozulmasın diye yalnızca öğe arası daraldı.
       -->
-      <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:gap-3 lg:h-16 lg:gap-4">
+      <div class="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:h-16 lg:gap-4 lg:px-8 2xl:px-10">
           <RouterLink :to="{ name: 'home' }" class="shrink-0" aria-label="Donanex ana sayfa">
             <BrandLogo />
           </RouterLink>
@@ -390,7 +390,7 @@ async function signOut() {
     -->
     <GeriTusu />
 
-    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-4 sm:py-8 lg:pb-8">
+    <main class="mx-auto w-full max-w-[1600px] flex-1 px-4 pb-20 pt-5 sm:px-6 sm:py-9 lg:px-8 lg:pb-8 2xl:px-10">
       <RouterView />
     </main>
 
@@ -448,7 +448,7 @@ async function signOut() {
         footer'da paragraf okumuyor. sm'den sonra yer bol, açıklama geliyor.
       -->
       <div class="border-b border-ink-200">
-        <ul class="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-4 sm:gap-6 sm:py-5">
+        <ul class="mx-auto grid max-w-[1600px] grid-cols-2 gap-x-4 gap-y-3 px-4 py-4 sm:grid-cols-4 sm:gap-6 sm:py-5">
           <li v-for="madde in GUVEN_SERIDI" :key="madde.baslik" class="flex items-start gap-2.5">
             <span class="mt-0.5 shrink-0 text-brand-600"><AppIcon :name="madde.icon" :size="18" /></span>
             <div class="min-w-0">
@@ -459,7 +459,7 @@ async function signOut() {
         </ul>
       </div>
 
-      <div class="mx-auto max-w-7xl px-4 py-6">
+      <div class="mx-auto max-w-[1600px] px-4 py-7 sm:px-6 lg:px-8 2xl:px-10">
         <div class="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-10">
           <div class="md:max-w-xs">
             <BrandLogo :size="26" />
