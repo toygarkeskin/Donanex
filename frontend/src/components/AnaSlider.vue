@@ -113,7 +113,7 @@ onBeforeUnmount(durdur);
 
 <template>
   <section
-    class="relative overflow-hidden rounded-2xl bg-night text-white"
+    class="relative overflow-hidden rounded-2xl border border-ink-200/80 bg-gradient-to-br from-white via-ink-50 to-brand-50 text-ink-900 shadow-sm"
     aria-roledescription="kaydırıcı"
     aria-label="Öne çıkanlar"
     @mouseenter="durdu = true"
@@ -139,12 +139,12 @@ onBeforeUnmount(durdur);
         :aria-label="`${i + 1} / ${slaytlar.length}`"
       >
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-wider text-night-accent">{{ slayt.ust }}</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ slayt.ust }}</p>
           <h2 class="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{{ slayt.baslik }}</h2>
-          <p class="mt-1.5 text-sm text-night-muted">{{ slayt.alt }}</p>
+          <p class="mt-1.5 text-sm text-ink-500">{{ slayt.alt }}</p>
           <RouterLink
             :to="slayt.hedef"
-            class="btn mt-4 bg-white px-5 py-2.5 text-night hover:bg-white/90"
+            class="btn-primary mt-4 px-5 py-2.5 shadow-sm"
             :tabindex="i === aktif ? 0 : -1"
           >
             {{ slayt.dugme }}
@@ -166,7 +166,7 @@ onBeforeUnmount(durdur);
           :key="slayt.anahtar"
           type="button"
           class="h-1.5 rounded-full transition-all"
-          :class="i === aktif ? 'w-6 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'"
+          :class="i === aktif ? 'w-6 bg-brand-600' : 'w-1.5 bg-ink-300 hover:bg-ink-400'"
           :aria-label="`${i + 1}. slayt`"
           :aria-current="i === aktif"
           @click="git(i)"
@@ -175,7 +175,7 @@ onBeforeUnmount(durdur);
 
       <!-- Oklar yalnızca fareyle gezilen ekranda; telefonda kaydırma var. -->
       <div class="absolute bottom-2 right-3 hidden gap-1 sm:flex">
-        <button type="button" class="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Önceki" @click="geri">
+        <button type="button" class="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900" aria-label="Önceki" @click="geri">
           <AppIcon name="sol" :size="18" />
         </button>
         <button type="button" class="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Sonraki" @click="ileri">
