@@ -178,7 +178,7 @@ onBeforeUnmount(durdur);
         <button type="button" class="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900" aria-label="Önceki" @click="geri">
           <AppIcon name="sol" :size="18" />
         </button>
-        <button type="button" class="rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white" aria-label="Sonraki" @click="ileri">
+        <button type="button" class="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900" aria-label="Sonraki" @click="ileri">
           <AppIcon name="sag" :size="18" />
         </button>
       </div>
