@@ -6,9 +6,9 @@ import type { Row } from "../../../application/shared/contracts";
 /**
  * Medya kullanım yerleri: hangi kayıt bu görseli gösteriyor?
  *
- * Şimdilik mevcut alanlardan türetilir (ürün kapağı/galerisi, marka logosu,
- * mağaza logosu). Yeni bir alan medyaya bağlandığında (kategori görseli,
- * banner, bilgi sayfası) buraya bir kol eklenir; arşivleme ve kullanım
+ * Mevcut alanlardan türetilir (ürün kapağı/galerisi, marka logosu, mağaza
+ * logosu, kategori görseli, banner görselleri). Yeni bir alan medyaya
+ * bağlandığında (ör. bilgi sayfası) buraya bir kol eklenir; arşivleme ve kullanım
  * ekranı otomatik olarak onu da sayar.
  *
  * Hem yazma (arşivlemeden önce kontrol) hem okuma (kullanım listesi) tarafı
@@ -30,6 +30,12 @@ export async function queryMediaUsage(db: Db, storageName: string): Promise<Row[
      UNION ALL
      SELECT 'store', s.id, s.name, 'Logo', s.id
        FROM stores s WHERE s.logo_url = $1
+     UNION ALL
+     SELECT 'category', c.id, c.name, 'Görsel', NULL::uuid
+       FROM categories c WHERE c.image_url = $1
+     UNION ALL
+     SELECT 'banner', b.id, b.title, 'Görsel', NULL::uuid
+       FROM banners b WHERE b.image_url = $1 OR b.image_mobile_url = $1
      ORDER BY kind, name`,
     [url]
   );

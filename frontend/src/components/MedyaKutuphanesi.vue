@@ -184,7 +184,7 @@ async function archive() {
 
 const sizeText = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`);
 const isArchived = computed(() => Boolean(selected.value?.archivedAt));
-const usageLabel = { product: "Ürün", brand: "Marka", store: "Mağaza" };
+const usageLabel = { product: "Ürün", brand: "Marka", store: "Mağaza", category: "Kategori", banner: "Banner" };
 
 let timer;
 watch(
