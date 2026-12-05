@@ -125,7 +125,7 @@ Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). G�
 
 | Tablo | Not |
 |---|---|
-| `media_assets` | Medya kütüphanesi (031). `store_id` NULL = platform, dolu = mağaza (`RESTRICT`); `scope_key` üretilmiş sütun (`store_id` ya da `'platform'`). `storage_name` sunucuda üretilen dosya adı (benzersiz), adres `/yuklenen/<storage_name>`. `mime_type` baytlardan doğrulanmış gerçek tür (png/jpeg/webp, SVG yok). `sha256` + `(scope_key, sha256) WHERE archived_at IS NULL` benzersiz: çift yükleme tek kayıt. `rights_status` (unknown/owned/licensed/permission) + `source`; `publishable` üretilmiş sütun = hak bilinen **ve** kaynak dolu. Silinmez, `archived_at` ile arşivlenir. Kullanım yerleri tablo değil, sorguyla türetilir (`products.image_url`/`gallery_urls`, `brands.logo_url`, `stores.logo_url`); kategori görseli, banner ve bilgi sayfası bağlandığında `mediaSql.ts`'e bir kol eklenir |
+| `media_assets` | Medya kütüphanesi (032). `store_id` NULL = platform, dolu = mağaza (`RESTRICT`); `scope_key` üretilmiş sütun (`store_id` ya da `'platform'`). `storage_name` sunucuda üretilen dosya adı (benzersiz), adres `/yuklenen/<storage_name>`. `mime_type` baytlardan doğrulanmış gerçek tür (png/jpeg/webp, SVG yok). `sha256` + `(scope_key, sha256) WHERE archived_at IS NULL` benzersiz: çift yükleme tek kayıt. `rights_status` (unknown/owned/licensed/permission) + `source`; `publishable` üretilmiş sütun = hak bilinen **ve** kaynak dolu. Silinmez, `archived_at` ile arşivlenir. Kullanım yerleri tablo değil, sorguyla türetilir (`products.image_url`/`gallery_urls`, `brands.logo_url`, `stores.logo_url`); kategori görseli, banner ve bilgi sayfası bağlandığında `mediaSql.ts`'e bir kol eklenir |
 
 ### Sepet ve sipariş
 

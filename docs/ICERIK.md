@@ -9,7 +9,7 @@ yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: D
 | Ana sayfa banner / slider | Platform | `banners` tablosu | Yönetim → Banner'lar (`content:manage`) | **Yönetilebilir** (taslak, yayın, zamanlama, duraklatma, arşiv, mobil görsel, önizleme) |
 | Marka logosu yükleme | Platform | `/yuklenen/*` depolama | Marka formu | **Yönetilebilir** |
 | Ürün (ad, fiyat, stok, görsel galerisi, varyant) | Mağaza | `products` ve ilişkili tablolar | Mağaza paneli | Yönetilebilir (önceki işler) |
-| Kategori | Platform | `categories` | API var (`POST /api/admin/categories`); **kategori görseli, sıra, SEO ve düzenleme/silme paneli yok** | Kısmen |
+| Kategori (ad, üst kategori, açıklama, görsel, sıra, görünürlük, SEO başlığı/açıklaması) | Platform | `categories` tablosu | Yönetim → Kategoriler (`catalog:category:manage`); güvenli silme (kullanımdaki kategori silinmez, gizlenir) | **Yönetilebilir** (filtre özellikleri yönetimi yok) |
 | Ana sayfa kategori kartı görseli | Platform | Kategorideki en yeni ürünün fotoğrafı (hesaplanır) | Ayrı alan yok | Kodda belirlenmiş davranış |
 | Banner yoksa yedek kaydırıcı metinleri (kategori başına başlık) | Platform | `AnaSlider.vue` içinde sabit | Yok | **Kodda** (banner yayınlanınca devre dışı) |
 | Bilgilendirme sayfaları (KVKK, gizlilik, mesafeli satış, hakkımızda, SSS...) | Platform | `frontend/src/content/bilgiSayfalari.js` | Yok | **Kodda**; yasal metinler örnektir |
@@ -32,11 +32,20 @@ yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: D
 Kontrol iki katlıdır: rotada `requirePermission("content:manage")`, handler'da `assertCan`. İzin global kapsamlıdır,
 mağaza rolüne verilemez. Entegrasyon testi: "içerik: mağaza, müşteri ve oturumsuz kullanıcı vitrin içeriğini değiştiremez".
 
+## Kategori yönetimi (2. dilim) notları
+
+- Kısa ad açılışta sabitlenir, değişmez: adres değişimi ve yönlendirme gerekmez.
+- Gizli kategori vitrinde, filtrede ve ürün formunda görünmez; ürünleri silinmez ve `?kategori=slug` adresi çalışır.
+- Görsel panelden verilmediyse vitrin eski davranışı sürdürür (kategorideki en yeni ürünün fotoğrafı).
+- SEO başlığı ve açıklaması tek kategori süzülürken sekme başlığına ve meta açıklamasına yazılır (tarayıcıda, JavaScript ile);
+  sosyal önizlemeler ve sunucu tarafı render bu işte yok.
+- Filtre özellikleri (kategoriye özel özellik alanları) için panel yok.
+
 ## Sonraki dilimler (önerilen sıra)
 
 1. Merkezi medya kütüphanesi: yükleme kaydı (yükleyen, tarih, etiket, alt metin, kullanım hakkı), "nerede kullanılıyor",
    arşivleme ve geri alma, WebP türevleri ve küçük resimler. Önkoşul: görüntü işleme kütüphanesi kararı (yeni bağımlılık).
-2. Kategori yönetimi: görsel, sıra, açıklama, SEO alanları, güvenli silme (ürün taşıma ve yönlendirme).
+2. ~~Kategori yönetimi~~ (yapıldı); kalan: kategoriler arası toplu ürün taşıma, filtre özellikleri.
 3. Sayfa içerikleri: bilgilendirme sayfaları, menü, footer, SSS; kritik yasal metinlerde yayın ve değişiklik geçmişi.
 4. Banner için ayrı `publish` / `schedule` izinleri, sürüm geçmişi ve geri alma, ana sayfa bölümlerinin sırası ve gizlenmesi.
 5. Mağaza banner'ları (mağaza kapsamlı izinle, platformun tanıdığı alanlarda).

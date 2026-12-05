@@ -58,6 +58,7 @@ const adminLinks = [
   { name: "admin-dashboard", label: "Genel bakış", icon: "panel", tamEslesme: true },
   { name: "admin-stores", label: "Mağazalar", icon: "magaza" },
   { name: "admin-brands", label: "Markalar", icon: "etiket" },
+  { name: "admin-categories", label: "Kategoriler", icon: "etiket" },
   { name: "admin-banners", label: "Banner'lar", icon: "belge" },
   { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar" },
   { name: "admin-orders", label: "Siparişler", icon: "kargo" },

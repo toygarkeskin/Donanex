@@ -4963,3 +4963,83 @@ test("iyzico pazaryeri: mağaza ödeme hesabı (IBAN/TCKN saklanmaz), hesabı ol
     await sahte.stop();
   }
 });
+
+test("içerik: kategori kodsuz eklenir, düzenlenir, gizlenir; döngü ve kullanımdaki kategori silinmez", opts, async () => {
+  const admin = await adminGirisi();
+  const gorsel = (await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).data.imageUrl;
+  const ek = Date.now();
+
+  const ust = await admin.post("/api/admin/categories", {
+    name: `Ağ ${ek}`,
+    description: "Ağ donanımı",
+    imageUrl: gorsel,
+    position: 5,
+    seoTitle: "Ağ ürünleri",
+    seoDescription: "Modem ve yönlendirici"
+  });
+  assert.equal(ust.status, 201, JSON.stringify(ust.data));
+  assert.equal(ust.data.imageUrl, gorsel);
+  assert.equal((await admin.post("/api/admin/categories", { name: `Ağ ${ek}` })).status, 409, "aynı kısa ad ikinci kez açılamaz");
+  assert.equal((await admin.post("/api/admin/categories", { name: `Kötü ${ek}`, imageUrl: "https://ornek.com/a.png" })).status, 400);
+
+  const alt = await admin.post("/api/admin/categories", { name: `Router ${ek}`, parentId: ust.data.id });
+  assert.equal(alt.status, 201, JSON.stringify(alt.data));
+
+  // Vitrinde görünür: panel görseli ürün fotoğrafının yerine geçer; açıklama ve SEO alanları gelir.
+  const vitrin = (await anon.get("/api/categories")).data.items.find((k: Row) => k.id === ust.data.id);
+  assert.equal(vitrin.imageUrl, gorsel);
+  assert.equal(vitrin.description, "Ağ donanımı");
+  assert.equal(vitrin.seoTitle, "Ağ ürünleri");
+
+  // Düzenleme: sürüm artar, eski sürümle ikinci düzenleme ezmez.
+  const guncel = await admin.put(`/api/admin/categories/${ust.data.id}`, {
+    version: ust.data.version, name: `Ağ ${ek}`, description: "Güncel", imageUrl: gorsel, position: 1
+  });
+  assert.equal(guncel.status, 200, JSON.stringify(guncel.data));
+  assert.equal(guncel.data.version, ust.data.version + 1);
+  assert.equal(guncel.data.slug, ust.data.slug, "kısa ad sabit: adresler kırılmaz");
+  assert.equal((await admin.put(`/api/admin/categories/${ust.data.id}`, { version: ust.data.version, name: "Ezici" })).status, 409);
+
+  // Döngü: kendisi ya da kendi alt dalı üst kategori olamaz.
+  assert.equal((await admin.put(`/api/admin/categories/${ust.data.id}`, { version: guncel.data.version, name: `Ağ ${ek}`, parentId: ust.data.id })).status, 400);
+  assert.equal((await admin.put(`/api/admin/categories/${ust.data.id}`, { version: guncel.data.version, name: `Ağ ${ek}`, parentId: alt.data.id })).status, 400);
+
+  // Silme: alt kategorisi olan silinmez; ürünü olan silinmez; boş olan silinir.
+  assert.equal((await admin.delete(`/api/admin/categories/${ust.data.id}`)).status, 409);
+  const urunlu = (await anon.get("/api/categories")).data.items.find((k: Row) => k.productCount > 0);
+  const urunluYonetim = (await admin.get("/api/admin/categories")).data.items.find((k: Row) => k.id === urunlu.id);
+  assert.ok(urunluYonetim.productCount > 0);
+  const reddedilen = await admin.delete(`/api/admin/categories/${urunlu.id}`);
+  assert.equal(reddedilen.status, 409);
+  assert.match(reddedilen.data.message, /ürün var/);
+  assert.ok((await anon.get("/api/categories")).data.items.some((k: Row) => k.id === urunlu.id), "reddedilen silme kaydı değiştirmedi");
+
+  // Gizleme: vitrinden kalkar, yönetimde durur, geri açılır.
+  const gizle = await admin.put(`/api/admin/categories/${alt.data.id}`, { version: alt.data.version, name: `Router ${ek}`, parentId: ust.data.id, status: "hidden" });
+  assert.equal(gizle.status, 200);
+  assert.equal((await anon.get("/api/categories")).data.items.some((k: Row) => k.id === alt.data.id), false);
+  assert.ok((await admin.get("/api/admin/categories")).data.items.some((k: Row) => k.id === alt.data.id && k.status === "hidden"));
+
+  assert.equal((await admin.delete(`/api/admin/categories/${alt.data.id}`)).status, 200);
+  assert.equal((await admin.delete(`/api/admin/categories/${ust.data.id}`)).status, 200);
+  assert.equal((await admin.delete(`/api/admin/categories/${ust.data.id}`)).status, 404);
+});
+
+test("içerik: mağaza, müşteri ve oturumsuz kullanıcı kategori yönetemez", opts, async () => {
+  const admin = await adminGirisi();
+  const kat = (await admin.post("/api/admin/categories", { name: `Yetki kategori ${Date.now()}` })).data;
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  for (const kisi of [magaza, musteri]) {
+    assert.equal((await kisi.get("/api/admin/categories")).status, 403);
+    assert.equal((await kisi.put(`/api/admin/categories/${kat.id}`, { version: 1, name: "Ele geçirildi" })).status, 403);
+    assert.equal((await kisi.delete(`/api/admin/categories/${kat.id}`)).status, 403);
+    assert.equal((await kisi.post("/api/admin/categories", { name: "Sahte" })).status, 403);
+  }
+  assert.equal((await anon.delete(`/api/admin/categories/${kat.id}`)).status, 401);
+  assert.equal((await anon.get("/api/admin/categories")).status, 401);
+  assert.equal((await admin.get("/api/admin/categories")).data.items.find((k: Row) => k.id === kat.id).name, kat.name);
+  await admin.delete(`/api/admin/categories/${kat.id}`);
+});

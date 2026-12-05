@@ -1028,10 +1028,18 @@ mağazanın ürünü kartla tahsil edilmez: para yanlış hesaba gidip sonradan 
 teslimden 14 gün sonra (iade süresi) ve açık iade/garanti yokken onaylanır: onaylanmış payın iadesi
 mağazadan geri istenmek zorunda kalınmasın.
 
-## 68. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
+## 68. İçerik yönetimi 2. dilim: kategori yönetimi
+
+**Karar:** Kategori ad, üst kategori, açıklama, görsel, sıra, görünürlük ve SEO alanlarıyla panelden yönetilir
+(`catalog:category:manage`, global). Slug açılışta sabitlenir: adres kırılmaz, yönlendirme tablosu gerekmez.
+Silme yalnız kullanılmayan kategoride; ürünü ya da alt kategorisi olan kategori silinmez, gizlenir (ürünler
+kategorisiz kalmasın). Üst kategori döngüsü sunucuda engellenir. İyimser sürüm kilidi, denetim kaydı ve vitrin
+önbelleği temizliği 66–67. kararlardaki gibi. Görsel verilmezse eski davranış (en yeni ürünün fotoğrafı) sürer.
+
+## 69. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
 
 **Karar:** marka logosu, banner/slider, kategori ve bilgi sayfası görselleri koddan değil panelden yönetilecek;
-bunların ortak temeli `media_assets` (migration 031). Sonraki paneller (marka/kategori, banner, bilgi sayfası)
+bunların ortak temeli `media_assets` (migration 032). Sonraki paneller (marka/kategori, banner, bilgi sayfası)
 görseli buradan seçer, kendi yükleme ucunu yazmaz.
 
 - **Kapsam:** platform (`store_id` NULL) yalnız global rolle; mağaza yalnız kendi mağazasında. Yetki rota ve
@@ -1048,4 +1056,4 @@ görseli buradan seçer, kendi yükleme ucunu yazmaz.
 - **Henüz yok:** kategori görseli (`categories.image_url` sütunu yok; kategori oturumu ekleyince kullanım
   sorgusuna kol eklenir), banner/slider ve bilgi sayfası bağlantıları, görsel yeniden boyutlandırma/WebP dönüşümü,
   arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
-- **Numara çakışması:** 031 ve karar 68 seçildi (test dalı 030 ve karar 67'ye kadar kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.
+- **Numara çakışması:** 032 ve karar 69 seçildi (test dalı 031 ve karar 68'e kadar kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.

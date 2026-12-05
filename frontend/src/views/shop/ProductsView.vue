@@ -10,6 +10,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import CategoryStrip from "../../components/CategoryStrip.vue";
 import FiltreBolumu from "../../components/FiltreBolumu.vue";
+import { sayfayiTanimla } from "../../lib/sayfaBilgisi";
 
 const route = useRoute();
 const router = useRouter();
@@ -170,6 +171,23 @@ const sayfaBasligi = computed(() => {
   }
   return "Ürünler";
 });
+
+/*
+ * Tek kategori süzülüyorsa sekme başlığı ve meta açıklaması panelden girilen
+ * SEO alanlarından gelir (boşsa ad ve açıklama). Panelde SEO yazılmamış
+ * kategoride genel davranış değişmez.
+ */
+watch(
+  () => [filters.category.join(","), categories.value],
+  () => {
+    if (filters.category.length !== 1) return;
+    const k = categories.value.find((aday) => aday.slug === filters.category[0]);
+    if (k && (k.seoTitle || k.seoDescription || k.description)) {
+      sayfayiTanimla(k.seoTitle || k.name, k.seoDescription || k.description);
+    }
+  },
+  { immediate: true }
+);
 
 /** Yükleme bitmeden sayı yazılmıyor: bir an "0 ürün" görünmesi yanlış bilgi. */
 const sayfaAciklamasi = computed(() => {

@@ -25,6 +25,7 @@ export const PORTS = {
     "getProductForStore",
     "categorySlugsOf",
     "listBrandsForAdmin",
+    "listCategoriesForAdmin",
     "listRecommendations"
   ],
   storeReadModel: ["getBySlug", "listPublic", "listForAdmin", "getForMember", "listMembers", "listForMember"],
