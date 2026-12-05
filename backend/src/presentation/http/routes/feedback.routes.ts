@@ -10,6 +10,7 @@ import {
   AskQuestionCommand,
   AnswerQuestionCommand,
   ListReviewsQuery,
+  GetReviewEligibilityQuery,
   ListQuestionsQuery
 } from "../../../application/feedback";
 import { requireAuth } from "../middleware/authenticate";
@@ -32,6 +33,10 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
 
   router.get("/urunler/:productId/yorumlar", async (req, res) => {
     res.json(await queries.ask(new ListReviewsQuery({ productId: yol(req, "productId"), filters: req.query })));
+  });
+
+  router.get("/urunler/:productId/yorum-hakki", requireAuth, async (req, res) => {
+    res.json(await queries.ask(new GetReviewEligibilityQuery({ productId: yol(req, "productId"), userId: kullanici(req) })));
   });
 
   router.post("/urunler/:productId/yorumlar", requireAuth, limiters.support, async (req, res) => {

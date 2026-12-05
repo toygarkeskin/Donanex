@@ -1,5 +1,7 @@
 "use strict";
 
+import type { ReviewCandidate } from "../../domain/feedback/ReviewEligibility";
+
 /**
  * Port arayüzleri — application katmanının dış dünyadan beklediği şekiller.
  *
@@ -396,8 +398,10 @@ export interface NotificationRepository {
 export interface FeedbackRepository {
   /** Yorum ve soru için ürünün kendisi: mağazası, vitrin adresi, durumu. */
   findProduct(productId: string): Promise<Row | null>;
-  /** Kişinin bu ürünü içeren ödenmiş bir siparişi var mı (rozet için). */
-  hasPurchased(userId: string, productId: string): Promise<boolean>;
+  /** Kişinin bu ürünü içeren sipariş kalemleri (yorum hakkı adayları). */
+  findReviewCandidates(userId: string, productId: string): Promise<ReviewCandidate[]>;
+  /** Kişinin bu üründeki mevcut yorumu, satır kilidiyle. */
+  findOwnReview(userId: string, productId: string): Promise<Row | null>;
   /** Kişi başına ürün başına tek yorum: varsa günceller. */
   upsertReview(review: {
     id: string;
@@ -407,6 +411,7 @@ export interface FeedbackRepository {
     rating: number;
     body: string;
     verifiedPurchase: boolean;
+    orderItemId: string | null;
   }): Promise<Row>;
   /** Fotoğraf sayısı sınırı bu kilit altında sayılıyor. */
   lockReview(reviewId: string, productId: string): Promise<Row | null>;
@@ -634,6 +639,8 @@ export interface FeedbackReadModel {
   listReviews(productId: string, paging: ListFilters): Promise<Row>;
   /** Sorular, yanıtlarıyla birlikte. */
   listQuestions(productId: string, paging: ListFilters): Promise<Row>;
+  /** Kişinin sipariş kalemleri ve mevcut yorumu: "yorum yazabilir miyim" sorusu için. */
+  reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; hasReview: boolean }>;
 }
 
 export interface NotificationReadModel {

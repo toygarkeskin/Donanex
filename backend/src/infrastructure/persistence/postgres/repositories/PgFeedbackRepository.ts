@@ -2,6 +2,8 @@
 
 import type { Db } from "../pool";
 import type { FeedbackRepository, Row } from "../../../../application/shared/contracts";
+import type { ReviewCandidate } from "../../../../domain/feedback/ReviewEligibility";
+import { REVIEW_CANDIDATES_SQL } from "../reviewSql";
 
 const YORUM = `
   r.id, r.product_id AS "productId", r.user_id AS "userId", r.author_name AS "authorName",
@@ -26,24 +28,20 @@ export class PgFeedbackRepository implements FeedbackRepository {
     return rows[0] || null;
   }
 
-  /**
-   * Ödemesi alınmış (ya da tamamlanmış) bir siparişte, iptal/iade edilmemiş
-   * bir pakette bu ürün var mı. Ödenmemiş ya da iptal edilmiş sipariş
-   * "satın aldı" sayılmıyor.
-   */
-  async hasPurchased(userId: string, productId: string): Promise<boolean> {
+  /** Kişinin bu ürünü içeren sipariş kalemleri; hakkı domain kuralı değerlendirir. */
+  async findReviewCandidates(userId: string, productId: string): Promise<ReviewCandidate[]> {
+    const { rows } = await this.db.query(REVIEW_CANDIDATES_SQL, [userId, productId]);
+    return rows as ReviewCandidate[];
+  }
+
+  /** Kişinin bu üründeki mevcut yorumu (yoksa null); güncelleme yolu için kilitli okunur. */
+  async findOwnReview(userId: string, productId: string): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `SELECT EXISTS (
-         SELECT 1 FROM orders o
-         JOIN order_packages op ON op.order_id = o.id
-         JOIN order_items oi ON oi.package_id = op.id
-         WHERE o.user_id = $1 AND oi.product_id = $2
-           AND o.status IN ('paid', 'completed')
-           AND op.status NOT IN ('cancelled', 'refunded')
-       ) AS var`,
+      `SELECT ${YORUM}, r.order_item_id AS "orderItemId" FROM product_reviews r
+       WHERE r.user_id = $1 AND r.product_id = $2 FOR UPDATE`,
       [userId, productId]
     );
-    return rows[0].var;
+    return rows[0] || null;
   }
 
   /**
@@ -61,13 +59,14 @@ export class PgFeedbackRepository implements FeedbackRepository {
     rating: number;
     body: string;
     verifiedPurchase: boolean;
+    orderItemId: string | null;
   }): Promise<Row> {
     const { rows } = await this.db.query(
-      `INSERT INTO product_reviews AS r (id, product_id, user_id, author_name, rating, body, verified_purchase)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO product_reviews AS r (id, product_id, user_id, author_name, rating, body, verified_purchase, order_item_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (product_id, user_id) DO UPDATE
          SET rating = EXCLUDED.rating, body = EXCLUDED.body, author_name = EXCLUDED.author_name,
-             verified_purchase = EXCLUDED.verified_purchase, updated_at = NOW()
+             updated_at = NOW()
        RETURNING ${YORUM}, (xmax = 0) AS created`,
       [
         review.id,
@@ -76,7 +75,8 @@ export class PgFeedbackRepository implements FeedbackRepository {
         review.authorName,
         review.rating,
         review.body,
-        review.verifiedPurchase
+        review.verifiedPurchase,
+        review.orderItemId
       ]
     );
     return rows[0];

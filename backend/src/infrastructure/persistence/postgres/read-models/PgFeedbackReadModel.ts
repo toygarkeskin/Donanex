@@ -3,6 +3,8 @@
 import type { Pool } from "pg";
 import { paginate } from "./sql";
 import type { FeedbackReadModel, ListFilters, Row } from "../../../../application/shared/contracts";
+import type { ReviewCandidate } from "../../../../domain/feedback/ReviewEligibility";
+import { REVIEW_CANDIDATES_SQL } from "../reviewSql";
 
 /*
  * Kullanıcı kimliği (user_id) HİÇBİR yanıtta yok: herkese açık sayfada
@@ -14,6 +16,12 @@ export class PgFeedbackReadModel implements FeedbackReadModel {
 
   constructor(pool: Pool) {
     this.db = pool;
+  }
+
+  async reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; hasReview: boolean }> {
+    const { rows } = await this.db.query(REVIEW_CANDIDATES_SQL, [userId, productId]);
+    const own = await this.db.query("SELECT 1 FROM product_reviews WHERE user_id = $1 AND product_id = $2", [userId, productId]);
+    return { candidates: rows as ReviewCandidate[], hasReview: own.rowCount !== 0 };
   }
 
   async listReviews(productId: string, paging: ListFilters): Promise<Row> {

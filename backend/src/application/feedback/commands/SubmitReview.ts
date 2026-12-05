@@ -1,7 +1,8 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError, ConflictError, UnauthorizedError } from "../../../domain/shared/errors";
+import { NotFoundError, ConflictError, ForbiddenError, UnauthorizedError } from "../../../domain/shared/errors";
+import { evaluateReviewEligibility } from "../../../domain/feedback/ReviewEligibility";
 import { requireUuid } from "../../../domain/shared/guards";
 import { createReview, publicDisplayName, type ReviewInput } from "../../../domain/feedback/Feedback";
 import type { UseCaseContext } from "../../shared/authorize";
@@ -23,10 +24,13 @@ export class SubmitReviewCommand extends Command {
 /**
  * Ürüne yorum yazar ya da kişinin mevcut yorumunu günceller.
  *
- * Giriş ŞART (yorumun bir hesaba bağlı olması, sahte yorum yağmurunu
- * zorlaştırıyor); satın alma şart değil ama satın alanın yorumu "Satın aldı"
- * rozetiyle işaretleniyor. Rozet istemcinin beyanından değil, sipariş
- * kayıtlarından hesaplanıyor.
+ * Giriş ve TESLİM EDİLMİŞ sipariş kalemi ŞART (kural:
+ * domain/feedback/ReviewEligibility.ts). Kimlikler istemciden alınmaz:
+ * kullanıcı oturumdan, sipariş kalemi sunucudaki sipariş kayıtlarından
+ * bulunur; "Satın aldı" rozeti de yalnız bu kanıttan türer. Kişinin zaten
+ * yazdığı yorum, hak koşulu aranmadan güncellenebilir (rozet ve bağlı kalem
+ * korunur). Eşzamanlı çift gönderimi (ürün, kullanıcı) ve (sipariş kalemi)
+ * benzersiz indeksleri engeller.
  *
  * Yayında olmayan ürüne (taslak, kapalı mağaza) yorum yazılamıyor: vitrinde
  * görünmeyen bir ürün için yorum, sayfası olmayan bir yorum olurdu.
@@ -59,6 +63,15 @@ export class SubmitReviewHandler implements Handler<SubmitReviewCommand, Row, Us
         throw new ConflictError("Kendi mağazanızın ürününe yorum yazamazsınız.");
       }
 
+      // Mevcut yorum kilitli okunur; yoksa yeni yorum için hak aranır.
+      const mevcut = await repos.feedback.findOwnReview(userId, productId);
+      let orderItemId: string | null = (mevcut?.orderItemId as string | null) ?? null;
+      if (!mevcut) {
+        const hak = evaluateReviewEligibility(await repos.feedback.findReviewCandidates(userId, productId));
+        if (!hak.eligible) throw new ForbiddenError(hak.message);
+        orderItemId = hak.orderItemId;
+      }
+
       const kayit = await repos.feedback.upsertReview({
         id: this.ids.uuid(),
         productId,
@@ -66,7 +79,8 @@ export class SubmitReviewHandler implements Handler<SubmitReviewCommand, Row, Us
         authorName: publicDisplayName(kisi.fullName),
         rating: review.rating,
         body: review.body,
-        verifiedPurchase: await repos.feedback.hasPurchased(userId, productId)
+        verifiedPurchase: mevcut ? Boolean(mevcut.verifiedPurchase) : true,
+        orderItemId
       });
 
       await repos.audit.record({
