@@ -1057,4 +1057,4 @@ görseli buradan seçer, kendi yükleme ucunu yazmaz.
   geldi). Panellerin görsel seçicisini medya kütüphanesine bağlamak sonraki iştir.
 - **Henüz yok:** bilgi sayfası bağlantısı, görsel yeniden boyutlandırma/WebP dönüşümü,
   arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
-- **Numara çakışması:** 032 ve karar 69 seçildi (test dalı 031 ve karar 68'e kadar kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.
+- **Numara çakışması:** 032 ve karar 69 oldu (test dalı 031 ve karar 68'e kadar kullanıyor, birleştirmede kaydırıldı); sıra gerekirse yeniden numaralanır.
