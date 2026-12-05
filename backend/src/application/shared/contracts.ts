@@ -21,6 +21,7 @@ import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/
 import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
 import type { ReceiptInput, SupplierInput } from "../../domain/catalog/GoodsReceipt";
 import type { VariantGroupInput } from "../../domain/catalog/Variant";
+import type { SubMerchantInput } from "../../domain/stores/SubMerchant";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
 import type { CartLine } from "../../domain/ordering/Cart";
 import type { OrderRef } from "../../domain/ordering/orderReference";
@@ -207,6 +208,8 @@ export interface StoreRepository {
   hasPendingApplication(userId: string): Promise<boolean>;
   update(id: string, data: Row): Promise<Row | null>;
   setStatus(id: string, status: string): Promise<Row | null>;
+  /** Pazaryeri kaydı bir kez yazılır; zaten kayıtlıysa null. */
+  setSubMerchant(id: string, input: { subMerchantKey: string; type: string; ibanLast4: string }): Promise<Row | null>;
 }
 
 export interface ProductRepository {
@@ -725,8 +728,23 @@ export interface CheckoutResult {
   readonly basketId: string | null;
   readonly conversationId: string | null;
   readonly fraudStatus: number | null;
-  readonly items: readonly { itemId: string; paymentTransactionId: string; priceCents: number }[];
+  readonly items: readonly {
+    itemId: string;
+    paymentTransactionId: string;
+    priceCents: number;
+    subMerchantKey?: string | null;
+    subMerchantPriceCents?: number | null;
+  }[];
   readonly errorMessage: string | null;
+}
+
+/** Alt üye işyeri kaydı: doğrulanmış bilgiler yalnızca sağlayıcıya gider, saklanmaz. */
+export interface SubMerchantRequest extends SubMerchantInput {
+  readonly conversationId: string;
+  /** Donanex tarafındaki kimlik (mağaza kimliği). */
+  readonly externalId: string;
+  /** Mağazanın görünen adı. */
+  readonly name: string;
 }
 
 export interface RefundResult {
@@ -740,6 +758,10 @@ export interface PaymentGateway {
   initializeCheckout(request: CheckoutRequest): Promise<CheckoutSession>;
   retrieveCheckout(token: string): Promise<CheckoutResult>;
   refund(request: { providerTransactionId: string; priceCents: number; conversationId: string }): Promise<RefundResult>;
+  /** Pazaryeri: mağazayı alt üye işyeri olarak kaydeder; sağlayıcının anahtarını döndürür. */
+  createSubMerchant(request: SubMerchantRequest): Promise<{ subMerchantKey: string }>;
+  /** Pazaryeri: kalemin mağaza payını onaylar (hakedişin mağazaya aktarılması). */
+  approveItem(request: { providerTransactionId: string; conversationId: string }): Promise<RefundResult>;
   verifyWebhookSignature(payload: Row, signature: string): boolean;
 }
 
@@ -765,11 +787,23 @@ export interface ProviderRefundReadModel {
 
 export interface PaymentRepository {
   checkoutLines(orderId: string): Promise<Row[]>;
+  /** Pazaryeri: onaylanmaya hazır kalemler (teslim + bekleme süresi, açık iade/garanti yok). */
+  payoutCandidates(input: { limit: number; holdDays: number; maxAttempts: number }): Promise<Row[]>;
+  finishApproval(paymentId: string, orderItemId: string, result: { ok: boolean; error: string | null }): Promise<void>;
   checkoutContact(orderId: string): Promise<Row | null>;
   createAttempt(input: { id: string; orderId: string; provider: string; tokenHash: string }): Promise<void>;
   lockAttemptByToken(tokenHash: string): Promise<Row | null>;
   finishAttempt(id: string, input: { status: string; providerPaymentId?: string | null; errorMessage?: string | null }): Promise<void>;
-  recordItems(paymentId: string, items: readonly { orderItemId: string; providerTransactionId: string; priceCents: number }[]): Promise<void>;
+  recordItems(
+    paymentId: string,
+    items: readonly {
+      orderItemId: string;
+      providerTransactionId: string;
+      priceCents: number;
+      subMerchantKey?: string | null;
+      subMerchantPriceCents?: number | null;
+    }[]
+  ): Promise<void>;
   rememberWebhookEvent(provider: string, eventKey: string): Promise<boolean>;
 }
 
@@ -1074,6 +1108,8 @@ export interface Services {
   readonly providerRefundReadModel: ProviderRefundReadModel;
   /** Sağlayıcıya gönderilen alıcı kimlik numarası (TCKN toplanmadığı için yer tutucu). */
   readonly paymentBuyerIdentityNumber: string;
+  /** iyzico pazaryeri bölünmesi açık mı (yalnızca iyzico modunda). */
+  readonly paymentMarketplace: boolean;
   /** Platform komisyonu, baz puan (1000 = %10); sipariş anında pakete yazılır. */
   readonly platformCommissionBps: number;
   readonly requestMetrics: RequestMetricsPort;

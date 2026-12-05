@@ -15,6 +15,13 @@ import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import IadeListesi from "../../components/IadeListesi.vue";
 import GarantiListesi from "../../components/GarantiListesi.vue";
 
+// Pazaryeri hakedişi: mağaza payı iade süresi dolunca ödeme sağlayıcısında onaylanır.
+const PAYOUT_STATUS = {
+  held: { label: "Hakediş beklemede (teslimden 14 gün sonra aktarılır)", cls: "text-ink-500" },
+  approved: { label: "Hakediş ödeme hesabınıza aktarıldı", cls: "text-emerald-700" },
+  failed: { label: "Hakediş aktarımı yeniden denenecek", cls: "text-amber-700" }
+};
+
 const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
 const toast = useToastStore();
@@ -134,6 +141,9 @@ onMounted(load);
         </span>
         <span v-if="pkg.commissionBps" class="block text-xs text-ink-500">
           Komisyon %{{ pkg.commissionBps / 100 }}: {{ money(pkg.commission) }} · Hakediş {{ money(pkg.payout) }}
+        </span>
+        <span v-if="pkg.payoutStatus" class="block text-xs" :class="PAYOUT_STATUS[pkg.payoutStatus]?.cls">
+          {{ PAYOUT_STATUS[pkg.payoutStatus]?.label }}
         </span>
       </span>
     </div>

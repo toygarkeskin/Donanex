@@ -43,7 +43,14 @@ export interface AppConfig {
   /** "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu). */
   readonly paymentsMode: string;
   /** iyzico anahtarları yalnızca ortam değişkeninden gelir; depoya girmez. */
-  readonly iyzico?: { readonly apiKey: string; readonly secretKey: string; readonly baseUrl: string; readonly buyerIdentityNumber: string };
+  readonly iyzico?: {
+    readonly apiKey: string;
+    readonly secretKey: string;
+    readonly baseUrl: string;
+    readonly buyerIdentityNumber: string;
+    /** Pazaryeri bölünmesi (alt üye işyerleri). Varsayılan açık. */
+    readonly marketplace?: boolean;
+  };
   /** Platform komisyonu, baz puan (1000 = %10). Karar: tek oran %10. */
   readonly platformCommissionBps: number;
   readonly seedDemoData: boolean;
@@ -111,7 +118,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       // Varsayılan test (sandbox) ortamı; gerçek ortam için https://api.iyzipay.com verilir.
       baseUrl: env.IYZICO_BASE_URL || "https://sandbox-api.iyzipay.com",
       // TCKN toplanmıyor; iyzico alıcı kimlik numarası istiyor. İşletme kararıyla değiştirilebilir.
-      buyerIdentityNumber: env.IYZICO_BUYER_IDENTITY_NUMBER || "11111111111"
+      buyerIdentityNumber: env.IYZICO_BUYER_IDENTITY_NUMBER || "11111111111",
+      // Pazaryeri: her kalemin mağaza payı mağazanın alt üye işyeri hesabına bölünür.
+      marketplace: flag(env.IYZICO_MARKETPLACE, true)
     }),
     platformCommissionBps: Number(env.PLATFORM_COMMISSION_BPS ?? 1000),
     seedDemoData: flag(env.SEED_DEMO_DATA, false),

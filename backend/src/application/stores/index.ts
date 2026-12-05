@@ -6,6 +6,7 @@ import * as ApplyForStore from "./commands/ApplyForStore";
 import * as SetStoreStatus from "./commands/SetStoreStatus";
 import * as UpdateStore from "./commands/UpdateStore";
 import * as ManageStoreMember from "./commands/ManageStoreMember";
+import * as RegisterSubMerchant from "./commands/RegisterSubMerchant";
 import * as GetStore from "./queries/GetStore";
 import * as ListStores from "./queries/ListStores";
 import * as ListStoresForAdmin from "./queries/ListStoresForAdmin";
@@ -19,6 +20,7 @@ export = defineContext({
     SetStoreStatus,
     UpdateStore,
     ManageStoreMember,
+    RegisterSubMerchant,
   },
   queries: {
     GetStore,

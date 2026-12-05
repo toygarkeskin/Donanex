@@ -194,6 +194,15 @@ export class PgOrderReadModel implements OrderReadModel {
               op.commission_bps AS "commissionBps",
               ${money("ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint")} AS commission,
               ${money("(op.subtotal_cents - op.discount_cents) - ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint")} AS payout,
+              -- Pazaryeri hakedişi: paketin bölünmüş kalemleri sağlayıcıda onaylandı mı.
+              (SELECT CASE
+                        WHEN COUNT(*) = 0 THEN NULL
+                        WHEN COUNT(*) FILTER (WHERE pi.approval_status = 'approved') = COUNT(*) THEN 'approved'
+                        WHEN COUNT(*) FILTER (WHERE pi.approval_status = 'failed') > 0 THEN 'failed'
+                        ELSE 'held'
+                      END
+               FROM payment_items pi JOIN order_items poi ON poi.id = pi.order_item_id
+               WHERE poi.package_id = op.id AND pi.sub_merchant_key IS NOT NULL) AS "payoutStatus",
               op.carrier, op.tracking_number AS "trackingNumber", op.tracking_url AS "trackingUrl",
               o.id AS "orderId", o.order_number AS "orderNumber", o.placed_at AS "placedAt",
               o.status AS "orderStatus", o.note,

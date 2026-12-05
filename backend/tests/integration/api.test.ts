@@ -22,7 +22,7 @@ import {
 
 import { RecordNotificationsCommand } from "../../src/application/notifications";
 import { startFakeIyzico, FAKE_API_KEY, FAKE_SECRET_KEY } from "./fakeIyzico";
-import { ProcessProviderRefundsCommand } from "../../src/application/ordering";
+import { ApprovePayoutsCommand, ProcessProviderRefundsCommand } from "../../src/application/ordering";
 
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
@@ -4614,4 +4614,143 @@ test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişis
   // Aktif olmayan hesap: askıya alınmış hesapla aynı yanıt (erişim yok).
   assert.ok([401, 403].includes((await kisi.get("/api/me")).status));
   assert.equal((await new Client(app.base).signIn(email, parola)).ok, false);
+});
+
+/* ======================================================= iyzico pazaryeri */
+
+test("iyzico pazaryeri: mağaza ödeme hesabı (IBAN/TCKN saklanmaz), hesabı olmayan mağaza tahsil edilmez, kalem mağaza payıyla bölünür, iade süresi dolunca hakediş onaylanır", opts, async () => {
+  const sahte = await startFakeIyzico();
+  const iyzico = await startIyzicoApp(app, { baseUrl: sahte.base, apiKey: FAKE_API_KEY, secretKey: FAKE_SECRET_KEY }, { marketplace: true });
+  try {
+    const IBAN = "TR330006100519786457841326";
+    const TCKN = "10000000146";
+    const { storeId, urun } = await denemeUrunu("150.00", 30);
+    const magazaci = new Client(iyzico.base);
+    assert.ok((await magazaci.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+    const musteri = new Client(iyzico.base);
+    assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+
+    const siparisAc = async () => {
+      await musteri.delete("/api/cart");
+      await musteri.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+      const s = await musteri.post("/api/orders", checkout({ contact: { email: "musteri@donanex.test", fullName: "Ayşe Yılmaz", phone: "0555 123 45 67" } }));
+      assert.equal(s.status, 201, JSON.stringify(s.data));
+      return s.data as Row;
+    };
+    const ode = async (orderId: string) => {
+      const f = await musteri.post(`/api/orders/${orderId}/checkout-form`, {});
+      assert.equal(f.status, 200, JSON.stringify(f.data));
+      const { token, istek } = sahte.son();
+      const d = await musteri.request("POST", "/api/payments/iyzico/callback", `token=${token}`, { "Content-Type": "application/x-www-form-urlencoded" });
+      assert.match(d.headers.get("location") ?? "", /sonuc=odendi$/);
+      return istek;
+    };
+    const teslimEt = async (orderNumber: string, gunOnce: number) => {
+      const yol = `/api/stores/${storeId}/orders/${orderNumber}`;
+      for (const status of ["preparing", "shipped", "delivered"]) await magazaci.patch(`${yol}/status`, { status });
+      const paketId = (await magazaci.get(yol)).data.packageId as string;
+      await app.pool.query(`UPDATE order_packages SET delivered_at = NOW() - make_interval(days => $2) WHERE id = $1`, [paketId, gunOnce]);
+      return paketId;
+    };
+    const kalem = async (orderId: string) =>
+      (await app.pool.query(
+        `SELECT pi.provider_transaction_id AS tx, pi.sub_merchant_key AS key, pi.sub_merchant_price_cents::int AS pay,
+                pi.approval_status AS durum, pi.approval_attempts AS deneme
+         FROM payment_items pi JOIN payments p ON p.id = pi.payment_id WHERE p.order_id = $1`,
+        [orderId]
+      )).rows[0] as Row;
+    const onayla = () => iyzico.commands.execute<Row>(new ApprovePayoutsCommand({ limit: 50 }));
+
+    /* --- 1) Hesabı olmayan mağaza: ödeme açılmaz --- */
+    const s1 = await siparisAc();
+    const hazirDegil = await musteri.post(`/api/orders/${s1.orderId}/checkout-form`, {});
+    assert.equal(hazirDegil.status, 409);
+    assert.match(hazirDegil.data.message, /ödeme almaya hazır değil/);
+
+    /* --- 2) Ödeme hesabı kaydı --- */
+    const hesap = {
+      subMerchantType: "PERSONAL",
+      email: "teknoloji@donanex.test",
+      gsmNumber: "0555 765 43 21",
+      address: "Kızılay, Ankara",
+      iban: "TR33 0006 1005 1978 6457 8413 26",
+      contactName: "Mehmet",
+      contactSurname: "Demir",
+      identityNumber: TCKN
+    };
+    const benzetimde = new Client(app.base);
+    assert.ok((await benzetimde.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+    assert.equal((await benzetimde.post(`/api/stores/${storeId}/payout-account`, hesap)).status, 409, "benzetim modunda kayıt yok");
+    assert.equal((await musteri.post(`/api/stores/${storeId}/payout-account`, hesap)).status, 403, "mağaza sahibi olmayan");
+    assert.equal((await magazaci.post(`/api/stores/${storeId}/payout-account`, { ...hesap, iban: "TR340006100519786457841326" })).status, 400);
+    assert.equal(sahte.altUyeler.size, 0, "geçersiz bilgi sağlayıcıya gitmez");
+
+    const kayit = await magazaci.post(`/api/stores/${storeId}/payout-account`, hesap);
+    assert.equal(kayit.status, 201, JSON.stringify(kayit.data));
+    assert.deepEqual([kayit.data.registered, kayit.data.ibanLast4], [true, "1326"]);
+    const [[anahtar, giden]] = [...sahte.altUyeler.entries()];
+    assert.deepEqual([giden.iban, giden.identityNumber, giden.subMerchantExternalId], [IBAN, TCKN, storeId]);
+    const satir = (await app.pool.query("SELECT to_jsonb(s)::text AS j, iyzico_sub_merchant_key AS k FROM stores s WHERE id = $1", [storeId])).rows[0];
+    assert.equal(satir.k, anahtar);
+    assert.ok(!satir.j.includes(IBAN) && !satir.j.includes(TCKN), "IBAN ve TCKN Donanex'te saklanmaz");
+    const denetim = (await app.pool.query("SELECT COALESCE(string_agg(metadata::text, ''), '') AS m FROM audit_log WHERE action = 'store.sub_merchant_registered'")).rows[0].m;
+    assert.ok(!denetim.includes(IBAN) && !denetim.includes(TCKN));
+    assert.equal((await magazaci.post(`/api/stores/${storeId}/payout-account`, hesap)).status, 409, "ikinci kayıt yok");
+    assert.equal(sahte.altUyeler.size, 1);
+    const panel = (await magazaci.get(`/api/stores/${storeId}`)).data;
+    assert.deepEqual([panel.payoutAccountRegistered, panel.payoutIbanLast4, panel.payoutAccountType], [true, "1326", "PERSONAL"]);
+    assert.ok(!JSON.stringify(panel).includes(anahtar), "sağlayıcı anahtarı panele verilmez");
+
+    /* --- 3) Bölünmüş ödeme: kalem başına mağaza payı = tutar − komisyon --- */
+    const istek = await ode(s1.orderId);
+    const bps = Number((await app.pool.query("SELECT commission_bps FROM order_packages WHERE order_id = $1", [s1.orderId])).rows[0].commission_bps);
+    assert.equal(bps, 1000, "komisyon %10 sipariş anında yazıldı");
+    assert.equal(istek.basketItems[0].subMerchantKey, anahtar);
+    assert.deepEqual([istek.basketItems[0].price, istek.basketItems[0].subMerchantPrice], ["300.00", "270.00"]);
+    const k1 = await kalem(s1.orderId);
+    assert.deepEqual([k1.key, k1.pay, k1.durum], [anahtar, 27000, null]);
+
+    /* --- 4) Hakediş: teslim + 14 gün dolmadan onay yok; sonra bir kez onay --- */
+    assert.equal((await onayla()).approved, 0, "teslim edilmedi");
+    const paket1 = await teslimEt(s1.orderNumber, 13);
+    assert.equal((await onayla()).approved, 0, "iade süresi dolmadı");
+    await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '15 days' WHERE id = $1", [paket1]);
+    assert.equal((await onayla()).approved, 1);
+    assert.deepEqual(sahte.onaylar, [k1.tx]);
+    assert.equal((await kalem(s1.orderId)).durum, "approved");
+    assert.equal((await onayla()).approved, 0, "ikinci onay yok");
+    assert.equal(sahte.onaylar.length, 1);
+    const detay = (await magazaci.get(`/api/stores/${storeId}/orders/${s1.orderNumber}`)).data;
+    assert.equal(detay.payoutStatus, "approved");
+
+    /* --- 5) Sağlayıcı reddi: yeniden denenir, deneme sınırında durur --- */
+    const s2 = await siparisAc();
+    await ode(s2.orderId);
+    await teslimEt(s2.orderNumber, 15);
+    sahte.onaylariReddet(true);
+    assert.equal((await onayla()).failed, 1);
+    assert.deepEqual([(await kalem(s2.orderId)).durum, (await kalem(s2.orderId)).deneme], ["failed", 1]);
+    assert.equal((await magazaci.get(`/api/stores/${storeId}/orders/${s2.orderNumber}`)).data.payoutStatus, "failed");
+    await app.pool.query(
+      "UPDATE payment_items SET approval_attempts = 5 WHERE provider_transaction_id = $1",
+      [(await kalem(s2.orderId)).tx]
+    );
+    sahte.onaylariReddet(false);
+    assert.deepEqual(await onayla(), { approved: 0, failed: 0 }, "deneme sınırı aşıldı: otomatik denenmez");
+    await app.pool.query("UPDATE payment_items SET approval_attempts = 1 WHERE provider_transaction_id = $1", [(await kalem(s2.orderId)).tx]);
+    assert.equal((await onayla()).approved, 1);
+
+    /* --- 6) Açık iade talebi hakedişi bekletir --- */
+    const s3 = await siparisAc();
+    await ode(s3.orderId);
+    const paket3 = await teslimEt(s3.orderNumber, 1);
+    const talep = await musteri.post("/api/me/returns", { packageId: paket3, reason: "changed_mind", items: [{ productId: urun.id, quantity: 1 }] });
+    assert.equal(talep.status, 201, JSON.stringify(talep.data));
+    await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '15 days' WHERE id = $1", [paket3]);
+    assert.equal((await onayla()).approved, 0, "açık iade talebi var");
+    assert.equal((await kalem(s3.orderId)).durum, null);
+  } finally {
+    await iyzico.stop();
+    await sahte.stop();
+  }
 });

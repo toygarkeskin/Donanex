@@ -6,7 +6,8 @@ import type { Row, StoreRepository } from "../../../../application/shared/contra
 const COLUMNS = `
   id, slug, name, description, contact_email AS "contactEmail", phone,
   tax_number AS "taxNumber", logo_url AS "logoUrl", status,
-  owner_user_id AS "ownerUserId", created_at AS "createdAt"`;
+  owner_user_id AS "ownerUserId", created_at AS "createdAt",
+  iyzico_sub_merchant_key AS "subMerchantKey"`;
 
 export class PgStoreRepository implements StoreRepository {
   private readonly db: Db;
@@ -65,6 +66,17 @@ export class PgStoreRepository implements StoreRepository {
        WHERE id = $5
        RETURNING ${COLUMNS}`,
       [data.name, data.description, data.contactEmail, data.phone, id]
+    );
+    return rows[0] || null;
+  }
+
+  async setSubMerchant(id: string, input: { subMerchantKey: string; type: string; ibanLast4: string }): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `UPDATE stores SET iyzico_sub_merchant_key = $2, sub_merchant_type = $3, payout_iban_last4 = $4,
+              sub_merchant_registered_at = NOW(), updated_at = NOW()
+       WHERE id = $1 AND iyzico_sub_merchant_key IS NULL
+       RETURNING id`,
+      [id, input.subMerchantKey, input.type, input.ibanLast4]
     );
     return rows[0] || null;
   }

@@ -8,7 +8,8 @@ import type {
   CheckoutSession,
   PaymentGateway,
   RefundResult,
-  Row
+  Row,
+  SubMerchantRequest
 } from "../../application/shared/contracts";
 
 /**
@@ -35,6 +36,8 @@ export interface IyzicoConfig {
 export const INITIALIZE_PATH = "/payment/iyzipos/checkoutform/initialize/auth/ecom";
 export const RETRIEVE_PATH = "/payment/iyzipos/checkoutform/auth/ecom/detail";
 export const REFUND_PATH = "/payment/refund";
+export const SUBMERCHANT_PATH = "/onboarding/submerchant";
+export const APPROVE_PATH = "/payment/iyzipos/item/approve";
 
 /** Kuruşu iyzico'nun beklediği ondalık metne çevirir ("1234.50"). */
 export const tutar = (cents: number): string => (cents / 100).toFixed(2);
@@ -155,7 +158,9 @@ export class IyzicoGateway implements PaymentGateway {
       items: items.map((i) => ({
         itemId: String(i.itemId),
         paymentTransactionId: String(i.paymentTransactionId),
-        priceCents: kurus(i.paidPrice ?? i.price) ?? 0
+        priceCents: kurus(i.paidPrice ?? i.price) ?? 0,
+        subMerchantKey: i.subMerchantKey ? String(i.subMerchantKey) : null,
+        subMerchantPriceCents: i.subMerchantPrice === undefined || i.subMerchantPrice === null ? null : kurus(i.subMerchantPrice)
       })),
       errorMessage: (veri.errorMessage as string) ?? null
     };
@@ -178,6 +183,54 @@ export class IyzicoGateway implements PaymentGateway {
       reference: String(veri.refundHostReference ?? veri.hostReference ?? veri.paymentTransactionId ?? ""),
       errorMessage: null
     };
+  }
+
+  /**
+   * Alt üye işyeri kaydı (iyzico belgesi: POST /onboarding/submerchant).
+   * Şahısta ad, soyad ve TCKN; şirkette vergi dairesi, ticari unvan ve
+   * (limited/anonimde zorunlu) vergi numarası.
+   */
+  async createSubMerchant(r: SubMerchantRequest): Promise<{ subMerchantKey: string }> {
+    const sahis = r.subMerchantType === "PERSONAL";
+    const veri = await this.post(SUBMERCHANT_PATH, {
+      locale: "tr",
+      conversationId: r.conversationId,
+      subMerchantExternalId: r.externalId,
+      subMerchantType: r.subMerchantType,
+      name: r.name.slice(0, 200),
+      email: r.email,
+      gsmNumber: r.gsmNumber,
+      address: r.address,
+      iban: r.iban,
+      currency: "TRY",
+      ...(sahis
+        ? { contactName: r.contactName, contactSurname: r.contactSurname, identityNumber: r.identityNumber }
+        : {
+            taxOffice: r.taxOffice,
+            legalCompanyTitle: r.legalCompanyTitle,
+            ...(r.taxNumber ? { taxNumber: r.taxNumber } : {}),
+            ...(r.identityNumber ? { identityNumber: r.identityNumber } : {})
+          })
+    });
+    if (veri.status !== "success" || !veri.subMerchantKey) {
+      throw new ConflictError(`Ödeme hesabı kaydedilemedi: ${String(veri.errorMessage ?? "sağlayıcı isteği reddetti")}`, {
+        reason: "provider_rejected"
+      });
+    }
+    return { subMerchantKey: String(veri.subMerchantKey) };
+  }
+
+  /** Pazaryeri kalem onayı (POST /payment/iyzipos/item/approve): mağaza payı havuzdan çıkar. */
+  async approveItem(r: { providerTransactionId: string; conversationId: string }): Promise<RefundResult> {
+    const veri = await this.post(APPROVE_PATH, {
+      locale: "tr",
+      conversationId: r.conversationId,
+      paymentTransactionId: r.providerTransactionId
+    });
+    if (veri.status !== "success") {
+      return { ok: false, reference: null, errorMessage: String(veri.errorMessage ?? "Sağlayıcı onayı reddetti.") };
+    }
+    return { ok: true, reference: String(veri.paymentTransactionId ?? r.providerTransactionId), errorMessage: null };
   }
 
   verifyWebhookSignature(payload: Row, signature: string): boolean {
@@ -205,6 +258,14 @@ export class DisabledPaymentGateway implements PaymentGateway {
   }
 
   refund(): Promise<RefundResult> {
+    return this.kapali();
+  }
+
+  createSubMerchant(): Promise<{ subMerchantKey: string }> {
+    return this.kapali();
+  }
+
+  approveItem(): Promise<RefundResult> {
     return this.kapali();
   }
 

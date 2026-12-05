@@ -9,7 +9,10 @@
  *    ve signature = HEX(HMACSHA256(secretKey, randomKey + path + gövde));
  *  - sepet kalemlerinin toplamı "price" alanına eşit olmalı;
  *  - zorunlu alanlar: price, paidPrice, currency, callbackUrl, buyer,
- *    shippingAddress, billingAddress, basketItems.
+ *    shippingAddress, billingAddress, basketItems;
+ *  - pazaryeri: alt üye işyeri kaydında türe göre zorunlu alanlar; sepette
+ *    subMerchantKey varsa her kalemde olmalı, kayıtlı olmalı ve
+ *    0 < subMerchantPrice <= price; kalem onayı yalnızca bilinen işleme.
  *
  * Test, token başına sonucu ayarlar: başarılı, başarısız, inceleme, tutar
  * uyuşmazlığı.
@@ -35,6 +38,10 @@ export async function startFakeIyzico() {
   const iadeEdilen = new Map<string, number>();
   const iadeler: { paymentTransactionId: string; price: string }[] = [];
   let iadeReddet = false;
+  /** Pazaryeri: kayıtlı alt üye işyerleri ve onaylanan işlemler. */
+  const altUyeler = new Map<string, Row>();
+  const onaylar: string[] = [];
+  let onayReddet = false;
 
   const server = http.createServer((req, res) => {
     let ham = "";
@@ -71,6 +78,18 @@ export async function startFakeIyzico() {
         if ((body.basketItems as Row[]).some((k) => kurus(k.price) <= 0)) {
           return yaz(200, { status: "failure", errorMessage: "Sepet kalemi tutarı 0 olamaz" });
         }
+        const kalemler = body.basketItems as Row[];
+        const bolunmus = kalemler.filter((k) => k.subMerchantKey !== undefined);
+        if (bolunmus.length && bolunmus.length !== kalemler.length) {
+          return yaz(200, { status: "failure", errorMessage: "Pazaryeri sepetinde her kalemde subMerchantKey olmalı" });
+        }
+        for (const k of bolunmus) {
+          if (!altUyeler.has(String(k.subMerchantKey))) return yaz(200, { status: "failure", errorMessage: "subMerchantKey bulunamadı" });
+          const pay = kurus(k.subMerchantPrice);
+          if (!(pay > 0) || pay > kurus(k.price)) {
+            return yaz(200, { status: "failure", errorMessage: "subMerchantPrice 0'dan büyük ve kalem tutarından küçük olmalı" });
+          }
+        }
         const token = crypto.randomBytes(18).toString("hex");
         // Gerçek sağlayıcıda ödeme numarası tekildir; her sahte sunucu da tekil üretir.
         oturumlar.set(token, { istek: body, sonuc: "success", paymentId: String(crypto.randomInt(100_000_000, 999_999_999)) });
@@ -105,7 +124,8 @@ export async function startFakeIyzico() {
             paymentTransactionId: islemNo(o.paymentId, i, k.price),
             price: k.price,
             paidPrice: k.price,
-            transactionStatus: 2
+            transactionStatus: 2,
+            ...(k.subMerchantKey ? { subMerchantKey: k.subMerchantKey, subMerchantPrice: k.subMerchantPrice } : {})
           }))
         });
       }
@@ -119,6 +139,34 @@ export async function startFakeIyzico() {
         iadeEdilen.set(tx, yeni);
         iadeler.push({ paymentTransactionId: tx, price: String(body.price) });
         return yaz(200, { status: "success", paymentTransactionId: tx, price: body.price, refundHostReference: `IADE-${iadeler.length}` });
+      }
+
+      if (path === "/onboarding/submerchant") {
+        const ortak = ["subMerchantExternalId", "subMerchantType", "name", "email", "gsmNumber", "address", "iban"];
+        const ture = {
+          PERSONAL: ["contactName", "contactSurname", "identityNumber"],
+          PRIVATE_COMPANY: ["taxOffice", "legalCompanyTitle"],
+          LIMITED_OR_JOINT_STOCK_COMPANY: ["taxOffice", "legalCompanyTitle", "taxNumber"]
+        } as Record<string, string[]>;
+        const ek = ture[String(body.subMerchantType)];
+        if (!ek) return yaz(200, { status: "failure", errorMessage: "subMerchantType geçersiz" });
+        for (const alan of [...ortak, ...ek]) {
+          if (!body[alan]) return yaz(200, { status: "failure", errorMessage: `${alan} zorunlu` });
+        }
+        if ([...altUyeler.values()].some((a) => a.subMerchantExternalId === body.subMerchantExternalId)) {
+          return yaz(200, { status: "failure", errorMessage: "Bu subMerchantExternalId ile kayıt var" });
+        }
+        const anahtar = crypto.randomBytes(12).toString("base64url");
+        altUyeler.set(anahtar, body);
+        return yaz(200, { status: "success", conversationId: body.conversationId, subMerchantKey: anahtar });
+      }
+
+      if (path === "/payment/iyzipos/item/approve") {
+        const tx = String(body.paymentTransactionId);
+        if (!islemler.has(tx)) return yaz(200, { status: "failure", errorMessage: "işlem bulunamadı" });
+        if (onayReddet) return yaz(200, { status: "failure", errorMessage: "Onay şu an yapılamıyor" });
+        onaylar.push(tx);
+        return yaz(200, { status: "success", paymentTransactionId: tx });
       }
 
       yaz(404, { status: "failure", errorMessage: "bilinmeyen uç" });
@@ -152,6 +200,11 @@ export async function startFakeIyzico() {
     },
     iadeleriReddet(deger: boolean) {
       iadeReddet = deger;
+    },
+    altUyeler,
+    onaylar,
+    onaylariReddet(deger: boolean) {
+      onayReddet = deger;
     },
     sonucAyarla(token: string, sonuc: Sonuc) {
       oturumlar.get(token)!.sonuc = sonuc;
