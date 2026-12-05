@@ -72,7 +72,7 @@ onBeforeUnmount(() => {
   <div>
     <!-- Başlık satırı: oklar burada, içeriğin üstünde değil. -->
     <div v-if="baslik" class="mb-4 flex items-center justify-between gap-3">
-      <h2 class="text-lg font-bold text-ink-900">{{ baslik }}</h2>
+      <h2 class="text-lg font-semibold tracking-tight text-ink-900">{{ baslik }}</h2>
       <div v-if="solVar || sagVar" class="flex shrink-0 gap-1">
         <button
           type="button"

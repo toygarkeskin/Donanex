@@ -34,7 +34,7 @@ export const useThemeStore = defineStore("theme", {
   state: () => ({
     // public/tema.js aynı mantığı açılışta çalıştırır; burada yalnızca
     // tekrarlanır ki store ile DOM aynı şeyi söylesin.
-    tema: oku() ?? (sistemKoyuMu() ? "koyu" : "acik")
+    tema: oku() ?? "acik"
   }),
 
   getters: {
