@@ -23,7 +23,9 @@ import AppIcon from "./AppIcon.vue";
 const props = defineProps({
   kategoriler: { type: Array, default: () => [] },
   urunSayisi: { type: Number, default: 0 },
-  magazaSayisi: { type: Number, default: 0 }
+  magazaSayisi: { type: Number, default: 0 },
+  /** Panelden yönetilen yayındaki banner'lar. Varsa kategori slaytlarının yerine geçer. */
+  bannerlar: { type: Array, default: () => [] }
 });
 
 /* Bilinen kategoriler için elle yazılmış başlık; bilinmeyen için genel kalıp. */
@@ -39,6 +41,21 @@ const METINLER = {
 };
 
 const slaytlar = computed(() => {
+  if (props.bannerlar.length) {
+    return props.bannerlar.map((b) => ({
+      anahtar: b.id,
+      banner: true,
+      ust: b.eyebrow,
+      baslik: b.title,
+      alt: b.subtitle,
+      gorsel: b.imageUrl,
+      gorselMobil: b.imageMobileUrl,
+      gorselAlt: b.imageAlt,
+      // Bağlantı site içi yoldur (sunucu doğrular); düz adres olarak verilir.
+      hedef: b.targetPath,
+      dugme: b.ctaLabel || "İncele"
+    }));
+  }
   const kategoriSlaytlari = [...props.kategoriler]
     .filter((k) => k.imageUrl && k.productCount > 0)
     .sort((a, b) => b.productCount - a.productCount)
@@ -139,7 +156,7 @@ onBeforeUnmount(durdur);
         :aria-label="`${i + 1} / ${slaytlar.length}`"
       >
         <div class="min-w-0">
-          <p class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ slayt.ust }}</p>
+          <p v-if="slayt.ust" class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ slayt.ust }}</p>
           <h2 class="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{{ slayt.baslik }}</h2>
           <p class="mt-1.5 text-sm text-ink-500">{{ slayt.alt }}</p>
           <RouterLink
@@ -153,7 +170,21 @@ onBeforeUnmount(durdur);
 
         <!-- Ürün fotoğrafı beyaz fonlu; açık bir karo içinde koyu banda oturuyor.
              Telefonda yer dar, fotoğraf gizli. -->
-        <div v-if="slayt.gorsel" class="hidden aspect-square overflow-hidden rounded-xl bg-urun sm:block">
+        <template v-if="slayt.banner">
+          <img
+            :src="slayt.gorsel"
+            :alt="slayt.gorselAlt"
+            class="hidden aspect-square w-full rounded-xl object-cover sm:block"
+          />
+          <!-- Telefonda mobil görsel varsa o gösterilir; yoksa masaüstü görseli gizli kalır. -->
+          <img
+            v-if="slayt.gorselMobil"
+            :src="slayt.gorselMobil"
+            :alt="slayt.gorselAlt"
+            class="aspect-video w-full rounded-xl object-cover sm:hidden"
+          />
+        </template>
+        <div v-else-if="slayt.gorsel" class="hidden aspect-square overflow-hidden rounded-xl bg-urun sm:block">
           <ProductImage :src="slayt.gorsel" alt="" padding="p-4" />
         </div>
       </div>

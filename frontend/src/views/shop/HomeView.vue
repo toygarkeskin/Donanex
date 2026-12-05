@@ -13,6 +13,7 @@ const products = ref([]);
 const stores = ref([]);
 const categories = ref([]);
 const brands = ref([]);
+const bannerlar = ref([]);
 const loading = ref(true);
 const urunSayisi = ref(0);
 const magazaSayisi = ref(0);
@@ -28,12 +29,15 @@ const magazaSayisi = ref(0);
  */
 onMounted(async () => {
   try {
-    const [latest, storeList, categoryList, brandList] = await Promise.all([
+    const [latest, storeList, categoryList, brandList, bannerList] = await Promise.all([
       api.get("/products?pageSize=6"),
       api.get("/storefront/stores?pageSize=4"),
       api.get("/categories"),
-      api.get("/brands")
+      api.get("/brands"),
+      // Banner yüklenemezse ana sayfa bozulmaz: kategori tabanlı kaydırıcı gösterilir.
+      api.get("/banners?alan=home_hero").catch(() => ({ items: [] }))
     ]);
+    bannerlar.value = bannerList.items ?? [];
     products.value = latest.items;
     urunSayisi.value = latest.total ?? latest.items.length;
     magazaSayisi.value = storeList.total ?? storeList.items.length;
@@ -57,7 +61,7 @@ onMounted(async () => {
       metin değil ÜRÜNLER doldurmalı. Önceden bu blok tek başına ~380px
       kaplıyor ve ilk ürün satırı katlamanın altında kalıyordu.
     -->
-    <AnaSlider :kategoriler="categories" :urun-sayisi="urunSayisi" :magaza-sayisi="magazaSayisi" />
+    <AnaSlider :kategoriler="categories" :urun-sayisi="urunSayisi" :magaza-sayisi="magazaSayisi" :bannerlar="bannerlar" />
 
     <!--
       Kategoriler ana sayfanın ASIL içeriği.

@@ -999,6 +999,26 @@ geçersiz olur.
 - Henüz yok: moderasyon durumları (bekliyor/reddedildi/gizli), düzenleme geçmişi, mağaza yanıtı, mağaza
   değerlendirmesi, ürün sorusunun ayrı etiketi. Sonraki dilimler.
 
+## 67. İçerik yönetimi 1. dilim: marka ve banner panelden
+
+**Karar:** Vitrin içeriği kodla değil panelden yönetilir. İlk dilim: markalar (ekle, logo, açıklama, gizle,
+onay işareti) ve ana sayfa banner'ları (taslak, yayın, zamanlama, duraklatma, arşiv). İzin `content:manage`
+global kapsamlı: yalnız platform yöneticisi; mağaza rolleri ve müşteri alamaz (rota ve handler'da ayrı ayrı doğrulanır).
+
+- **Yayın zamanı hesaplanır, işlenmez:** "zamanlanmış" ve "süresi dolmuş" ayrı durum değil; yayındaki banner
+  başlangıç/bitiş penceresine göre okuma anında süzülür (zamanlayıcı işi gerekmez, saat gelince kendiliğinden başlar/biter).
+  Yazma işlemleri vitrin önbelleğini (`content:`) hemen siler: "yayınlandı" denince vitrinde görünür.
+- **Çakışma sessizce ezilmez:** marka ve banner `version` ile iyimser kilit; eski sürümle gelen düzenleme `409`.
+- **Görsel güvenliği:** yükleme mevcut depolamayı kullanır (rastgele ad, baytlardan tür, PNG/JPEG/WebP, 2 MB, SVG yok);
+  kayıtlara yalnızca `/yuklenen/<hex>.<uzantı>` adresi yazılabilir (dış adres, `data:`, yol çıkışı reddedilir). Görsel
+  değiştirilince eski dosya silinmez (geri alma). Banner'da kullanım hakkı notu zorunlu; hakkı bilinmeyen görsel kaydedilemez.
+- **Bağlantılar yalnız site içi:** `//`, `https://`, `javascript:` reddedilir (açık yönlendirme ve aldatıcı bağlantı).
+- **Marka adresi sabit:** ad değişse de `slug` değişmez; dış bağlantılar kırılmaz. Gizli marka: ürünler silinmez.
+- **Yedek davranış:** yayında banner yoksa ana sayfa eski kategori tabanlı kaydırıcıyı gösterir; banner servisi
+  hata verse de ana sayfa bozulmaz.
+- **Henüz yok (sonraki dilimler):** merkezi medya kütüphanesi (kullanım yerleri, etiket, arşiv/geri alma, WebP/AVIF
+  türevleri), banner için ayrı `publish`/`schedule` izinleri, sürüm geçmişi görüntüleme ve geri alma, kategori görseli ve
+  SEO alanları, sayfa/menü/footer/SSS/yasal metin yönetimi, mağaza banner'ları. Ayrıntı: docs/ICERIK.md.
 ## 66. iyzico Pazaryeri: mağaza payı bölünür, hakediş iade süresinden sonra onaylanır
 
 **Karar (kullanıcı, 2026-11-30):** iyzico Pazaryeri, komisyon %10. Mağaza alt üye işyeri olarak bir kez
@@ -1008,7 +1028,7 @@ mağazanın ürünü kartla tahsil edilmez: para yanlış hesaba gidip sonradan 
 teslimden 14 gün sonra (iade süresi) ve açık iade/garanti yokken onaylanır: onaylanmış payın iadesi
 mağazadan geri istenmek zorunda kalınmasın.
 
-## 67. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
+## 68. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
 
 **Karar:** marka logosu, banner/slider, kategori ve bilgi sayfası görselleri koddan değil panelden yönetilecek;
 bunların ortak temeli `media_assets` (migration 031). Sonraki paneller (marka/kategori, banner, bilgi sayfası)
@@ -1028,5 +1048,4 @@ görseli buradan seçer, kendi yükleme ucunu yazmaz.
 - **Henüz yok:** kategori görseli (`categories.image_url` sütunu yok; kategori oturumu ekleyince kullanım
   sorgusuna kol eklenir), banner/slider ve bilgi sayfası bağlantıları, görsel yeniden boyutlandırma/WebP dönüşümü,
   arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
-- **Numara çakışması:** 031 ve karar 67 seçildi (test 028 ve 029, içerik yönetimi dalı 029 ve karar 66
-  kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.
+- **Numara çakışması:** 031 ve karar 68 seçildi (test dalı 030 ve karar 67'ye kadar kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.

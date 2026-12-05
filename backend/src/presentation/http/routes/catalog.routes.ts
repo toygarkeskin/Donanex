@@ -13,6 +13,7 @@ import {
   ListRecommendationsQuery
 } from "../../../application/catalog";
 import { ListStoresQuery, GetStoreQuery } from "../../../application/stores";
+import { ListLiveBannersQuery } from "../../../application/content";
 
 /**
  * Vitrin. Tamamı herkese açıktır: kayıtsız kullanıcı ürünleri görür,
@@ -53,6 +54,11 @@ export function catalogRoutes({ queries }: Pick<RouteContext, "queries">): Route
 
   router.get("/brands/:slug", async (req, res) => {
     res.json(await queries.ask(new GetBrandQuery({ slug: yol(req, "slug") })));
+  });
+
+  // Vitrin banner'ları: yayında ve zaman penceresi içindekiler (?alan=home_hero).
+  router.get("/banners", async (req, res) => {
+    res.json({ items: await queries.ask(new ListLiveBannersQuery({ placement: req.query.alan })) });
   });
 
   router.get("/storefront/stores", async (req, res) => {

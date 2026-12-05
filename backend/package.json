@@ -23,12 +23,12 @@
   },
   "dependencies": {
     "@simplewebauthn/server": "^13.3.3",
-    "amqplib": "^2.4.2",
+    "amqplib": "^2.4.3",
     "dotenv": "^18.0.10",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
-    "nodemailer": "^10.3.1",
+    "nodemailer": "^10.6.2",
     "pg": "^8.16.3",
     "rate-limit-redis": "^4.2.1",
     "redis": "^6.4.0"

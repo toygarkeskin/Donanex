@@ -4616,6 +4616,215 @@ test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişis
   assert.equal((await new Client(app.base).signIn(email, parola)).ok, false);
 });
 
+/* ------------------------------------------------------------------ içerik yönetimi */
+
+async function adminGirisi(): Promise<Client> {
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  return admin;
+}
+
+test("içerik: marka kodsuz eklenir, logo yüklenir, görünürlük ve çakışma denetlenir", opts, async () => {
+  const admin = await adminGirisi();
+  const ad = `Testmarka ${Date.now()}`;
+
+  // Logo yükleme: gerçek PNG kabul, sahte dosya ve yanlış tür reddedilir, yayındaki kayıt değişmez.
+  const logo = await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png");
+  assert.equal(logo.status, 201, JSON.stringify(logo.data));
+  const sahte = await admin.upload("/api/admin/gorseller", Buffer.from("<svg onload=alert(1)>"), "image/png");
+  assert.equal(sahte.status, 400);
+  assert.equal((await admin.upload("/api/admin/gorseller", Buffer.from("x"), "image/svg+xml")).status, 415);
+  assert.equal(
+    (await admin.upload("/api/admin/gorseller", Buffer.concat([GECERLI_PNG, Buffer.alloc(3 * 1024 * 1024)]), "image/png")).status,
+    413,
+    "2 MB üstü reddedilir"
+  );
+  const dosya = await fetch(`${app.base}${logo.data.imageUrl}`);
+  assert.equal(dosya.status, 200);
+  assert.equal(dosya.headers.get("content-type"), "image/png");
+
+  // Dış adres logo olarak kabul edilmez.
+  const dis = await admin.post("/api/admin/brands", { name: ad, logoUrl: "https://ornek.com/logo.png" });
+  assert.equal(dis.status, 400);
+
+  const olustur = await admin.post("/api/admin/brands", {
+    name: ad,
+    description: "Panelden eklenen test markası.",
+    logoUrl: logo.data.imageUrl
+  });
+  assert.equal(olustur.status, 201, JSON.stringify(olustur.data));
+  const marka = olustur.data;
+  assert.equal(marka.status, "active");
+  assert.equal(marka.verified, false, "onay işareti kendiliğinden verilmez");
+  assert.equal((await admin.post("/api/admin/brands", { name: ad.toUpperCase() })).status, 409, "aynı kısa ad ikinci kez açılamaz");
+
+  // Marka sayfasında logo doğru görünür; yönetim listesinde de var.
+  const sayfa = await anon.get(`/api/brands/${marka.slug}`);
+  assert.equal(sayfa.status, 200);
+  assert.equal(sayfa.data.logoUrl, logo.data.imageUrl);
+  assert.ok((await admin.get("/api/admin/brands")).data.items.some((m: Row) => m.id === marka.id));
+  assert.ok((await anon.get("/api/brands?tumu=1")).data.items.some((m: Row) => m.id === marka.id));
+
+  // Güncelleme: sürüm artar; eski sürümle ikinci düzenleme sessizce ezmez.
+  const yeniLogo = await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png");
+  const guncel = await admin.put(`/api/admin/brands/${marka.id}`, {
+    version: marka.version,
+    name: ad,
+    description: "Güncel açıklama",
+    logoUrl: yeniLogo.data.imageUrl,
+    verified: false,
+    status: "active"
+  });
+  assert.equal(guncel.status, 200, JSON.stringify(guncel.data));
+  assert.equal(guncel.data.version, marka.version + 1);
+  const eskiSurum = await admin.put(`/api/admin/brands/${marka.id}`, { version: marka.version, name: ad, status: "hidden" });
+  assert.equal(eskiSurum.status, 409);
+  assert.equal((await anon.get(`/api/brands/${marka.slug}`)).data.description, "Güncel açıklama");
+  assert.equal((await fetch(`${app.base}${logo.data.imageUrl}`)).status, 200, "eski dosya silinmez (geri alma)");
+
+  // Gizlenen marka vitrinden kalkar, kayıt ve geçmiş durur; geri açılabilir.
+  const gizle = await admin.put(`/api/admin/brands/${marka.id}`, { version: guncel.data.version, name: ad, status: "hidden" });
+  assert.equal(gizle.status, 200);
+  assert.equal((await anon.get(`/api/brands/${marka.slug}`)).status, 404);
+  assert.equal((await anon.get("/api/brands?tumu=1")).data.items.some((m: Row) => m.id === marka.id), false);
+  assert.ok((await admin.get("/api/admin/brands")).data.items.some((m: Row) => m.id === marka.id && m.status === "hidden"));
+});
+
+test("içerik: banner taslaktan yayına, zamanlama, duraklatma, arşiv ve görsel değişimi", opts, async () => {
+  const admin = await adminGirisi();
+  const resim = (await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).data.imageUrl;
+  const mobil = (await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).data.imageUrl;
+  const baslik = `Kampanya ${Date.now()}`;
+  const govde = {
+    title: baslik,
+    eyebrow: "Yeni",
+    subtitle: "Seçili ürünlerde fırsat",
+    ctaLabel: "İncele",
+    targetPath: "/urunler?kategori=mouse",
+    imageUrl: resim,
+    imageMobileUrl: mobil,
+    imageAlt: "Kablosuz mouse görseli",
+    imageRights: "Üretici basın kiti; yayın izni yazılı",
+    priority: 5
+  };
+  const gorunuyor = async (id: string) =>
+    (await anon.get("/api/banners?alan=home_hero")).data.items.some((b: Row) => b.id === id);
+
+  // Doğrulama: hak notu yok, dış bağlantı, bilinmeyen alan, tek başına bitiş.
+  assert.equal((await admin.post("/api/admin/banners", { ...govde, imageRights: "" })).status, 400);
+  assert.equal((await admin.post("/api/admin/banners", { ...govde, targetPath: "https://kotu.com" })).status, 400);
+  assert.equal((await admin.post("/api/admin/banners", { ...govde, imageUrl: "/images/urunler/ssd.png" })).status, 400);
+  assert.equal(
+    (await admin.post("/api/admin/banners", { ...govde, startsAt: "2031-01-02T00:00:00Z", endsAt: "2031-01-01T00:00:00Z" })).status,
+    400
+  );
+
+  // Taslak vitrinde görünmez, önizleme (yönetim) görür.
+  const taslak = await admin.post("/api/admin/banners", govde);
+  assert.equal(taslak.status, 201, JSON.stringify(taslak.data));
+  let b = taslak.data;
+  assert.equal(b.status, "draft");
+  assert.equal(await gorunuyor(b.id), false);
+  assert.equal((await admin.get(`/api/admin/banners/${b.id}`)).data.title, baslik);
+
+  // Geçersiz geçiş: taslak doğrudan duraklatılamaz.
+  assert.equal((await admin.post(`/api/admin/banners/${b.id}/status`, { version: b.version, status: "paused" })).status, 400);
+
+  // Yayınla: vitrinde hemen görünür (önbellek temizlenir); yönetim alanları sızmaz.
+  const yayin = await admin.post(`/api/admin/banners/${b.id}/status`, { version: b.version, status: "published" });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+  b = yayin.data;
+  assert.equal(await gorunuyor(b.id), true);
+  const vitrinde = (await anon.get("/api/banners?alan=home_hero")).data.items.find((x: Row) => x.id === b.id);
+  assert.equal(vitrinde.imageUrl, resim);
+  assert.equal(vitrinde.imageMobileUrl, mobil);
+  assert.equal("imageRights" in vitrinde || "version" in vitrinde || "status" in vitrinde, false);
+
+  // Eşzamanlı düzenleme: eski sürümle gelen ikinci yönetici sessizce ezmez.
+  const yeniResim = (await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).data.imageUrl;
+  const duzenle = await admin.put(`/api/admin/banners/${b.id}`, { ...govde, imageUrl: yeniResim, version: b.version });
+  assert.equal(duzenle.status, 200, JSON.stringify(duzenle.data));
+  assert.equal((await admin.put(`/api/admin/banners/${b.id}`, { ...govde, title: "Ezici", version: b.version })).status, 409);
+  b = duzenle.data;
+  const guncel = (await anon.get("/api/banners?alan=home_hero")).data.items.find((x: Row) => x.id === b.id);
+  assert.equal(guncel.imageUrl, yeniResim, "görsel değişimi vitrine yansır");
+  assert.equal(guncel.title, baslik, "başlık ezilmedi");
+  assert.equal((await fetch(`${app.base}${resim}`)).status, 200, "eski görsel dosyası geri alma için durur");
+
+  // Süresi dolmuş ve gelecekte başlayan banner vitrinde görünmez; zaman penceresi kendiliğinden işler.
+  const gecmis = await admin.put(`/api/admin/banners/${b.id}`, {
+    ...govde, imageUrl: yeniResim, version: b.version, startsAt: "2020-01-01T00:00:00Z", endsAt: "2020-02-01T00:00:00Z"
+  });
+  assert.equal(gecmis.status, 200);
+  b = gecmis.data;
+  assert.equal(await gorunuyor(b.id), false, "süresi dolmuş");
+  const gelecek = await admin.put(`/api/admin/banners/${b.id}`, {
+    ...govde, imageUrl: yeniResim, version: b.version, startsAt: "2099-01-01T00:00:00Z"
+  });
+  b = gelecek.data;
+  assert.equal(await gorunuyor(b.id), false, "zamanlanmış, henüz başlamadı");
+  assert.equal((await admin.get("/api/admin/banners")).data.items.find((x: Row) => x.id === b.id).live, false);
+  const acik = await admin.put(`/api/admin/banners/${b.id}`, {
+    ...govde, imageUrl: yeniResim, version: b.version, startsAt: "2020-01-01T00:00:00Z", endsAt: "2099-01-01T00:00:00Z"
+  });
+  b = acik.data;
+  assert.equal(await gorunuyor(b.id), true, "pencere içinde yeniden görünür");
+
+  // Öncelik: yüksek öncelikli banner önde.
+  const onde = await admin.post("/api/admin/banners", { ...govde, title: `${baslik} önde`, priority: 90 });
+  const onYayin = await admin.post(`/api/admin/banners/${onde.data.id}/status`, { version: onde.data.version, status: "published" });
+  assert.equal(onYayin.status, 200);
+  const sira = (await anon.get("/api/banners?alan=home_hero")).data.items.map((x: Row) => x.id);
+  assert.ok(sira.indexOf(onde.data.id) < sira.indexOf(b.id));
+
+  // Duraklat, geri al, arşivle: arşivdeki düzenlenemez; geri alma taslağa.
+  const dur = await admin.post(`/api/admin/banners/${b.id}/status`, { version: b.version, status: "paused" });
+  assert.equal(await gorunuyor(b.id), false);
+  const devam = await admin.post(`/api/admin/banners/${b.id}/status`, { version: dur.data.version, status: "published" });
+  assert.equal(await gorunuyor(b.id), true);
+  const arsiv = await admin.post(`/api/admin/banners/${b.id}/status`, { version: devam.data.version, status: "archived" });
+  assert.equal(arsiv.status, 200);
+  assert.equal(await gorunuyor(b.id), false);
+  assert.equal((await admin.put(`/api/admin/banners/${b.id}`, { ...govde, version: arsiv.data.version })).status, 409);
+  assert.equal((await admin.post(`/api/admin/banners/${b.id}/status`, { version: arsiv.data.version, status: "published" })).status, 400);
+  assert.equal((await admin.post(`/api/admin/banners/${b.id}/status`, { version: arsiv.data.version, status: "draft" })).status, 200);
+  await admin.post(`/api/admin/banners/${onde.data.id}/status`, { version: onYayin.data.version, status: "archived" });
+});
+
+test("içerik: mağaza, müşteri ve oturumsuz kullanıcı vitrin içeriğini değiştiremez", opts, async () => {
+  const admin = await adminGirisi();
+  const taslak = await admin.post("/api/admin/banners", {
+    title: `Yetki ${Date.now()}`,
+    targetPath: "/urunler",
+    imageUrl: (await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).data.imageUrl,
+    imageAlt: "Alt",
+    imageRights: "Kendi tasarımımız"
+  });
+  const marka = (await admin.post("/api/admin/brands", { name: `Yetki marka ${Date.now()}` })).data;
+
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+
+  for (const kisi of [magaza, musteri]) {
+    assert.equal((await kisi.get("/api/admin/banners")).status, 403);
+    assert.equal((await kisi.get("/api/admin/brands")).status, 403);
+    assert.equal((await kisi.post("/api/admin/banners", { title: "x" })).status, 403);
+    assert.equal((await kisi.put(`/api/admin/banners/${taslak.data.id}`, { version: 1 })).status, 403);
+    assert.equal((await kisi.post(`/api/admin/banners/${taslak.data.id}/status`, { version: 1, status: "published" })).status, 403);
+    assert.equal((await kisi.post("/api/admin/brands", { name: "Sahte" })).status, 403);
+    assert.equal((await kisi.put(`/api/admin/brands/${marka.id}`, { version: 1, name: "Ele geçirildi" })).status, 403);
+    assert.equal((await kisi.upload("/api/admin/gorseller", GECERLI_PNG, "image/png")).status, 403);
+  }
+  assert.equal((await anon.get("/api/admin/banners")).status, 401);
+  assert.equal((await anon.post("/api/admin/banners", { title: "x" })).status, 401);
+
+  // Reddedilen isteklerden sonra kayıtlar değişmedi.
+  assert.equal((await admin.get(`/api/admin/banners/${taslak.data.id}`)).data.status, "draft");
+  assert.equal((await anon.get(`/api/brands/${marka.slug}`)).data.name, marka.name);
+});
+
 /* ======================================================= iyzico pazaryeri */
 
 test("iyzico pazaryeri: mağaza ödeme hesabı (IBAN/TCKN saklanmaz), hesabı olmayan mağaza tahsil edilmez, kalem mağaza payıyla bölünür, iade süresi dolunca hakediş onaylanır", opts, async () => {

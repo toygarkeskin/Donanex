@@ -193,6 +193,10 @@ Bu izinlerin kapsamı `global`'dir: mağazaya bağlı bir rol bunları **asla** 
 | `GET /api/admin/security/events` | `system:audit`. Güvenlik olayları; `?q=` (e-posta, ad, IP), `?action=`, `?ip=`, `?userId=`, `?failures=1`. Geçersiz süzgeç 400. Hatalı parola denemeleri de kayıtta (kayıtsız adresler maskeli: `yo*****@ornek.com`) |
 | `GET /api/admin/stores` · `PATCH /api/admin/stores/:storeId/status` | `store:read` / `store:approve` |
 | `POST /api/admin/categories` | `catalog:category:manage` |
+| `GET /api/banners?alan=home_hero` | Herkese açık. Yayında ve zaman penceresi içindeki banner'lar (öncelik yüksek olan önde). Yönetim alanları (hak notu, sürüm, durum) dönmez |
+| `GET · POST /api/admin/brands` · `PUT /api/admin/brands/:id` | `content:manage` (yalnız platform). `PUT` gövdesinde `version` zorunlu; eski sürümle gelen ikinci düzenleme `409`. Logo yalnızca panelden yüklenmiş görsel adresi; `status`: `active` / `hidden` (gizli marka vitrinde ve marka sayfasında görünmez) |
+| `POST /api/admin/gorseller` | `content:manage`. Ham PNG / JPEG / WebP gövde, en fazla 2 MB; tür baytlardan doğrulanır (SVG kabul edilmez). `{ imageUrl }` döner |
+| `GET · POST /api/admin/banners` · `GET · PUT /api/admin/banners/:id` · `POST …/:id/status` | `content:manage`. Durum: `draft → published ⇄ paused → archived → draft` (başka geçiş `400`). `published` kaydın `startsAt`/`endsAt` penceresi okuma anında uygulanır. Bağlantı yalnız site içi yol, görsel yalnız yüklenmiş dosya, `imageRights` (kullanım hakkı notu) zorunlu. Düzenleme ve durum geçişi `version` ister, çakışma `409` |
 | `GET /api/admin/orders` · `/:orderId` | `order:read` |
 | `GET /api/admin/tickets` · `PUT /api/admin/tickets/:ticketId` | `support:read` / `support:respond` |
 | `GET /api/admin/notifications` · `…/unread-count` · `POST …/notifications/:id/read` · `…/read-all` | `notification:read` |
