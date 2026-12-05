@@ -335,7 +335,12 @@ class Client {
   }
 
   /* Ham ikili gövde — görsel yükleme ucu multipart değil, dosyanın kendisini bekler. */
-  async upload(path: string, buffer: Buffer, contentType: string): Promise<ApiResponse> {
+  async upload(
+    path: string,
+    buffer: Buffer,
+    contentType: string,
+    extraHeaders: Record<string, string> = {}
+  ): Promise<ApiResponse> {
     const cookie = Object.entries(this.cookies)
       .map(([name, value]) => `${name}=${value}`)
       .join("; ");
@@ -345,6 +350,7 @@ class Client {
       redirect: "manual",
       headers: {
         "Content-Type": contentType,
+        ...extraHeaders,
         ...(cookie ? { Cookie: cookie } : {}),
         ...(this.accessToken ? { Authorization: `Bearer ${this.accessToken}` } : {})
       },

@@ -69,19 +69,32 @@ import {
 } from "../../../application/notifications";
 import { GetDashboardQuery } from "../../../application/system";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
+import { registerMediaRoutes } from "./media.routes";
 
 /**
  * Mağaza paneli. Her uç mağazaya göre kapsamlıdır: yetki denetimi
  * "bu kişi BU mağazada şunu yapabilir mi?" sorusunu sorar, böylece bir mağaza
  * sahibi başka bir mağazanın verisine hiçbir yoldan erişemez.
  */
-export function storePanelRoutes({ commands, queries }: Pick<RouteContext, "commands" | "queries">): Router {
+export function storePanelRoutes({
+  commands,
+  queries,
+  limiters
+}: Pick<RouteContext, "commands" | "queries" | "limiters">): Router {
   const router = Router();
   /** Yetki hep MAĞAZA kapsamında sorulur: başka mağazanın verisine yol yok. */
   const inStore = (req: Request) => ({ storeId: yol(req, "storeId") });
   const may = (permission: string) => requirePermission(permission, inStore);
 
   router.use(requireAuth);
+
+  // Medya kütüphanesi: mağaza kapsamı (yalnız kendi mağazasının medyası).
+  registerMediaRoutes(
+    router,
+    { commands, queries },
+    { storeIdOf: (req) => yol(req, "storeId"), may, uploadLimiter: limiters.mediaUpload },
+    "/:storeId/media"
+  );
 
   router.get("/:storeId", may("store:read"), async (req, res) => {
     res.json(await queries.ask(new GetStoreForMemberQuery({ storeId: yol(req, "storeId") }), req.context()));

@@ -23,6 +23,15 @@ export const PERMISSIONS = {
   "catalog:product:delete": { scope: Scope.BOTH, label: "Ürün sil" },
   "catalog:category:manage": { scope: Scope.GLOBAL, label: "Kategorileri yönet" },
 
+  /*
+   * Medya kütüphanesi. Platform medyası yalnız global yetkiyle, mağaza
+   * medyası o mağazanın rolüyle yönetilir. Dört işlem ayrı verilir.
+   */
+  "media:read": { scope: Scope.BOTH, label: "Medya kütüphanesini görüntüle" },
+  "media:upload": { scope: Scope.BOTH, label: "Medya yükle" },
+  "media:update": { scope: Scope.BOTH, label: "Medya bilgilerini düzenle" },
+  "media:archive": { scope: Scope.BOTH, label: "Medyayı arşivle" },
+
   "store:read": { scope: Scope.BOTH, label: "Mağaza bilgilerini görüntüle" },
   "store:write": { scope: Scope.BOTH, label: "Mağaza bilgilerini düzenle" },
   "store:approve": { scope: Scope.GLOBAL, label: "Mağaza başvurusunu onayla veya askıya al" },

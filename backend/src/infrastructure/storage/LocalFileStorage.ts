@@ -70,12 +70,16 @@ export class LocalFileStorage implements FileStorage {
   }
 
   /** Görseli yazar ve dosya adını döndürür. */
-  async save(icerik: Buffer): Promise<{ fileName: string; contentType: string; size: number }> {
+  async save(
+    icerik: Buffer,
+    options: { maxBytes?: number } = {}
+  ): Promise<{ fileName: string; contentType: string; size: number; sha256: string }> {
+    const limit = options.maxBytes ?? MAX_BYTES;
     if (!Buffer.isBuffer(icerik) || icerik.length === 0) {
       throw new ValidationError("Dosya boş.");
     }
-    if (icerik.length > MAX_BYTES) {
-      throw new ValidationError("Görsel en fazla 2 MB olabilir.");
+    if (icerik.length > limit) {
+      throw new ValidationError(`Görsel en fazla ${Math.floor(limit / (1024 * 1024))} MB olabilir.`);
     }
 
     const tur = TURLER.find((aday) => aday.esle(icerik));
@@ -89,7 +93,8 @@ export class LocalFileStorage implements FileStorage {
     // sessizce üzerine yazmaktansa patlaması yeğdir.
     await fs.writeFile(path.join(this.directory, fileName), icerik, { flag: "wx" });
 
-    return { fileName, contentType: tur.mime, size: icerik.length };
+    const sha256 = crypto.createHash("sha256").update(icerik).digest("hex");
+    return { fileName, contentType: tur.mime, size: icerik.length, sha256 };
   }
 
   /** Dosyayı siler; ad kalıba uymuyorsa ya da dosya yoksa sessiz geçer. */

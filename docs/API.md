@@ -243,6 +243,36 @@ Yanıt: `{ imageUrl: "/yuklenen/<32 onaltılık>.png", contentType, size }`
 Dönen adres `GET /yuklenen/<ad>` ile herkese açık olarak sunulur ve ürün kaydında
 `imageUrl` alanına yazılabilir.
 
+## Medya kütüphanesi
+
+Marka, banner, bilgi sayfası ve ürün görselleri için ortak, kapsamlı kütüphane. İki kapsam, aynı uçlar:
+
+| Kapsam | Yol | İzin |
+|---|---|---|
+| Platform | `/api/admin/media` | `media:*`, **bağlamsız** (yalnız global rol; mağaza sahibi platform medyasına giremez) |
+| Mağaza | `/api/stores/:storeId/media` | `media:*`, **o mağaza** kapsamında |
+
+| Uç | İzin | Not |
+|---|---|---|
+| `GET …/media` | `media:read` | `?q=` (ad, alt metin, kaynak), `?etiket=`, `?arsiv=1`, `?yayinlanabilir=1|0`, `?sayfa=`, `?adet=` (en çok 100). Yanıt `{ items, total, page, pageSize, pages }` |
+| `POST …/media` | `media:upload` | Gövde **ham ikili** (PNG/JPEG/WebP). Açıklayıcı alanlar URL kodlu başlıklarda: `X-Dosya-Adi`, `X-Alt-Metin`, `X-Etiketler` (virgüllü), `X-Kaynak`, `X-Hak-Durumu` (`unknown|owned|licensed|permission`). 201; aynı içerik aynı kapsamda varsa **200** + `duplicate: true` ve mevcut kayıt |
+| `PATCH …/media/:mediaId` | `media:update` | `altText`, `tags`, `source`, `rightsStatus`; gönderilmeyen alan kalır. Arşivli kayıt 409 |
+| `POST …/media/:mediaId/archive` | `media:archive` | Silmez, arşivler. Bir ürün/marka/mağaza kullanıyorsa **409**. Tekrarı sessizce başarılı |
+| `GET …/media/:mediaId/usage` | `media:read` | `{ media, usage: [{ kind: product|brand|store, id, name, field }] }` |
+
+Kayıt: `id, storeId (null=platform), url (/yuklenen/<ad>), originalName, mimeType, sizeBytes, width, height, altText, tags, source, rightsStatus, publishable, createdAt, archivedAt`.
+
+| Kural | Değer |
+|---|---|
+| En büyük boyut / ölçü | 5 MB · en az 16 px, en çok 6000 px kenar ve 24 milyon piksel |
+| Tür denetimi | Dosya imzasından (PNG/JPEG/WebP); `Content-Type` yalnız kapı. **SVG kabul edilmez** |
+| Dosya adı | Diske yazılan sunucuda üretilir; `originalName` yalnız gösterim, temizlenmiş saklanır |
+| `publishable` | `rightsStatus ≠ unknown` **ve** kaynak notu dolu. Değilse tüketen paneller görseli yayına alamaz |
+| Başka kapsamın kaydı | 404 (varlığı sızdırılmaz); başka mağaza numarası 403 |
+| Hız sınırı | Yükleme 15 dakikada 60 |
+
+Hatalı yüklemede (sahte imza, büyük dosya, kayıt hatası) hiçbir kayıt açılmaz ve yarım dosya bırakılmaz; yayındaki mevcut görsele dokunulmaz.
+
 ## Sipariş verme: tekrar koruması ve fiyat onayı
 
 `POST /api/orders`

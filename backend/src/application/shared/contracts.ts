@@ -237,6 +237,50 @@ export interface BrandRepository {
   findBySlug(slug: string): Promise<Row | null>;
 }
 
+/** Medya kütüphanesi yazma tarafı. `storeId` null = platform kapsamı. */
+export interface MediaRepository {
+  /** Aynı kapsamda aynı içerik (arşivsiz) varsa yeni kayıt açmaz: created=false ve mevcut kayıt döner. */
+  create(input: {
+    id: string;
+    storeId: string | null;
+    storageName: string;
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    width: number;
+    height: number;
+    sha256: string;
+    altText: string;
+    tags: readonly string[];
+    source: string;
+    rightsStatus: string;
+    uploadedBy: string;
+  }): Promise<{ row: Row; created: boolean }>;
+  /** Kapsam eşleşmezse null (başka mağazanın kaydı varlığını sızdırmaz). */
+  findInScope(id: string, storeId: string | null): Promise<Row | null>;
+  updateMeta(
+    id: string,
+    meta: { altText: string; tags: readonly string[]; source: string; rightsStatus: string }
+  ): Promise<Row>;
+  /** Medyayı kullanan kayıtlar (ürün, marka, mağaza...). */
+  usageOf(storageName: string): Promise<Row[]>;
+  archive(id: string, actorId: string): Promise<Row>;
+}
+
+export interface MediaReadModel {
+  list(input: {
+    storeId: string | null;
+    search?: string;
+    tag?: string;
+    archived: boolean;
+    publishable?: boolean;
+    limit: number;
+    offset: number;
+  }): Promise<{ items: Row[]; total: number }>;
+  get(id: string, storeId: string | null): Promise<Row | null>;
+  usageOf(storageName: string): Promise<Row[]>;
+}
+
 export interface CartRepository {
   findById(id: string | null): Promise<Row | null>;
   findByUser(userId: string): Promise<Row | null>;
@@ -488,6 +532,7 @@ export interface Repositories {
   readonly products: ProductRepository;
   readonly categories: CategoryRepository;
   readonly brands: BrandRepository;
+  readonly media: MediaRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;
@@ -968,7 +1013,15 @@ export interface Mailer {
 }
 
 export interface FileStorage {
-  save(content: Buffer): Promise<{ fileName: string; contentType: string; size: number }>;
+  /**
+   * `maxBytes` verilmezse varsayılan sınır (2 MB) geçerlidir; medya
+   * kütüphanesi kendi sınırını verir. `sha256` içeriğin özetidir (çift
+   * yükleme tespiti için).
+   */
+  save(
+    content: Buffer,
+    options?: { maxBytes?: number }
+  ): Promise<{ fileName: string; contentType: string; size: number; sha256: string }>;
   read(fileName: string): Promise<{ content: Buffer; contentType: string }>;
   /** Kayıt yazılamazsa diskte sahipsiz görsel kalmasın diye (yorum fotoğrafları). */
   remove(fileName: string): Promise<void>;
@@ -1083,6 +1136,7 @@ export interface Services {
   readonly feedbackReadModel: FeedbackReadModel;
   readonly dashboardReadModel: DashboardReadModel;
   readonly healthReadModel: HealthReadModel;
+  readonly mediaReadModel: MediaReadModel;
 
   /* güvenlik */
   readonly tokenIssuer: TokenIssuer;

@@ -999,3 +999,26 @@ geçersiz olur.
 - Henüz yok: moderasyon durumları (bekliyor/reddedildi/gizli), düzenleme geçmişi, mağaza yanıtı, mağaza
   değerlendirmesi, ürün sorusunun ayrı etiketi. Sonraki dilimler.
 
+
+## 67. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
+
+**Karar:** marka logosu, banner/slider, kategori ve bilgi sayfası görselleri koddan değil panelden yönetilecek;
+bunların ortak temeli `media_assets` (migration 031). Sonraki paneller (marka/kategori, banner, bilgi sayfası)
+görseli buradan seçer, kendi yükleme ucunu yazmaz.
+
+- **Kapsam:** platform (`store_id` NULL) yalnız global rolle; mağaza yalnız kendi mağazasında. Yetki rota ve
+  handler'da ayrı ayrı sorulur (actor + kapsam + işlem); başka kapsamın kaydı 404. Dört ayrı izin:
+  `media:read/upload/update/archive` (sahip dördü, çalışan okur+yükler, SYSTEM_ADMIN hepsi — tohumdan, SQL'le değil).
+- **Yükleme:** mevcut `LocalFileStorage` genişletildi (sınır parametresi, sha256), yeniden yazılmadı. Tür imzadan,
+  ölçü başlıktan (`domain/media/Image.ts`); SVG yok; 5 MB / 16–6000 px / 24 Mpx. Ad sunucuda üretilir. Kayıt
+  yazılamazsa dosya silinir; yeni ad kullanıldığından yayındaki görsele dokunulmaz.
+- **Hak:** kaynağı/hakkı bilinmeyen görsel `publishable = false`; tüketen paneller yalnız yayınlanabilir olanı
+  seçmeli (veritabanında üretilmiş sütun, uygulama unutsa da değişmez).
+- **Silme yok, arşiv var:** kullanımda olan medya arşivlenemez (409). Kullanım sorgusu hem arşiv denetiminde hem
+  kullanım ekranında aynı SQL'dir. Dosya diskte kalır.
+- **Çift yükleme:** aynı kapsamda aynı içerik tek kayıt (200 + `duplicate`).
+- **Henüz yok:** kategori görseli (`categories.image_url` sütunu yok; kategori oturumu ekleyince kullanım
+  sorgusuna kol eklenir), banner/slider ve bilgi sayfası bağlantıları, görsel yeniden boyutlandırma/WebP dönüşümü,
+  arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
+- **Numara çakışması:** 031 ve karar 67 seçildi (test 028, pazaryeri 028, içerik yönetimi 029 ve kararları 66
+  kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.
