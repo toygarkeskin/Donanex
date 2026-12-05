@@ -25,6 +25,7 @@ import { PgStoreRepository } from "./repositories/PgStoreRepository";
 import { PgProductRepository } from "./repositories/PgProductRepository";
 import { PgCategoryRepository } from "./repositories/PgCategoryRepository";
 import { PgBrandRepository } from "./repositories/PgBrandRepository";
+import { PgMediaRepository } from "./repositories/PgMediaRepository";
 import { PgBannerRepository } from "./repositories/PgBannerRepository";
 import { PgPasskeyRepository } from "./repositories/PgPasskeyRepository";
 import { PgCartRepository } from "./repositories/PgCartRepository";
@@ -89,6 +90,7 @@ export class PgUnitOfWork implements UnitOfWork {
       products: new PgProductRepository(client),
       categories: new PgCategoryRepository(client),
       brands: new PgBrandRepository(client),
+      media: new PgMediaRepository(client),
       banners: new PgBannerRepository(client),
       passkeys: new PgPasskeyRepository(client),
       carts: new PgCartRepository(client),

@@ -68,6 +68,7 @@ const adminLinks = [
   { name: "admin-risk", label: "Risk", icon: "kalkan" },
   { name: "admin-tickets", label: "Destek", icon: "destek" },
   { name: "admin-security", label: "Güvenlik", icon: "kalkan" },
+  { name: "admin-media", label: "Medya", icon: "urunler" },
   { name: "admin-system", label: "Sistem", icon: "panel" }
 ];
 
@@ -84,6 +85,7 @@ const storeLinks = computed(() => {
     { name: "store-analytics", label: "Analitik", icon: "panel", params },
     { name: "store-reconciliation", label: "Mutabakat", icon: "belge", params },
     { name: "store-tickets", label: "Destek", icon: "destek", params },
+    { name: "store-media", label: "Medya", icon: "urunler", params },
     { name: "store-members", label: "Çalışanlar", icon: "kullanicilar", params },
     { name: "store-settings", label: "Ayarlar", icon: "ayarlar", params }
   ];

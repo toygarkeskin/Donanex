@@ -46,6 +46,7 @@ export const PORTS = {
   contentReadModel: ["listBanners", "getBanner", "listPublished"],
   dashboardReadModel: ["adminSummary", "storeSummary"],
   healthReadModel: ["ping"],
+  mediaReadModel: ["list", "get", "usageOf"],
 
   /* ---------- Güvenlik ---------- */
   // issueAccessToken / issueIdToken: imzalı JWT üretir, verifyAccessToken doğrular

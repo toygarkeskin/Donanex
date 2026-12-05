@@ -38,6 +38,7 @@ export interface RateLimiters {
   readonly support: RequestHandler;
   readonly storeApplication: RequestHandler;
   readonly dataExport: RequestHandler;
+  readonly mediaUpload: RequestHandler;
 }
 
 /**
@@ -97,6 +98,8 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
     support: limiter("support", 10, `Çok fazla destek talebi gönderdiniz. ${LATER}`),
     storeApplication: limiter("storeapp", 3, `Çok fazla mağaza başvurusu. ${LATER}`),
     // Kişisel veri dökümü ağır bir sorgu ve hassas bir dosya: seyrek istenir.
-    dataExport: limiter("dataexport", 5, `Çok fazla veri indirme isteği. ${LATER}`)
+    dataExport: limiter("dataexport", 5, `Çok fazla veri indirme isteği. ${LATER}`),
+    // Medya yükleme disk ve işlemci yer: yükleme başına sınır.
+    mediaUpload: limiter("mediaupload", 60, `Çok fazla görsel yüklendi. ${LATER}`)
   };
 }
