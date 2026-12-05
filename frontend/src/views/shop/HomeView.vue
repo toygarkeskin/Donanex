@@ -122,14 +122,14 @@ onMounted(async () => {
           Önceden "Yeni eklenenler" oluşturulma tarihine bakıyordu; taslak
           kaydedilip sonradan yayınlanan ürün şeride hiç giremiyordu.
         -->
-        <h2 class="text-lg font-bold text-ink-900">Son gelenler</h2>
+        <h2 class="text-lg font-semibold tracking-tight text-ink-900">Son gelenler</h2>
         <RouterLink :to="{ name: 'products' }" class="text-sm font-medium text-brand-600 hover:text-brand-700">
           Tümünü gör →
         </RouterLink>
       </div>
 
       <LoadingBlock v-if="loading" :rows="2" />
-      <div v-else class="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4 xl:grid-cols-6">
+      <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-6">
         <ProductCard v-for="product in products" :key="product.id" :product="product" gorunum="vitrin" zaman-goster />
       </div>
     </section>
@@ -137,7 +137,7 @@ onMounted(async () => {
 
     <section v-if="stores.length">
       <div class="mb-4 flex items-center justify-between">
-        <h2 class="text-lg font-bold text-ink-900">Mağazalar</h2>
+        <h2 class="text-lg font-semibold tracking-tight text-ink-900">Mağazalar</h2>
         <RouterLink :to="{ name: 'stores' }" class="text-sm font-medium text-brand-600 hover:text-brand-700">
           Tümünü gör →
         </RouterLink>

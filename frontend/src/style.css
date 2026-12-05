@@ -5,23 +5,24 @@
  * kodu kullanmaz, böylece tema değişikliği tek dosyadan yapılır.
  */
 @theme {
-  --color-ink-50: #f6f7f9;
-  --color-ink-100: #eceef2;
-  --color-ink-200: #d6dae2;
-  --color-ink-300: #b1b8c6;
-  --color-ink-400: #7d8798;
-  --color-ink-500: #5b6475;
-  --color-ink-600: #434b59;
-  --color-ink-700: #343a45;
-  --color-ink-800: #252a33;
-  --color-ink-900: #1a1e25;
+  /* Açık tema paleti: zemin #F5F6F8, kenar #E8EDF5, ikincil metin #737985, metin #17191F. */
+  --color-ink-50: #f5f6f8;
+  --color-ink-100: #eef0f4;
+  --color-ink-200: #e8edf5;
+  --color-ink-300: #cdd3de;
+  --color-ink-400: #8a919e;
+  --color-ink-500: #737985;
+  --color-ink-600: #4b515e;
+  --color-ink-700: #373c47;
+  --color-ink-800: #252932;
+  --color-ink-900: #17191f;
 
   --color-brand-50: #eef4ff;
   --color-brand-100: #dbe6fe;
   --color-brand-200: #bfd3fe;
-  --color-brand-500: #3b6ef0;
-  --color-brand-600: #2456d8;
-  --color-brand-700: #1d44ae;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
 
   /* Kart, alan ve tablo yüzeyi. Koyu temada bu jeton değişir; bileşenler
      "bg-white" yerine "bg-surface" kullandığı için tek yerden dönüşür. */
@@ -92,8 +93,15 @@
 }
 
 @layer components {
+  /*
+   * Tek genişlik sistemi: üst çubuk, ana içerik, güven şeridi ve alt bilgi
+   * AYNI sınıfı kullanır; böylece kenar boşlukları her ekranda hizalı kalır.
+   */
+  .kap {
+    @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 2xl:px-10;
+  }
   .card {
-    @apply rounded-xl border border-ink-200 bg-surface;
+    @apply rounded-2xl border border-ink-200 bg-surface;
   }
   .field-label {
     @apply mb-1.5 block text-sm font-medium text-ink-700;
@@ -159,9 +167,9 @@
  * izin vermediğinden ayrı dosyadır).
  */
 :root[data-theme="dark"] {
-  --color-ink-50: #14171c;
-  --color-ink-100: #1e222a;
-  --color-ink-200: #2b313b;
+  --color-ink-50: #101216;
+  --color-ink-100: #1c2027;
+  --color-ink-200: #272c36;
   --color-ink-300: #3d4553;
   --color-ink-400: #7c8697;
   --color-ink-500: #98a3b4;
@@ -174,11 +182,11 @@
   --color-brand-50: #172039;
   --color-brand-100: #1d2b4e;
   --color-brand-200: #27395f;
-  --color-brand-500: #5b87f5;
-  --color-brand-600: #3b6ef0;
-  --color-brand-700: #5b87f5;
+  --color-brand-500: #6c9bff;
+  --color-brand-600: #3b82f6;
+  --color-brand-700: #6c9bff;
 
-  --color-surface: #1b1f27;
+  --color-surface: #181b21;
 }
 
 /* Koyu zeminde Tailwind'in sabit kırmızı tonları okunmuyor; yalnızca

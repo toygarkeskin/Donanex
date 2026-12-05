@@ -113,7 +113,7 @@ onBeforeUnmount(durdur);
 
 <template>
   <section
-    class="relative overflow-hidden rounded-2xl border border-ink-200/80 bg-gradient-to-br from-white via-ink-50 to-brand-50 text-ink-900 shadow-sm"
+    class="relative overflow-hidden rounded-2xl border border-ink-200/80 bg-gradient-to-br from-surface via-ink-50 to-brand-50 text-ink-900 shadow-sm"
     aria-roledescription="kaydırıcı"
     aria-label="Öne çıkanlar"
     @mouseenter="durdu = true"
