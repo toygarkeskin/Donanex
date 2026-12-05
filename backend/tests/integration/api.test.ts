@@ -27,6 +27,7 @@ import { ApprovePayoutsCommand, ProcessProviderRefundsCommand } from "../../src/
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
 import crypto from "crypto";
+import { reviewSlotKey } from "../../src/infrastructure/persistence/postgres/repositories/PgFeedbackRepository";
 import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postgres/rekeyFields";
 import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
 import { RecordSystemErrorCommand } from "../../src/application/system";
@@ -2950,12 +2951,42 @@ test("yorum hakkı: eşzamanlı çift gönderim tek yorum bırakır", opts, asyn
   const deneme = await denemeUrunu("100.00", 10);
   const yol = `/api/urunler/${deneme.urun.id}/yorumlar`;
   const { musteri } = await teslimliMusteri(deneme, "Çift Tık");
+  // Kilitsiz, geç kalan istek hak sorgusunu birincinin commit'inden sonra çalıştırıp 403 alırdı.
   const yanitlar = await Promise.all(
-    [1, 2, 3].map(() => musteri.post(yol, { rating: 5, body: "Aynı anda üç kez gönderildi." }))
+    Array.from({ length: 8 }, () => musteri.post(yol, { rating: 5, body: "Aynı anda sekiz kez gönderildi." }))
   );
-  assert.ok(yanitlar.every((y) => [200, 201].includes(y.status)), JSON.stringify(yanitlar.map((y) => y.status)));
+  const durumlar = yanitlar.map((y) => y.status).sort();
+  assert.deepEqual(durumlar, [200, 200, 200, 200, 200, 200, 200, 201], JSON.stringify(durumlar));
   const liste = (await anon.get(yol)).data;
   assert.equal(liste.summary.count, 1, "tek kayıt");
+});
+
+test("yorum hakkı: aynı kişinin gönderimleri (kişi, ürün) kilidinde sıraya girer; kilit açılınca tamamlanır", opts, async () => {
+  // Eşzamanlılık testi yarışa bağlı kalmasın diye kilit elle tutuluyor: kilitsiz kod beklemeden ilerlerdi.
+  const deneme = await denemeUrunu("100.00", 10);
+  const yol = `/api/urunler/${deneme.urun.id}/yorumlar`;
+  const { musteri } = await teslimliMusteri(deneme, "Kilit Deneme");
+  const kullaniciId = (await musteri.get("/api/me")).data.id as string;
+
+  const tutan = await app.pool.connect();
+  try {
+    await tutan.query("BEGIN");
+    await tutan.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [reviewSlotKey(kullaniciId, deneme.urun.id)]);
+    let bitti = false;
+    const gonderim = musteri.post(yol, { rating: 5, body: "Kilit tutulurken gönderildi." }).then((y) => {
+      bitti = true;
+      return y;
+    });
+    await new Promise((r) => setTimeout(r, 700));
+    assert.equal(bitti, false, "kilit tutulurken gönderim ilerlememeli");
+    await tutan.query("COMMIT");
+    const y = await gonderim;
+    assert.equal(y.status, 201, JSON.stringify(y.data));
+  } finally {
+    await tutan.query("ROLLBACK").catch(() => {});
+    tutan.release();
+  }
+  assert.equal((await anon.get(yol)).data.summary.count, 1);
 });
 
 test("soru-cevap: müşteri sorar, yalnızca satıcı yanıtlar, soran haber alır", opts, async () => {

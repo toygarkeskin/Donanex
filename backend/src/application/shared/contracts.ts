@@ -531,6 +531,11 @@ export interface FeedbackRepository {
   findProduct(productId: string): Promise<Row | null>;
   /** Kişinin bu ürünü içeren sipariş kalemleri (yorum hakkı adayları). */
   findReviewCandidates(userId: string, productId: string): Promise<ReviewCandidate[]>;
+  /**
+   * (kişi, ürün) çifti için işlem düzeyinde kilit: eşzamanlı gönderimler sıraya girer.
+   * Satır kilidi yetmez; henüz yazılmamış yorumun satırı yok.
+   */
+  lockReviewSlot(userId: string, productId: string): Promise<void>;
   /** Kişinin bu üründeki mevcut yorumu, satır kilidiyle. */
   findOwnReview(userId: string, productId: string): Promise<Row | null>;
   /** Kişi başına ürün başına tek yorum: varsa günceller. */

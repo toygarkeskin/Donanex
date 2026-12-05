@@ -63,6 +63,10 @@ export class SubmitReviewHandler implements Handler<SubmitReviewCommand, Row, Us
         throw new ConflictError("Kendi mağazanızın ürününe yorum yazamazsınız.");
       }
 
+      // Eşzamanlı gönderimler sıraya girer: ikincisi birincinin yorumunu görüp güncelleme yoluna düşer
+      // (kilitsiz, hak sorgusu birincinin commit'inden sonra çalışıp kalemi "kullanılmış" görür, 403 verirdi).
+      await repos.feedback.lockReviewSlot(userId, productId);
+
       // Mevcut yorum kilitli okunur; yoksa yeni yorum için hak aranır.
       const mevcut = await repos.feedback.findOwnReview(userId, productId);
       let orderItemId: string | null = (mevcut?.orderItemId as string | null) ?? null;
