@@ -4,7 +4,7 @@ import type { RouteContext } from "../types";
 import type { RoleAssignmentResult, Sonuc } from "../support/results";
 
 import { yol } from "../support/params";
-import { Router } from "express";
+import { Router, raw } from "express";
 import {
   ListUsersQuery,
   AssignRoleCommand,
@@ -15,7 +15,20 @@ import {
   ListStoresForAdminQuery,
   SetStoreStatusCommand
 } from "../../../application/stores";
-import { CreateCategoryCommand } from "../../../application/catalog";
+import {
+  CreateCategoryCommand,
+  ListBrandsAdminQuery,
+  CreateBrandAdminCommand,
+  UpdateBrandCommand
+} from "../../../application/catalog";
+import {
+  UploadContentImageCommand,
+  ListBannersAdminQuery,
+  GetBannerAdminQuery,
+  CreateBannerCommand,
+  UpdateBannerCommand,
+  SetBannerStatusCommand
+} from "../../../application/content";
 import {
   ListAdminOrdersQuery,
   GetAdminOrderQuery,
@@ -133,6 +146,72 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
   });
 
   /* ----- kategoriler ----- */
+
+  /* ----- vitrin içeriği: marka, banner, görsel (content:manage) ----- */
+
+  router.get("/brands", requirePermission("content:manage"), async (req, res) => {
+    res.json({ items: await queries.ask(new ListBrandsAdminQuery(), req.context()) });
+  });
+
+  router.post("/brands", requirePermission("content:manage"), async (req, res) => {
+    const { name, ...details } = req.body ?? {};
+    res.status(201).json(await commands.execute(new CreateBrandAdminCommand({ name, details }), req.context()));
+  });
+
+  router.put("/brands/:brandId", requirePermission("content:manage"), async (req, res) => {
+    const { version, ...details } = req.body ?? {};
+    res.json(
+      await commands.execute(new UpdateBrandCommand({ brandId: yol(req, "brandId"), version, details }), req.context())
+    );
+  });
+
+  /*
+   * Marka logosu / banner görseli yükleme. Ham veri olarak gönderilir; türü
+   * ve boyutu depolama katmanı baytlara bakarak doğrular (PNG/JPEG/WebP, 2 MB).
+   */
+  router.post(
+    "/gorseller",
+    requirePermission("content:manage"),
+    raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: "2mb" }),
+    async (req, res) => {
+      if (!Buffer.isBuffer(req.body)) {
+        return res.status(415).json({
+          error: "unsupported_media_type",
+          message: "Görsel PNG, JPEG ya da WebP olmalı ve ham veri olarak gönderilmeli."
+        });
+      }
+      res.status(201).json(await commands.execute(new UploadContentImageCommand({ content: req.body }), req.context()));
+    }
+  );
+
+  router.get("/banners", requirePermission("content:manage"), async (req, res) => {
+    res.json({ items: await queries.ask(new ListBannersAdminQuery(), req.context()) });
+  });
+
+  router.get("/banners/:bannerId", requirePermission("content:manage"), async (req, res) => {
+    res.json(await queries.ask(new GetBannerAdminQuery({ bannerId: yol(req, "bannerId") }), req.context()));
+  });
+
+  router.post("/banners", requirePermission("content:manage"), async (req, res) => {
+    res.status(201).json(await commands.execute(new CreateBannerCommand({ data: req.body }), req.context()));
+  });
+
+  router.put("/banners/:bannerId", requirePermission("content:manage"), async (req, res) => {
+    const { version, ...data } = req.body ?? {};
+    res.json(
+      await commands.execute(new UpdateBannerCommand({ bannerId: yol(req, "bannerId"), version, data }), req.context())
+    );
+  });
+
+  router.post("/banners/:bannerId/status", requirePermission("content:manage"), async (req, res) => {
+    const { version, status } = req.body ?? {};
+    res.json(
+      await commands.execute(
+        new SetBannerStatusCommand({ bannerId: yol(req, "bannerId"), version, status }),
+        req.context()
+      )
+    );
+  });
 
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
     const category = await commands.execute(new CreateCategoryCommand({ data: req.body }), req.context());

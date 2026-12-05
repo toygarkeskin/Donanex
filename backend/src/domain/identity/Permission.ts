@@ -22,6 +22,7 @@ export const PERMISSIONS = {
   "catalog:product:write": { scope: Scope.BOTH, label: "Ürün ekle ve düzenle" },
   "catalog:product:delete": { scope: Scope.BOTH, label: "Ürün sil" },
   "catalog:category:manage": { scope: Scope.GLOBAL, label: "Kategorileri yönet" },
+  "content:manage": { scope: Scope.GLOBAL, label: "Vitrin içeriğini yönet (marka, banner, görsel)" },
 
   "store:read": { scope: Scope.BOTH, label: "Mağaza bilgilerini görüntüle" },
   "store:write": { scope: Scope.BOTH, label: "Mağaza bilgilerini düzenle" },

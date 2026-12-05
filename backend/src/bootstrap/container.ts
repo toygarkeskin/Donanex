@@ -29,9 +29,10 @@ import ordering = require("../application/ordering");
 import support = require("../application/support");
 import notifications = require("../application/notifications");
 import feedback = require("../application/feedback");
+import content = require("../application/content");
 import system = require("../application/system");
 
-const MODULES = [identity, stores, catalog, ordering, support, notifications, feedback, system];
+const MODULES = [identity, stores, catalog, ordering, support, notifications, feedback, content, system];
 
 import { PgUnitOfWork } from "../infrastructure/persistence/postgres/PgUnitOfWork";
 import { PgCatalogReadModel } from "../infrastructure/persistence/postgres/read-models/PgCatalogReadModel";
@@ -57,6 +58,7 @@ import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-mod
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
 import { PgFeedbackReadModel } from "../infrastructure/persistence/postgres/read-models/PgFeedbackReadModel";
+import { PgContentReadModel } from "../infrastructure/persistence/postgres/read-models/PgContentReadModel";
 import { PgDashboardReadModel } from "../infrastructure/persistence/postgres/read-models/PgDashboardReadModel";
 import { PgHealthReadModel } from "../infrastructure/persistence/postgres/read-models/PgHealthReadModel";
 
@@ -137,6 +139,7 @@ export function buildContainer(
     supportReadModel: new PgSupportReadModel(pool),
     notificationReadModel: new PgNotificationReadModel(pool),
     feedbackReadModel: new PgFeedbackReadModel(pool),
+    contentReadModel: new PgContentReadModel(pool),
     dashboardReadModel: new PgDashboardReadModel(pool),
     healthReadModel: new PgHealthReadModel(pool),
 

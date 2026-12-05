@@ -235,6 +235,45 @@ export interface CategoryRepository {
 export interface BrandRepository {
   create(input: { id: string; name: string; slug: string }): Promise<Row | null>;
   findBySlug(slug: string): Promise<Row | null>;
+  findById(id: string): Promise<Row | null>;
+  /** Yönetimden tam kayıt; aynı kısa ad varsa null. */
+  createManaged(input: {
+    id: string;
+    slug: string;
+    name: string;
+    description: string;
+    logoUrl: string | null;
+    verified: boolean;
+    status: string;
+  }): Promise<Row | null>;
+  /** version eşleşmezse null (başkası araya girdi). */
+  update(input: {
+    id: string;
+    expectedVersion: number;
+    name: string;
+    description: string;
+    logoUrl: string | null;
+    verified: boolean;
+    status: string;
+  }): Promise<Row | null>;
+}
+
+export interface BannerRepository {
+  create(input: { id: string; actorId: string | null; data: import("../../domain/content/Banner").Banner }): Promise<Row>;
+  findForUpdate(id: string): Promise<Row | null>;
+  update(input: {
+    id: string;
+    actorId: string | null;
+    expectedVersion: number;
+    data: import("../../domain/content/Banner").Banner;
+  }): Promise<Row | null>;
+  setStatus(input: { id: string; actorId: string | null; expectedVersion: number; status: string }): Promise<Row | null>;
+}
+
+export interface ContentReadModel {
+  listBanners(): Promise<Row[]>;
+  getBanner(id: string): Promise<Row | null>;
+  listPublished(placement: string): Promise<Row[]>;
 }
 
 export interface CartRepository {
@@ -488,6 +527,7 @@ export interface Repositories {
   readonly products: ProductRepository;
   readonly categories: CategoryRepository;
   readonly brands: BrandRepository;
+  readonly banners: BannerRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;
@@ -522,6 +562,8 @@ export interface CatalogReadModel {
   /** `tumu`: ürünü olmayan markalar da (ürün formu için); yoksa yalnız vitrindekiler. */
   listBrands(options?: { tumu?: boolean }): Promise<Row[]>;
   getBrandBySlug(slug: string): Promise<Row | null>;
+  /** Yönetim: gizli ve ürünsüz markalar dahil. */
+  listBrandsForAdmin(): Promise<Row[]>;
   listBrandStores(brandId: string): Promise<Row[]>;
   /** Verilen ürünlerin kategori kısa adları (tekrarsız). */
   categorySlugsOf(productIds: readonly string[]): Promise<string[]>;
@@ -1081,6 +1123,7 @@ export interface Services {
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;
   readonly feedbackReadModel: FeedbackReadModel;
+  readonly contentReadModel: ContentReadModel;
   readonly dashboardReadModel: DashboardReadModel;
   readonly healthReadModel: HealthReadModel;
 

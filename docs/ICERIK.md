@@ -1,0 +1,49 @@
+# İçerik envanteri ve yönetim durumu
+
+Hangi vitrin içeriği panelden yönetiliyor, hangisi hâlâ kodda? Bu tablo yalnızca **kodda doğrulanan** durumu
+yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: DECISIONS.md 66.
+
+| İçerik | Sahip | Veri kaynağı | Panelden düzenleme | Durum |
+|---|---|---|---|---|
+| Marka (ad, açıklama, logo, onay, görünürlük) | Platform | `brands` tablosu | Yönetim → Markalar (`content:manage`) | **Yönetilebilir** |
+| Ana sayfa banner / slider | Platform | `banners` tablosu | Yönetim → Banner'lar (`content:manage`) | **Yönetilebilir** (taslak, yayın, zamanlama, duraklatma, arşiv, mobil görsel, önizleme) |
+| Marka logosu yükleme | Platform | `/yuklenen/*` depolama | Marka formu | **Yönetilebilir** |
+| Ürün (ad, fiyat, stok, görsel galerisi, varyant) | Mağaza | `products` ve ilişkili tablolar | Mağaza paneli | Yönetilebilir (önceki işler) |
+| Kategori | Platform | `categories` | API var (`POST /api/admin/categories`); **kategori görseli, sıra, SEO ve düzenleme/silme paneli yok** | Kısmen |
+| Ana sayfa kategori kartı görseli | Platform | Kategorideki en yeni ürünün fotoğrafı (hesaplanır) | Ayrı alan yok | Kodda belirlenmiş davranış |
+| Banner yoksa yedek kaydırıcı metinleri (kategori başına başlık) | Platform | `AnaSlider.vue` içinde sabit | Yok | **Kodda** (banner yayınlanınca devre dışı) |
+| Bilgilendirme sayfaları (KVKK, gizlilik, mesafeli satış, hakkımızda, SSS...) | Platform | `frontend/src/content/bilgiSayfalari.js` | Yok | **Kodda**; yasal metinler örnektir |
+| Üst menü, alt menü, footer bağlantıları, güven şeridi | Platform | `ShopLayout.vue` / `FooterBolumu.vue` | Yok | **Kodda** |
+| Mağaza profili (ad, açıklama, logo) | Mağaza | `stores` | Mağaza paneli (kapsam bu işte doğrulanmadı) | Denetlenmedi |
+| Mağaza banner'ı | Mağaza | — | Yok | Yok |
+| SEO başlık / açıklama / OG görseli | Platform ve mağaza | Denetlenmedi | Denetlenmedi | Denetlenmedi |
+| Medya kütüphanesi (merkezi liste, kullanım yerleri, etiket) | Platform | — | Yok | Yok |
+
+## Yetki matrisi (bu dilim)
+
+| İşlem | Platform yöneticisi | Mağaza sahibi / personeli | Müşteri | Oturumsuz |
+|---|---|---|---|---|
+| Marka oluştur / düzenle / gizle, logo yükle | Evet (`content:manage`) | Hayır (`403`) | Hayır (`403`) | `401` |
+| Banner oluştur / düzenle / yayınla / arşivle | Evet | Hayır (`403`) | Hayır (`403`) | `401` |
+| Yönetim görseli yükleme (`/api/admin/gorseller`) | Evet | Hayır (`403`) | Hayır (`403`) | `401` |
+| Vitrin banner'larını görme | Evet | Evet | Evet | Evet |
+| Ürün formundan onaysız marka açma | — | Evet (`AddStoreBrand`, ürün yazma izniyle) | Hayır | Hayır |
+
+Kontrol iki katlıdır: rotada `requirePermission("content:manage")`, handler'da `assertCan`. İzin global kapsamlıdır,
+mağaza rolüne verilemez. Entegrasyon testi: "içerik: mağaza, müşteri ve oturumsuz kullanıcı vitrin içeriğini değiştiremez".
+
+## Sonraki dilimler (önerilen sıra)
+
+1. Merkezi medya kütüphanesi: yükleme kaydı (yükleyen, tarih, etiket, alt metin, kullanım hakkı), "nerede kullanılıyor",
+   arşivleme ve geri alma, WebP türevleri ve küçük resimler. Önkoşul: görüntü işleme kütüphanesi kararı (yeni bağımlılık).
+2. Kategori yönetimi: görsel, sıra, açıklama, SEO alanları, güvenli silme (ürün taşıma ve yönlendirme).
+3. Sayfa içerikleri: bilgilendirme sayfaları, menü, footer, SSS; kritik yasal metinlerde yayın ve değişiklik geçmişi.
+4. Banner için ayrı `publish` / `schedule` izinleri, sürüm geçmişi ve geri alma, ana sayfa bölümlerinin sırası ve gizlenmesi.
+5. Mağaza banner'ları (mağaza kapsamlı izinle, platformun tanıdığı alanlarda).
+
+## Bilinen sınırlar
+
+- Banner görselleri şu an özgün boyutta sunulur; WebP/AVIF türevi ve küçük resim üretilmez.
+- Marka gizlenince ürün kartlarındaki marka bağlantısı hâlâ marka sayfasına gider ve `404` döner; ürün kartında
+  gizli markanın bağlantısı kaldırılmadı.
+- Banner'ın hedef sayfasının var olduğu denetlenmez (yalnız biçim doğrulanır).

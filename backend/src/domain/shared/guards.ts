@@ -61,6 +61,17 @@ export function optionalText(value: unknown, field: string, maxLength?: number):
   return requireText(value, field, maxLength);
 }
 
+/** Yalnızca sunucunun kendi depolamasındaki yüklenmiş görsel adresi (/yuklenen/<32 hex>.png|jpg|webp). */
+const YUKLENEN_GORSEL = /^\/yuklenen\/[0-9a-f]{32}\.(png|jpg|webp)$/;
+
+export function requireUploadedImage(value: unknown, field: string): string {
+  const text = requireText(value, field, 500);
+  if (!YUKLENEN_GORSEL.test(text)) {
+    throw new ValidationError(`${field} panelden yüklenmiş bir görsel olmalı.`);
+  }
+  return text;
+}
+
 export function requireUuid(value: unknown, field: string): string {
   if (!isUuid(value)) throw new ValidationError(`${field} geçersiz.`);
   return value;

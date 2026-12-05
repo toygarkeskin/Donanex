@@ -24,6 +24,7 @@ export const PORTS = {
     "listStoreProducts",
     "getProductForStore",
     "categorySlugsOf",
+    "listBrandsForAdmin",
     "listRecommendations"
   ],
   storeReadModel: ["getBySlug", "listPublic", "listForAdmin", "getForMember", "listMembers", "listForMember"],
@@ -41,6 +42,7 @@ export const PORTS = {
   supportReadModel: ["listForUser", "listForStore", "listForAdmin", "get", "getAttachment"],
   notificationReadModel: ["list", "countUnread"],
   feedbackReadModel: ["listReviews", "listQuestions"],
+  contentReadModel: ["listBanners", "getBanner", "listPublished"],
   dashboardReadModel: ["adminSummary", "storeSummary"],
   healthReadModel: ["ping"],
 

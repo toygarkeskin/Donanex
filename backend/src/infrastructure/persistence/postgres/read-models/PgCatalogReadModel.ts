@@ -208,7 +208,7 @@ export class PgCatalogReadModel implements CatalogReadModel {
      * listesini kullanıyordu.
      */
     if (tumu) {
-      const { rows } = await this.db.query("SELECT id, slug, name, verified FROM brands ORDER BY name");
+      const { rows } = await this.db.query("SELECT id, slug, name, verified FROM brands WHERE status = 'active' ORDER BY name");
       return rows;
     }
     const { rows } = await this.db.query(
@@ -217,6 +217,19 @@ export class PgCatalogReadModel implements CatalogReadModel {
        FROM brands b
        JOIN products p ON p.brand_id = b.id AND p.status = 'active'
        JOIN stores s ON s.id = p.store_id AND s.status = 'active'
+       WHERE b.status = 'active'
+       GROUP BY b.id
+       ORDER BY b.name`
+    );
+    return rows;
+  }
+
+  async listBrandsForAdmin(): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT b.id, b.slug, b.name, b.description, b.logo_url AS "logoUrl", b.verified, b.status, b.version,
+              b.updated_at AS "updatedAt", COUNT(p.id)::int AS "productCount"
+       FROM brands b
+       LEFT JOIN products p ON p.brand_id = b.id
        GROUP BY b.id
        ORDER BY b.name`
     );
@@ -230,7 +243,7 @@ export class PgCatalogReadModel implements CatalogReadModel {
        FROM brands b
        LEFT JOIN products p ON p.brand_id = b.id
        LEFT JOIN stores s ON s.id = p.store_id
-       WHERE b.slug = $1
+       WHERE b.slug = $1 AND b.status = 'active'
        GROUP BY b.id`,
       [slug]
     );

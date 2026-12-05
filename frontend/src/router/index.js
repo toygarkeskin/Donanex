@@ -179,6 +179,8 @@ const routes = [
     children: [
       { path: "", name: "admin-dashboard", component: () => import("../views/admin/DashboardView.vue") },
       { path: "magazalar", name: "admin-stores", component: () => import("../views/admin/StoresView.vue") },
+      { path: "markalar", name: "admin-brands", component: () => import("../views/admin/BrandsView.vue") },
+      { path: "bannerlar", name: "admin-banners", component: () => import("../views/admin/BannersView.vue") },
       { path: "kullanicilar", name: "admin-users", component: () => import("../views/admin/UsersView.vue") },
       { path: "siparisler", name: "admin-orders", component: () => import("../views/admin/OrdersView.vue") },
       {
@@ -248,6 +250,8 @@ const SAYFA_BASLIKLARI = {
   "admin-risk": "Risk incelemesi",
   "admin-analytics": "Analitik",
   "admin-provider-refunds": "Sağlayıcı iadeleri",
+  "admin-brands": "Markalar",
+  "admin-banners": "Banner'lar",
   "store-analytics": "Analitik",
   "store-reconciliation": "Mutabakat",
   "admin-account-security": "Güvenlik",
