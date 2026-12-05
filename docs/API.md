@@ -73,7 +73,8 @@ Her limitin kendi Redis sayacı vardır; biri dolduğunda diğerleri etkilenmez.
 
 | Uç | Yetki | Ne yapar |
 |---|---|---|
-| `POST /api/urunler/:productId/yorumlar` | giriş | `{ rating 1–5, body ≥10 }`; kişi başı tek yorum, yeniden yazınca güncellenir. Kendi mağazanın ürününe 409 |
+| `GET /api/urunler/:productId/yorum-hakki` | giriş | `{ canReview, hasReview, reason, message }`; yazma ile aynı kural (`ReviewEligibility`). `reason`: `ok`, `no_purchase`, `not_delivered`, `refunded`, `already_reviewed` |
+| `POST /api/urunler/:productId/yorumlar` | giriş | `{ rating 1–5, body ≥10 }`. Yeni yorum için ödemesi alınmış, paketi **teslim edilmiş** bir sipariş kalemi şart, yoksa `403`. Sipariş kalemi ve rozet sunucuda bulunur; gövdedeki `userId`, `orderItemId`, `verifiedPurchase` yok sayılır. Kişi başı tek yorum; mevcut yorum yeniden yazınca güncellenir. Kendi mağazanın ürününe 409 |
 | `POST /api/urunler/:productId/yorumlar/:reviewId/fotograflar` | yorumun sahibi | Ham görsel gövdesi (PNG/JPEG/WebP, ≤2 MB), en fazla 3 |
 | `POST /api/urunler/:productId/sorular` | giriş | `{ body ≥5 }`; mağazaya bildirim |
 | `POST /api/urunler/:productId/sorular/:questionId/yanit` | o mağazada `support:respond` ya da yönetim | Yanıt; soru sahibine bildirim + e-posta |

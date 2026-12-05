@@ -2818,14 +2818,14 @@ test("öneriler tamamlayıcı: mouse alana mouse önerilmez", opts, async () => 
 });
 
 test("yorum: tek kişi tek yorum, satın alma rozeti, fotoğraf sınırı", opts, async () => {
-  const urun = (await anon.get("/api/products?pageSize=60")).data.items.find((u: Row) => u.stock > 2) as Row;
+  const deneme = await denemeUrunu("100.00", 10);
+  const urun = deneme.urun as Row;
   const yol = `/api/urunler/${urun.id}/yorumlar`;
 
   // Giriş yapmadan yorum yazılamaz.
   assert.equal((await anon.post(yol, { rating: 5, body: "Harika bir ürün gerçekten." })).status, 401);
 
-  const musteri = new Client(app.base);
-  assert.ok((await musteri.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  const { musteri } = await teslimliMusteri(deneme, "Ahmet Çınar");
 
   assert.equal((await musteri.post(yol, { rating: 6, body: "Puan sınır dışı deneme." })).status, 400);
   assert.equal((await musteri.post(yol, { rating: 4, body: "kısa" })).status, 400, "en az 10 karakter");
@@ -2875,19 +2875,87 @@ test("yorum: tek kişi tek yorum, satın alma rozeti, fotoğraf sınırı", opts
   );
 });
 
-test("satın alan müşterinin yorumu 'Satın aldı' rozeti taşır", opts, async () => {
-  const urun = (await anon.get("/api/products?pageSize=60")).data.items.find((u: Row) => u.stock > 2) as Row;
-  const alici = new Client(app.base);
-  assert.ok((await alici.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+/** Kayıtlı yeni müşteri: ürünü alır, öder; teslim=true ise mağaza paketi teslim edilene dek ilerletir. */
+async function teslimliMusteri(deneme: Awaited<ReturnType<typeof denemeUrunu>>, fullName = "Yorum Deneme", teslim = true) {
+  const email = `yorum${Date.now()}${Math.round(Math.random() * 1e6)}@example.com`;
+  const musteri = new Client(app.base);
+  assert.equal((await musteri.post("/api/auth/register", { fullName, email, password: "YorumTest2026" })).status, 201);
+  assert.ok((await musteri.signIn(email, "YorumTest2026")).ok);
+  await musteri.post("/api/cart/items", { productId: deneme.urun.id, quantity: 1 });
+  const siparis = await musteri.post("/api/orders", checkout({ contact: { email, fullName, phone: "0555 000 11 22" } }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+  const no = siparis.data.orderNumber as string;
+  const paketYolu = `/api/stores/${deneme.storeId}/orders/${no}`;
+  if (teslim) {
+    for (const status of ["preparing", "shipped", "delivered"]) {
+      assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+    }
+  }
+  return { musteri, email, no, paketYolu };
+}
 
-  await alici.post("/api/cart/items", { productId: urun.id, quantity: 1 });
-  const siparis = await alici.post("/api/orders", checkout());
-  assert.equal(siparis.status, 201);
-  await alici.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" });
+test("yorum hakkı: sipariş yoksa, ödeme bekliyorsa ya da teslim edilmediyse yorum reddedilir; teslimden sonra rozet", opts, async () => {
+  const deneme = await denemeUrunu("100.00", 10);
+  const yol = `/api/urunler/${deneme.urun.id}/yorumlar`;
+  const govde = { rating: 5, body: "Teslim aldım, çok memnunum." };
 
-  const yorum = await alici.post(`/api/urunler/${urun.id}/yorumlar`, { rating: 5, body: "Aldım, kullandım, memnunum." });
-  assert.ok([200, 201].includes(yorum.status), JSON.stringify(yorum.data));
-  assert.equal(yorum.data.verifiedPurchase, true);
+  // Hiç siparişi olmayan kişi: API reddeder, "yorum-hakki" nedeni söyler.
+  const yeni = new Client(app.base);
+  const e1 = `yorumsuz${Date.now()}@example.com`;
+  assert.equal((await yeni.post("/api/auth/register", { fullName: "Siparişsiz Kişi", email: e1, password: "YorumTest2026" })).status, 201);
+  assert.ok((await yeni.signIn(e1, "YorumTest2026")).ok);
+  assert.equal((await yeni.post(yol, govde)).status, 403);
+  const hak0 = await yeni.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`);
+  assert.equal(hak0.data.canReview, false);
+  assert.equal(hak0.data.reason, "no_purchase");
+  assert.match(hak0.data.message, /teslim edilmiş bir siparişiniz olmalı/);
+  assert.equal((await anon.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`)).status, 401);
+
+  // Ödeme bekleyen sipariş hak vermez.
+  await yeni.post("/api/cart/items", { productId: deneme.urun.id, quantity: 1 });
+  const bekleyen = await yeni.post("/api/orders", checkout({ contact: { email: e1, fullName: "Siparişsiz Kişi", phone: "0555 000 33 44" } }));
+  assert.equal(bekleyen.status, 201, JSON.stringify(bekleyen.data));
+  assert.equal((await yeni.post(yol, govde)).status, 403, "ödenmemiş sipariş");
+  assert.equal((await yeni.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`)).data.reason, "no_purchase");
+
+  // Ödenmiş, teslim edilmemiş: hak yok, neden "teslim bekleniyor".
+  const { musteri, paketYolu } = await teslimliMusteri(deneme, "Teslim Bekleyen", false);
+  assert.equal((await musteri.post(yol, govde)).status, 403);
+  assert.equal((await musteri.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`)).data.reason, "not_delivered");
+
+  // Teslim edilince: hak doğar. İstemcinin gönderdiği kimlik ve rozet alanları yok sayılır.
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+  }
+  assert.equal((await musteri.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`)).data.canReview, true);
+  const yorum = await musteri.post(yol, { ...govde, verifiedPurchase: false, userId: "x", orderItemId: "x", storeId: "x" });
+  assert.equal(yorum.status, 201, JSON.stringify(yorum.data));
+  assert.equal(yorum.data.verifiedPurchase, true, "rozet yalnızca sunucudaki sipariş kanıtından gelir");
+
+  // Yorum yazıldıktan sonra düzenleme açık; hak tüketildi ama yorum güncellenebilir.
+  const hakSonra = await musteri.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`);
+  assert.equal(hakSonra.data.hasReview, true);
+  assert.equal((await musteri.post(yol, { rating: 4, body: "Biraz düşündüm, dört yıldız." })).status, 200);
+
+  // Başkasının siparişi yetmez: aynı ürüne siparişi olmayan kişi yine reddedilir.
+  assert.equal((await yeni.post(yol, govde)).status, 403);
+
+  // Satın alınmamış başka ürüne yorum hakkı doğmaz (aynı mağaza, aynı müşteri).
+  const baskaUrun = await denemeUrunu("80.00", 5);
+  assert.equal((await musteri.post(`/api/urunler/${baskaUrun.urun.id}/yorumlar`, govde)).status, 403);
+});
+
+test("yorum hakkı: eşzamanlı çift gönderim tek yorum bırakır", opts, async () => {
+  const deneme = await denemeUrunu("100.00", 10);
+  const yol = `/api/urunler/${deneme.urun.id}/yorumlar`;
+  const { musteri } = await teslimliMusteri(deneme, "Çift Tık");
+  const yanitlar = await Promise.all(
+    [1, 2, 3].map(() => musteri.post(yol, { rating: 5, body: "Aynı anda üç kez gönderildi." }))
+  );
+  assert.ok(yanitlar.every((y) => [200, 201].includes(y.status)), JSON.stringify(yanitlar.map((y) => y.status)));
+  const liste = (await anon.get(yol)).data;
+  assert.equal(liste.summary.count, 1, "tek kayıt");
 });
 
 test("soru-cevap: müşteri sorar, yalnızca satıcı yanıtlar, soran haber alır", opts, async () => {

@@ -8,6 +8,7 @@ import * as AskQuestion from "./commands/AskQuestion";
 import * as AnswerQuestion from "./commands/AnswerQuestion";
 import * as ListReviews from "./queries/ListReviews";
 import * as ListQuestions from "./queries/ListQuestions";
+import * as GetReviewEligibility from "./queries/GetReviewEligibility";
 
 /*
  * Geri bildirim bağlamı: ürün yorumları ve soru-cevap.
@@ -26,6 +27,7 @@ export = defineContext({
   },
   queries: {
     ListReviews,
-    ListQuestions
+    ListQuestions,
+    GetReviewEligibility
   }
 });

@@ -25,8 +25,9 @@ RUN npm run build
 # Testler derlenmiş çıktıyı değil KAYNAĞI çalıştırır: Node 22.18+ TypeScript'i
 # doğrudan çalıştırabiliyor. Böylece mimari testi gerçek kaynak dosyalarını
 # okur ve hata izleri derlenmiş satır numaralarını değil kaynağı gösterir.
-# alpine 3.23+ postgresql16-client paketini yayınlamıyor; sunucuyla aynı ana sürüm için 3.22 sabit.
-FROM node:26-alpine3.22 AS test
+# Alpine 3.25 postgresql16-client paketini bıraktı; yedekten geri yükleme testi sunucuyla aynı ana sürümü
+# (16) ister. Yalnız test aşaması 3.23'e sabitlendi (3.23 postgresql16-client içeriyor).
+FROM node:26-alpine3.23 AS test
 WORKDIR /app
 # Yedekten geri yükleme testi (tests/integration/backup.test.ts) pg_dump ve psql
 # kullanıyor; istemci sunucuyla aynı ana sürümde (postgres:16) olmalı.

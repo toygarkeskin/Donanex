@@ -44,6 +44,22 @@ const TURLER = ["image/png", "image/jpeg", "image/webp"];
 const kendiMagazasi = computed(() => auth.stores.some((m) => m.id === props.urun.storeId));
 const ozet = computed(() => sayfa.value.summary);
 
+/*
+ * Yorum hakkı sunucudan soruluyor (yazma uçlarıyla aynı kural); arayüz kendi
+ * başına "satın aldı mı" tahmini yapmıyor. Düğme yalnızca hak varsa açık,
+ * yoksa nedenini söylüyor.
+ */
+const hak = ref(null);
+async function hakOku() {
+  hak.value = null;
+  if (!auth.isSignedIn || kendiMagazasi.value) return;
+  try {
+    hak.value = await api.get(`/urunler/${props.urun.id}/yorum-hakki`);
+  } catch {
+    hak.value = null;
+  }
+}
+
 async function yukle(sayfaNo = 1) {
   yukleniyor.value = true;
   try {
@@ -57,6 +73,7 @@ async function yukle(sayfaNo = 1) {
 }
 
 watch(() => props.urun.id, () => yukle(1), { immediate: true });
+watch(() => [props.urun.id, auth.isSignedIn], hakOku, { immediate: true });
 
 function fotoSec(olay) {
   const secilen = [...(olay.target.files ?? [])];
@@ -108,6 +125,7 @@ async function gonder() {
     metin.value = "";
     fotograflar.value = [];
     await yukle(1);
+    await hakOku();
   } catch (hata) {
     toast.error(hata.message);
   } finally {
@@ -123,9 +141,17 @@ const girisYap = () => auth.login(route.fullPath + "#yorumlar");
   <section id="yorumlar" class="scroll-mt-24">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-lg font-bold text-ink-900">Değerlendirmeler</h2>
-      <button v-if="auth.isSignedIn && !kendiMagazasi && !formAcik" type="button" class="btn-secondary" @click="formAcik = true">
-        Yorum yaz
+      <button
+        v-if="auth.isSignedIn && !kendiMagazasi && !formAcik && hak?.canReview"
+        type="button"
+        class="btn-secondary"
+        @click="formAcik = true"
+      >
+        {{ hak.hasReview ? "Yorumumu düzenle" : "Yorum yaz" }}
       </button>
+      <p v-else-if="auth.isSignedIn && !kendiMagazasi && hak && !hak.canReview" class="max-w-sm text-sm text-ink-500" role="note">
+        {{ hak.message }}
+      </p>
       <button v-else-if="!auth.isSignedIn" type="button" class="btn-secondary" @click="girisYap">
         Yorum yazmak için giriş yapın
       </button>
