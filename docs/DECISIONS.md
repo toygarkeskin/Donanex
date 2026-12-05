@@ -1028,3 +1028,10 @@ mağazanın ürünü kartla tahsil edilmez: para yanlış hesaba gidip sonradan 
 teslimden 14 gün sonra (iade süresi) ve açık iade/garanti yokken onaylanır: onaylanmış payın iadesi
 mağazadan geri istenmek zorunda kalınmasın.
 
+## 68. İçerik yönetimi 2. dilim: kategori yönetimi
+
+**Karar:** Kategori ad, üst kategori, açıklama, görsel, sıra, görünürlük ve SEO alanlarıyla panelden yönetilir
+(`catalog:category:manage`, global). Slug açılışta sabitlenir: adres kırılmaz, yönlendirme tablosu gerekmez.
+Silme yalnız kullanılmayan kategoride; ürünü ya da alt kategorisi olan kategori silinmez, gizlenir (ürünler
+kategorisiz kalmasın). Üst kategori döngüsü sunucuda engellenir. İyimser sürüm kilidi, denetim kaydı ve vitrin
+önbelleği temizliği 66–67. kararlardaki gibi. Görsel verilmezse eski davranış (en yeni ürünün fotoğrafı) sürer.

@@ -138,13 +138,28 @@ export class PgCatalogReadModel implements CatalogReadModel {
        * Gerçek katalog verisi, kategori boşaldığında da kendiliğinden
        * boşalıyor — elle bakımı olan ayrı bir görsel alanı değil.
        */
-      `SELECT c.id, c.slug, c.name, COUNT(p.id)::int AS "productCount",
-              (ARRAY_AGG(p.image_url ORDER BY p.created_at DESC)
-                 FILTER (WHERE p.image_url IS NOT NULL))[1] AS "imageUrl"
+      `SELECT c.id, c.slug, c.name, c.description, c.seo_title AS "seoTitle", c.seo_description AS "seoDescription",
+              COUNT(p.id)::int AS "productCount",
+              COALESCE(c.image_url, (ARRAY_AGG(p.image_url ORDER BY p.created_at DESC)
+                 FILTER (WHERE p.image_url IS NOT NULL))[1]) AS "imageUrl"
        FROM categories c
        LEFT JOIN products p ON p.category_id = c.id AND p.status = 'active'
        LEFT JOIN stores s ON s.id = p.store_id AND s.status = 'active'
+       WHERE c.status = 'active'
        GROUP BY c.id
+       ORDER BY c.position, c.name`
+    );
+    return rows;
+  }
+
+  /** Yönetim: gizli kategoriler dahil; ürün sayısı durumdan bağımsız (silme kararı için). */
+  async listCategoriesForAdmin(): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT c.id, c.slug, c.name, c.parent_id AS "parentId", c.description, c.image_url AS "imageUrl",
+              c.position, c.status, c.seo_title AS "seoTitle", c.seo_description AS "seoDescription", c.version,
+              (SELECT COUNT(*)::int FROM products p WHERE p.category_id = c.id) AS "productCount",
+              (SELECT COUNT(*)::int FROM categories k WHERE k.parent_id = c.id) AS "childCount"
+       FROM categories c
        ORDER BY c.position, c.name`
     );
     return rows;

@@ -233,6 +233,38 @@ export interface ProductRepository {
 export interface CategoryRepository {
   create(input: { id: string; name: string; slug: string; parentId: string | null }): Promise<Row | null>;
   findBySlug(slug: string): Promise<Row | null>;
+  findById(id: string): Promise<Row | null>;
+  /** Yönetimden tam kayıt; aynı kısa ad varsa null. */
+  createManaged(input: {
+    id: string;
+    slug: string;
+    name: string;
+    parentId: string | null;
+    description: string;
+    imageUrl: string | null;
+    position: number;
+    status: string;
+    seoTitle: string;
+    seoDescription: string;
+  }): Promise<Row | null>;
+  /** version eşleşmezse null (başkası araya girdi). */
+  update(input: {
+    id: string;
+    expectedVersion: number;
+    name: string;
+    parentId: string | null;
+    description: string;
+    imageUrl: string | null;
+    position: number;
+    status: string;
+    seoTitle: string;
+    seoDescription: string;
+  }): Promise<Row | null>;
+  /** Kategorinin tüm alt dallarının numaraları (kendisi hariç); döngü denetimi için. */
+  descendantIds(id: string): Promise<string[]>;
+  countProducts(id: string): Promise<number>;
+  countChildren(id: string): Promise<number>;
+  delete(id: string): Promise<void>;
 }
 
 export interface BrandRepository {
@@ -567,6 +599,8 @@ export interface CatalogReadModel {
   getBrandBySlug(slug: string): Promise<Row | null>;
   /** Yönetim: gizli ve ürünsüz markalar dahil. */
   listBrandsForAdmin(): Promise<Row[]>;
+  /** Yönetim: gizli ve ürünsüz kategoriler dahil. */
+  listCategoriesForAdmin(): Promise<Row[]>;
   listBrandStores(brandId: string): Promise<Row[]>;
   /** Verilen ürünlerin kategori kısa adları (tekrarsız). */
   categorySlugsOf(productIds: readonly string[]): Promise<string[]>;

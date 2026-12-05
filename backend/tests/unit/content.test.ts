@@ -102,3 +102,31 @@ test("marka: ayrıntı doğrulaması (logo yalnızca yüklenmiş görsel, durum 
   assert.throws(() => validateBrandDetails({ name: "X", status: "silinmis" }), ValidationError);
   assert.throws(() => validateBrandDetails({ name: "X", verified: "evet" }), ValidationError);
 });
+
+import { validateCategoryDetails } from "../../src/domain/catalog/Category";
+
+test("kategori: ayrıntı doğrulaması (görsel, sıra, durum, SEO sınırları, üst kategori)", () => {
+  const k = validateCategoryDetails({
+    name: " Ağ Ürünleri ",
+    description: "Modem ve yönlendirici",
+    imageUrl: GORSEL,
+    position: "3",
+    status: "hidden",
+    seoTitle: "Ağ ürünleri",
+    seoDescription: "Modem, yönlendirici ve ağ donanımı"
+  });
+  assert.equal(k.name, "Ağ Ürünleri");
+  assert.equal(k.position, 3);
+  assert.equal(k.status, "hidden");
+  assert.equal(k.parentId, null);
+  const bos = validateCategoryDetails({ name: "Yeni" });
+  assert.deepEqual([bos.imageUrl, bos.position, bos.status, bos.seoTitle, bos.description], [null, 0, "active", "", ""]);
+  assert.throws(() => validateCategoryDetails({ name: "" }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", imageUrl: "https://ornek.com/a.png" }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", status: "silindi" }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", position: -1 }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", position: 1.5 }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", seoTitle: "a".repeat(71) }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", seoDescription: "a".repeat(161) }), ValidationError);
+  assert.throws(() => validateCategoryDetails({ name: "X", parentId: "uuid-degil" }), ValidationError);
+});

@@ -13,6 +13,8 @@ import * as AddStoreCategory from "./commands/AddStoreCategory";
 import * as AddStoreBrand from "./commands/AddStoreBrand";
 import * as AdminBrands from "./commands/AdminBrands";
 import * as ListBrandsAdmin from "./queries/ListBrandsAdmin";
+import * as AdminCategories from "./commands/AdminCategories";
+import * as ListCategoriesAdmin from "./queries/ListCategoriesAdmin";
 import * as ListProducts from "./queries/ListProducts";
 import * as GetProduct from "./queries/GetProduct";
 import * as ListCategories from "./queries/ListCategories";
@@ -46,6 +48,9 @@ export = defineContext({
     // Platform marka yönetimi tek dosyada (AdminBrands).
     CreateBrandAdmin: AdminBrands,
     UpdateBrand: AdminBrands,
+    // Platform kategori düzenleme/silme tek dosyada (AdminCategories).
+    UpdateCategory: AdminCategories,
+    DeleteCategory: AdminCategories,
     // Tedarik komutları tek dosyada (Inventory).
     CreateSupplier: Inventory,
     SetSupplierActive: Inventory,
@@ -58,6 +63,7 @@ export = defineContext({
   queries: {
     ListStockMovements,
     ListBrandsAdmin,
+    ListCategoriesAdmin,
     GetProductVariants,
     ListSuppliers: InventoryQueries,
     ListGoodsReceipts: InventoryQueries,

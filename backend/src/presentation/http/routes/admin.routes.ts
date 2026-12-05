@@ -17,6 +17,9 @@ import {
 } from "../../../application/stores";
 import {
   CreateCategoryCommand,
+  UpdateCategoryCommand,
+  DeleteCategoryCommand,
+  ListCategoriesAdminQuery,
   ListBrandsAdminQuery,
   CreateBrandAdminCommand,
   UpdateBrandCommand
@@ -211,6 +214,24 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
         req.context()
       )
     );
+  });
+
+  router.get("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
+    res.json({ items: await queries.ask(new ListCategoriesAdminQuery(), req.context()) });
+  });
+
+  router.put("/categories/:categoryId", requirePermission("catalog:category:manage"), async (req, res) => {
+    const { version, ...details } = req.body ?? {};
+    res.json(
+      await commands.execute(
+        new UpdateCategoryCommand({ categoryId: yol(req, "categoryId"), version, details }),
+        req.context()
+      )
+    );
+  });
+
+  router.delete("/categories/:categoryId", requirePermission("catalog:category:manage"), async (req, res) => {
+    res.json(await commands.execute(new DeleteCategoryCommand({ categoryId: yol(req, "categoryId") }), req.context()));
   });
 
   router.post("/categories", requirePermission("catalog:category:manage"), async (req, res) => {
