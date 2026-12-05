@@ -10,6 +10,9 @@ const YORUM = `
   r.rating, r.body, r.verified_purchase AS "verifiedPurchase",
   r.created_at AS "createdAt", r.updated_at AS "updatedAt"`;
 
+/** (kişi, ürün) gönderim kilidinin anahtarı; testler aynı kilidi tutabilsin diye dışarıda. */
+export const reviewSlotKey = (userId: string, productId: string): string => `yorum:${userId}:${productId}`;
+
 export class PgFeedbackRepository implements FeedbackRepository {
   private readonly db: Db;
 
@@ -32,6 +35,11 @@ export class PgFeedbackRepository implements FeedbackRepository {
   async findReviewCandidates(userId: string, productId: string): Promise<ReviewCandidate[]> {
     const { rows } = await this.db.query(REVIEW_CANDIDATES_SQL, [userId, productId]);
     return rows as ReviewCandidate[];
+  }
+
+  /** İşlem bitince kendiliğinden açılır; aynı (kişi, ürün) için gönderimler sırayla işlenir. */
+  async lockReviewSlot(userId: string, productId: string): Promise<void> {
+    await this.db.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [reviewSlotKey(userId, productId)]);
   }
 
   /** Kişinin bu üründeki mevcut yorumu (yoksa null); güncelleme yolu için kilitli okunur. */
