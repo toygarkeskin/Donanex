@@ -452,12 +452,15 @@ class Client {
  */
 async function startIyzicoApp(
   harness: Awaited<ReturnType<typeof startHarness>>,
-  iyzico: { baseUrl: string; apiKey: string; secretKey: string }
+  iyzico: { baseUrl: string; apiKey: string; secretKey: string },
+  // Pazaryeri bölünmesi: üretimde varsayılan açık; önceki ödeme/iade testleri
+  // alt üye işyeri olmayan demo mağazayla kapalı koşar.
+  { marketplace = false }: { marketplace?: boolean } = {}
 ) {
   const config: AppConfig = Object.freeze({
     ...harness.config,
     paymentsMode: "iyzico",
-    iyzico: { ...iyzico, buyerIdentityNumber: "11111111111" }
+    iyzico: { ...iyzico, buyerIdentityNumber: "11111111111", marketplace }
   });
   const { commands, queries, services } = buildContainer(
     { pool: harness.pool, cache: harness.cache, logger: silentLogger, config },

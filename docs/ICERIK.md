@@ -1,7 +1,7 @@
 # İçerik envanteri ve yönetim durumu
 
 Hangi vitrin içeriği panelden yönetiliyor, hangisi hâlâ kodda? Bu tablo yalnızca **kodda doğrulanan** durumu
-yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: DECISIONS.md 66.
+yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: DECISIONS.md 67.
 
 | İçerik | Sahip | Veri kaynağı | Panelden düzenleme | Durum |
 |---|---|---|---|---|

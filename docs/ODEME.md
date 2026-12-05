@@ -53,6 +53,29 @@ Yönetim → **Sağlayıcı iadeleri**: başarısız olanı yeniden deneme; ince
 kontrol edip notla "tamamlandı" işaretleme. Mutabakat raporu iletilemeyen iadeleri
 `provider_refund_pending` olarak gösterir.
 
+## Pazaryeri (alt üye işyeri) ve hakediş
+
+Karar (2026-11-30): iyzico Pazaryeri, komisyon %10. `PAYMENTS_MODE=iyzico` iken varsayılan açık
+(`IYZICO_MARKETPLACE=false` ile kapatılır; o zaman ödeme platform hesabına alınır).
+
+1. **Ödeme hesabı:** mağaza sahibi panelde **Mağaza ayarları → Ödeme hesabı (iyzico)** formunu doldurur
+   (`POST /api/stores/:storeId/payout-account`, `store:write`). İşletme türü şahıs, şahıs şirketi ya da
+   limited/anonim; şahısta ad, soyad, TCKN; şirkette ticari unvan, vergi dairesi (limited/anonimde vergi
+   numarası zorunlu). IBAN (TR, mod-97) ve TCKN (kontrol haneleri) sunucuda doğrulanır ve
+   **yalnızca iyzico'ya** gönderilir (`POST /onboarding/submerchant`). Donanex'te saklanan: iyzico'nun
+   `subMerchantKey`'i, işletme türü ve IBAN'ın son 4 hanesi. Denetim kaydında yalnızca tür var.
+2. **Bölünmüş ödeme:** ödeme formu açılırken her sepet kalemine mağazanın `subMerchantKey`'i ve
+   `subMerchantPrice` = kalem tutarı − komisyon (paketin sipariş anındaki `commission_bps`'i; yarım kuruş
+   komisyona yuvarlanır) yazılır. Ödeme hesabı olmayan mağazanın kalemi varsa ödeme açılmaz (409,
+   "Bu mağaza henüz ödeme almaya hazır değil"). Sonuçta gelen kalem işlemleri `payment_items`'a alt üye
+   işyeri anahtarı ve mağaza payıyla yazılır.
+3. **Hakediş onayı (worker, `approve-payouts`):** iyzico mağaza payını platform kalemi onaylayana dek
+   havuzda tutar. Kalem; paketi teslim edildikten sonra iade süresi (14 gün) dolmuşsa, paketin açık
+   iade/garanti talebi ve sağlayıcıya iletilmemiş iadesi yoksa onaylanır
+   (`POST /payment/iyzipos/item/approve`). Ret ya da ağ hatası `failed` yazar, en fazla 5 kez denenir;
+   sonrası elle bakılır. Mağaza paket ayrıntısında hakedişin durumunu görür (beklemede / aktarıldı /
+   yeniden denenecek).
+
 ## Alıcı kimlik numarası (TCKN)
 
 Karar (2026-11-30): TCKN **toplanmaz**; iyzico'ya `11111111111` gönderilir (`IYZICO_BUYER_IDENTITY_NUMBER`).
@@ -88,6 +111,5 @@ sunucudan sorar. Kart bilgisi uygulamaya gelmez.
 
 ## Bilinçli sınırlar (sonraki dilimler)
 
-- **Pazaryeri (alt üye işyeri):** mağaza payının `subMerchantKey` / `subMerchantPrice` ile ayrılması ve
-  ürün onayıyla hakediş. Sözleşme ve adaptör buna hazır; mağaza kaydı ve komisyon oranı (işletme kararı)
-  gelince açılır. Şimdilik ödeme platform hesabına alınır.
+- **Ödeme hesabı değişikliği:** kayıt bir kez yapılır; IBAN bizde olmadığı için hesap değişikliği iyzico
+  tarafında destek ekibiyle yapılır.

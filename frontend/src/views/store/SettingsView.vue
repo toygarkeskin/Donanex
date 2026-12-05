@@ -51,6 +51,50 @@ async function save() {
   }
 }
 
+// Ödeme hesabı (iyzico pazaryeri alt üye işyeri). Bilgiler yalnızca ödeme
+// sağlayıcısına iletilir; Donanex IBAN'ın yalnızca son 4 hanesini tutar.
+const PAYOUT_TYPES = [
+  { value: "PERSONAL", label: "Şahıs (bireysel satıcı)" },
+  { value: "PRIVATE_COMPANY", label: "Şahıs şirketi" },
+  { value: "LIMITED_OR_JOINT_STOCK_COMPANY", label: "Limited / anonim şirket" }
+];
+const payout = reactive({
+  subMerchantType: "PERSONAL",
+  email: "",
+  gsmNumber: "",
+  address: "",
+  iban: "",
+  contactName: "",
+  contactSurname: "",
+  identityNumber: "",
+  taxOffice: "",
+  taxNumber: "",
+  legalCompanyTitle: ""
+});
+const payoutSaving = ref(false);
+
+async function registerPayout() {
+  payoutSaving.value = true;
+  try {
+    const body = { ...payout };
+    if (body.subMerchantType === "PERSONAL") {
+      for (const k of ["taxOffice", "taxNumber", "legalCompanyTitle"]) delete body[k];
+    } else {
+      for (const k of ["contactName", "contactSurname"]) delete body[k];
+      if (body.subMerchantType === "LIMITED_OR_JOINT_STOCK_COMPANY") delete body.identityNumber;
+    }
+    const result = await api.post(`/stores/${storeId.value}/payout-account`, body);
+    toast.success(result.message);
+    // Hassas alanlar ekranda tutulmaz.
+    Object.assign(payout, { iban: "", identityNumber: "", taxNumber: "" });
+    await load();
+  } catch (error) {
+    toast.error(error.message);
+  } finally {
+    payoutSaving.value = false;
+  }
+}
+
 onMounted(load);
 </script>
 
@@ -100,6 +144,117 @@ onMounted(load);
           {{ saving ? "Kaydediliyor…" : "Değişiklikleri kaydet" }}
         </button>
       </form>
+
+      <section class="card mt-6 space-y-4 p-5" aria-labelledby="payout-title">
+        <div>
+          <h2 id="payout-title" class="text-lg font-semibold text-ink-900">Ödeme hesabı (iyzico)</h2>
+          <p class="text-sm text-ink-500">
+            Satışlarınızın komisyon düşülmüş payı bu hesaba aktarılır (teslimden 14 gün sonra, iade süresi dolunca).
+          </p>
+        </div>
+
+        <AlertBox v-if="store.payoutAccountRegistered" tone="success" title="Ödeme hesabı kayıtlı">
+          TR…{{ store.payoutIbanLast4 }} kayıtlı. Hesap değişikliği için destek ekibiyle iletişime geçin.
+        </AlertBox>
+
+        <form v-else class="space-y-4" @submit.prevent="registerPayout">
+          <AlertBox tone="warn" title="Ödeme hesabı gerekli">
+            Ödeme hesabı kaydedilmeden mağazanızın ürünleri kartla satın alınamaz. IBAN, kimlik ve vergi numarası
+            yalnızca ödeme sağlayıcısına iletilir; Donanex'te saklanmaz.
+          </AlertBox>
+
+          <FormField id="subMerchantType" label="İşletme türü" required>
+            <select id="subMerchantType" v-model="payout.subMerchantType" class="field" required>
+              <option v-for="t in PAYOUT_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option>
+            </select>
+          </FormField>
+
+          <div v-if="payout.subMerchantType === 'PERSONAL'" class="grid gap-4 sm:grid-cols-2">
+            <FormField id="contactName" label="Ad" required>
+              <input id="contactName" v-model="payout.contactName" type="text" class="field" required maxlength="100" />
+            </FormField>
+            <FormField id="contactSurname" label="Soyad" required>
+              <input id="contactSurname" v-model="payout.contactSurname" type="text" class="field" required maxlength="100" />
+            </FormField>
+          </div>
+          <template v-else>
+            <FormField id="legalCompanyTitle" label="Ticari unvan" required>
+              <input id="legalCompanyTitle" v-model="payout.legalCompanyTitle" type="text" class="field" required maxlength="200" />
+            </FormField>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <FormField id="taxOffice" label="Vergi dairesi" required>
+                <input id="taxOffice" v-model="payout.taxOffice" type="text" class="field" required maxlength="100" />
+              </FormField>
+              <FormField
+                id="taxNumber"
+                label="Vergi numarası"
+                :required="payout.subMerchantType === 'LIMITED_OR_JOINT_STOCK_COMPANY'"
+              >
+                <input
+                  id="taxNumber"
+                  v-model="payout.taxNumber"
+                  type="text"
+                  inputmode="numeric"
+                  class="field"
+                  :required="payout.subMerchantType === 'LIMITED_OR_JOINT_STOCK_COMPANY'"
+                  pattern="\d{10}"
+                  maxlength="10"
+                  autocomplete="off"
+                />
+              </FormField>
+            </div>
+          </template>
+
+          <FormField
+            v-if="payout.subMerchantType !== 'LIMITED_OR_JOINT_STOCK_COMPANY'"
+            id="identityNumber"
+            label="TC kimlik numarası"
+            :required="payout.subMerchantType === 'PERSONAL'"
+          >
+            <input
+              id="identityNumber"
+              v-model="payout.identityNumber"
+              type="text"
+              inputmode="numeric"
+              class="field"
+              :required="payout.subMerchantType === 'PERSONAL'"
+              pattern="\d{11}"
+              maxlength="11"
+              autocomplete="off"
+            />
+          </FormField>
+
+          <FormField id="iban" label="IBAN" required>
+            <input
+              id="iban"
+              v-model="payout.iban"
+              type="text"
+              class="field"
+              required
+              maxlength="34"
+              placeholder="TR00 0000 0000 0000 0000 0000 00"
+              autocomplete="off"
+            />
+          </FormField>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <FormField id="payoutEmail" label="E-posta" required>
+              <input id="payoutEmail" v-model="payout.email" type="email" class="field" required maxlength="254" />
+            </FormField>
+            <FormField id="gsmNumber" label="Cep telefonu" required>
+              <input id="gsmNumber" v-model="payout.gsmNumber" type="tel" class="field" required maxlength="20" placeholder="05xx xxx xx xx" />
+            </FormField>
+          </div>
+
+          <FormField id="payoutAddress" label="Adres" required>
+            <textarea id="payoutAddress" v-model="payout.address" rows="2" class="field" required maxlength="300" />
+          </FormField>
+
+          <button type="submit" class="btn-primary" :disabled="payoutSaving">
+            {{ payoutSaving ? "Kaydediliyor…" : "Ödeme hesabını kaydet" }}
+          </button>
+        </form>
+      </section>
     </template>
   </div>
 </template>

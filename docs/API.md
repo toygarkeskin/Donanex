@@ -153,6 +153,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 |---|---|
 | `GET /api/stores/:storeId` · `GET …/dashboard` | `store:read` — pano, son 14 günün günlük serisini de verir (`last14Days`); boş günler dahil, gün sınırı Europe/Istanbul |
 | `PUT /api/stores/:storeId` | `store:write` |
+| `POST /api/stores/:storeId/payout-account` | `store:write`. Ödeme hesabı (iyzico alt üye işyeri), yalnızca `PAYMENTS_MODE=iyzico`. `{ subMerchantType: PERSONAL\|PRIVATE_COMPANY\|LIMITED_OR_JOINT_STOCK_COMPANY, email, gsmNumber, address, iban, contactName, contactSurname, identityNumber, taxOffice, taxNumber, legalCompanyTitle }` → 201 `{ registered, type, ibanLast4 }`. Kayıtlıysa 409. IBAN/TCKN/VKN saklanmaz; `GET /api/stores/:storeId` `payoutAccountRegistered`, `payoutAccountType`, `payoutIbanLast4` döner, paket ayrıntısı `payoutStatus` (`held`/`approved`/`failed`) |
 | `GET …/products` | `catalog:product:read` |
 | `GET …/products/:productId/stock-movements` | `catalog:product:read`. Stok hareket defteri, en yenisi önce, `?page=&pageSize=` (en fazla 100). Her satır `{ delta, stockAfter, reason, referenceType, reference, actorName, createdAt }`. Yanıtta mutabakat için `ledgerTotal` ve `currentStock` (eşit olmalı) |
 | `POST …/products` · `PUT …/products/:productId` · `PATCH …/products/:productId/status` | `catalog:product:write` |
