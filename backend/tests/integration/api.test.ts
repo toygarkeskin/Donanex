@@ -5043,3 +5043,56 @@ test("içerik: mağaza, müşteri ve oturumsuz kullanıcı kategori yönetemez",
   assert.equal((await admin.get("/api/admin/categories")).data.items.find((k: Row) => k.id === kat.id).name, kat.name);
   await admin.delete(`/api/admin/categories/${kat.id}`);
 });
+
+test("içerik: bilgi sayfası panelden yazılır, yayınlanır, geçmişi tutulur; sürüm çakışması ve bilinmeyen adres reddedilir", opts, async () => {
+  const admin = await adminGirisi();
+  const liste = (await admin.get("/api/admin/pages")).data.items;
+  assert.equal(liste.length, 9);
+  assert.ok(liste.every((p: Row) => p.slug));
+
+  // Yayında kayıt yokken vitrin 404 verir (istemci koddaki metne döner).
+  assert.equal((await anon.get("/api/pages/garanti")).status, 404);
+  assert.equal((await anon.get("/api/pages/yeni-sayfa")).status, 400);
+  assert.equal((await admin.put("/api/admin/pages/yeni-sayfa", { title: "X", body: "Y" })).status, 400);
+
+  // İlk kayıt taslak: vitrinde hâlâ görünmez.
+  const taslak = await admin.put("/api/admin/pages/garanti", { title: "Garanti", description: "Kısa", body: "Birinci.\n\n- madde" });
+  assert.equal(taslak.status, 200, JSON.stringify(taslak.data));
+  assert.equal(taslak.data.version, 1);
+  assert.equal(taslak.data.status, "draft");
+  assert.equal((await anon.get("/api/pages/garanti")).status, 404);
+
+  // Yayına al: sürüm artar, vitrinde yönetim alanları olmadan görünür.
+  const yayin = await admin.put("/api/admin/pages/garanti", { version: 1, title: "Garanti", description: "Kısa", body: "İkinci.", status: "published" });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+  assert.equal(yayin.data.version, 2);
+  const vitrin = await anon.get("/api/pages/garanti");
+  assert.equal(vitrin.status, 200);
+  assert.equal(vitrin.data.body, "İkinci.");
+  assert.equal(vitrin.data.version, undefined);
+
+  // Eski sürümle yazmak ezmez; kayıtsız sayfaya sürümle yazılamaz.
+  assert.equal((await admin.put("/api/admin/pages/garanti", { version: 1, title: "Ezici", body: "x" })).status, 409);
+  assert.equal((await admin.put("/api/admin/pages/kvkk", { version: 3, title: "T", body: "x" })).status, 409);
+  assert.equal((await admin.put("/api/admin/pages/garanti", { version: 2, title: "T", body: "" })).status, 400);
+
+  // Taslağa çekilince vitrin hemen düşer (önbellek temizlenir); geçmişte iki sürüm + yeni sürüm var.
+  const geri = await admin.put("/api/admin/pages/garanti", { version: 2, title: "Garanti", body: "İkinci.", status: "draft" });
+  assert.equal(geri.status, 200);
+  assert.equal((await anon.get("/api/pages/garanti")).status, 404);
+  const detay = (await admin.get("/api/admin/pages/garanti")).data;
+  assert.deepEqual(detay.revisions.map((r: Row) => r.version), [3, 2, 1]);
+  assert.equal(detay.page.status, "draft");
+});
+
+test("içerik: mağaza, müşteri ve oturumsuz kullanıcı bilgi sayfasını yönetemez", opts, async () => {
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  for (const kisi of [magaza, musteri]) {
+    assert.equal((await kisi.get("/api/admin/pages")).status, 403);
+    assert.equal((await kisi.put("/api/admin/pages/sss", { title: "T", body: "x" })).status, 403);
+  }
+  assert.equal((await anon.put("/api/admin/pages/sss", { title: "T", body: "x" })).status, 401);
+});

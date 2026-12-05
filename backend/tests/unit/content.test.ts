@@ -130,3 +130,20 @@ test("kategori: ayrıntı doğrulaması (görsel, sıra, durum, SEO sınırları
   assert.throws(() => validateCategoryDetails({ name: "X", seoDescription: "a".repeat(161) }), ValidationError);
   assert.throws(() => validateCategoryDetails({ name: "X", parentId: "uuid-degil" }), ValidationError);
 });
+
+import { validateSitePage, requireSitePageSlug } from "../../src/domain/content/SitePage";
+
+test("sayfa: adres yalnızca sabit listeden; metin ve durum doğrulanır", () => {
+  assert.equal(requireSitePageSlug("kvkk"), "kvkk");
+  assert.throws(() => requireSitePageSlug("yeni-sayfa"), ValidationError);
+  assert.throws(() => requireSitePageSlug(undefined), ValidationError);
+
+  const d = validateSitePage({ title: " Başlık ", body: "a\r\n\r\nb", status: "published" });
+  assert.equal(d.title, "Başlık");
+  assert.equal(d.body, "a\n\nb");
+  assert.equal(validateSitePage({ title: "T", body: "x" }).status, "draft");
+  assert.throws(() => validateSitePage({ title: "T", body: "" }), ValidationError);
+  assert.throws(() => validateSitePage({ title: "", body: "x" }), ValidationError);
+  assert.throws(() => validateSitePage({ title: "T", body: "x", status: "archived" }), ValidationError);
+  assert.throws(() => validateSitePage({ title: "T", body: "a".repeat(30001) }), ValidationError);
+});

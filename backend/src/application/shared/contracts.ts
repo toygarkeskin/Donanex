@@ -305,7 +305,20 @@ export interface BannerRepository {
   setStatus(input: { id: string; actorId: string | null; expectedVersion: number; status: string }): Promise<Row | null>;
 }
 
+export interface SitePageRepository {
+  findForUpdate(slug: string): Promise<Row | null>;
+  save(input: {
+    slug: string;
+    actorId: string | null;
+    expectedVersion: number;
+    data: import("../../domain/content/SitePage").SitePageDetails;
+  }): Promise<Row | null>;
+}
+
 export interface ContentReadModel {
+  listPages(): Promise<Row[]>;
+  getPage(slug: string): Promise<Row | null>;
+  listPageRevisions(slug: string): Promise<Row[]>;
   listBanners(): Promise<Row[]>;
   getBanner(id: string): Promise<Row | null>;
   listPublished(placement: string): Promise<Row[]>;
@@ -563,6 +576,7 @@ export interface Repositories {
   readonly categories: CategoryRepository;
   readonly brands: BrandRepository;
   readonly banners: BannerRepository;
+  readonly sitePages: SitePageRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;

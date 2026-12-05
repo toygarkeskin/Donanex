@@ -41,12 +41,23 @@ mağaza rolüne verilemez. Entegrasyon testi: "içerik: mağaza, müşteri ve ot
   sosyal önizlemeler ve sunucu tarafı render bu işte yok.
 - Filtre özellikleri (kategoriye özel özellik alanları) için panel yok.
 
+## Bilgilendirme sayfaları (3. dilim) notları
+
+- Dokuz sayfa (hakkımızda, KVKK, gizlilik, çerez, mesafeli satış, iptal-iade, garanti, ödeme güvenliği, SSS) panelden
+  yazılır: Yönetim → Sayfalar (`content:manage`). Adresler koddaki sabit listeden; yeni adres açılmaz.
+- Kayıt yoksa ya da taslaksa vitrin koddaki varsayılan metni gösterir; yayınlanınca panel metni geçer ve "örnek metin"
+  uyarısı kalkar (metin artık yöneticinindir). Taslağa çekmek vitrini hemen varsayılana döndürür.
+- Metin düz yazı: boş satır paragraf, "## " ara başlık, "- " madde. HTML kabul edilmez; vitrin metni kaçışlayarak çizer.
+- Her kayıt `site_page_revisions` tablosuna değişmez olarak yazılır (kim, ne zaman, ne yazdı); eski sürüm forma
+  yüklenip yeni sürüm olarak kaydedilebilir (geri alma, geçmişi silmez).
+- Hukuki sayfalarda şirket bilgisi ve hukuki metin sistem tarafından uydurulmaz; panel uyarı gösterir, metni yetkili girer.
+
 ## Sonraki dilimler (önerilen sıra)
 
 1. Merkezi medya kütüphanesi: yükleme kaydı (yükleyen, tarih, etiket, alt metin, kullanım hakkı), "nerede kullanılıyor",
    arşivleme ve geri alma, WebP türevleri ve küçük resimler. Önkoşul: görüntü işleme kütüphanesi kararı (yeni bağımlılık).
 2. ~~Kategori yönetimi~~ (yapıldı); kalan: kategoriler arası toplu ürün taşıma, filtre özellikleri.
-3. Sayfa içerikleri: bilgilendirme sayfaları, menü, footer, SSS; kritik yasal metinlerde yayın ve değişiklik geçmişi.
+3. ~~Bilgilendirme sayfaları~~ (yapıldı); kalan: menü, footer bağlantıları, SSS'nin soru-cevap yapısı, yeni sayfa adresi açma, yasal metinde ayrı yayın izni.
 4. Banner için ayrı `publish` / `schedule` izinleri, sürüm geçmişi ve geri alma, ana sayfa bölümlerinin sırası ve gizlenmesi.
 5. Mağaza banner'ları (mağaza kapsamlı izinle, platformun tanıdığı alanlarda).
 

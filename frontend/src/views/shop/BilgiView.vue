@@ -1,9 +1,12 @@
 <script setup>
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { BILGI_SAYFALARI, BILGI_ROTALARI, ILETISIM } from "../../content/bilgiSayfalari";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
+import { api } from "../../lib/api";
+import { sayfayiTanimla } from "../../lib/sayfaBilgisi";
+import { metniBolumlereCevir } from "../../lib/sayfaMetni";
 
 /*
  * Bütün bilgilendirme sayfalarını çizen tek görünüm.
@@ -18,7 +21,39 @@ const props = defineProps({
   anahtar: { type: String, required: true }
 });
 
-const sayfa = computed(() => BILGI_SAYFALARI[props.anahtar]);
+/*
+ * Panelden yayınlanmış metin varsa o gösterilir; yoksa (ya da sunucuya
+ * ulaşılamazsa) koddaki varsayılan metin. Yayınlanan metin yöneticinin
+ * kendi metnidir: "örnek metin" uyarısı yalnızca varsayılanda çıkar.
+ */
+const yayinda = ref(null);
+watch(
+  () => props.anahtar,
+  async (anahtar) => {
+    yayinda.value = null;
+    try {
+      const veri = await api.get(`/pages/${anahtar}`);
+      if (anahtar !== props.anahtar) return;
+      yayinda.value = veri;
+      sayfayiTanimla(veri.title, veri.description || undefined);
+    } catch {
+      yayinda.value = null;
+    }
+  },
+  { immediate: true }
+);
+
+const varsayilan = computed(() => BILGI_SAYFALARI[props.anahtar]);
+const sayfa = computed(() =>
+  yayinda.value
+    ? {
+        baslik: yayinda.value.title,
+        aciklama: yayinda.value.description,
+        bolumler: metniBolumlereCevir(yayinda.value.body),
+        ornekMetin: false
+      }
+    : varsayilan.value
+);
 
 /** Kenardaki "diğer sayfalar" listesi: bulunduğumuz sayfa hariç. */
 const digerleri = computed(() =>

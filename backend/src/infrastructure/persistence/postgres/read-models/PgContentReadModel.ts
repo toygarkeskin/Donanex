@@ -15,6 +15,32 @@ export class PgContentReadModel implements ContentReadModel {
     this.db = pool;
   }
 
+  /** Yönetilebilir sayfalar: kayıtlı olanların durumu (kayıt yoksa hiç gelmez). */
+  async listPages(): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT slug, title, status, version, published_at AS "publishedAt", updated_at AS "updatedAt" FROM site_pages`
+    );
+    return rows;
+  }
+
+  async getPage(slug: string): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT slug, title, description, body, status, version, published_at AS "publishedAt", updated_at AS "updatedAt"
+       FROM site_pages WHERE slug = $1`,
+      [slug]
+    );
+    return rows[0] || null;
+  }
+
+  async listPageRevisions(slug: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT version, title, description, body, status, actor_id AS "actorId", created_at AS "createdAt"
+       FROM site_page_revisions WHERE slug = $1 ORDER BY version DESC LIMIT 50`,
+      [slug]
+    );
+    return rows;
+  }
+
   /** Yönetim listesi: taslak, duraklatılmış ve arşivlenmiş dahil hepsi. */
   async listBanners(): Promise<Row[]> {
     const { rows } = await this.db.query(

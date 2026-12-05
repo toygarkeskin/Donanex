@@ -30,7 +30,10 @@ import {
   GetBannerAdminQuery,
   CreateBannerCommand,
   UpdateBannerCommand,
-  SetBannerStatusCommand
+  SetBannerStatusCommand,
+  SaveSitePageCommand,
+  ListSitePagesAdminQuery,
+  GetSitePageAdminQuery
 } from "../../../application/content";
 import {
   ListAdminOrdersQuery,
@@ -186,6 +189,19 @@ export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands"
       res.status(201).json(await commands.execute(new UploadContentImageCommand({ content: req.body }), req.context()));
     }
   );
+
+  router.get("/pages", requirePermission("content:manage"), async (req, res) => {
+    res.json({ items: await queries.ask(new ListSitePagesAdminQuery(), req.context()) });
+  });
+
+  router.get("/pages/:slug", requirePermission("content:manage"), async (req, res) => {
+    res.json(await queries.ask(new GetSitePageAdminQuery({ slug: yol(req, "slug") }), req.context()));
+  });
+
+  router.put("/pages/:slug", requirePermission("content:manage"), async (req, res) => {
+    const { version, ...data } = req.body ?? {};
+    res.json(await commands.execute(new SaveSitePageCommand({ slug: yol(req, "slug"), version, data }), req.context()));
+  });
 
   router.get("/banners", requirePermission("content:manage"), async (req, res) => {
     res.json({ items: await queries.ask(new ListBannersAdminQuery(), req.context()) });
