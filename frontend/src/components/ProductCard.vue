@@ -102,7 +102,7 @@ const adSiz = computed(() => {
     düşen ürün sayısındaki artış orandan değil, ızgaranın 4 sütuna çıkması ve
     iç boşlukların daralmasından geliyor.
   -->
-  <article class="card group flex flex-col overflow-hidden transition hover:shadow-md">
+  <article class="card group flex h-full min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
     <!--
       Tek fotoğraflı üründe eski hafif büyüme duruyor; çok fotoğraflıda
       büyüme kapalı, çünkü fare gezdikçe hem değişen hem büyüyen görsel
@@ -188,7 +188,7 @@ const adSiz = computed(() => {
         bilgi bu. Marka mavisiyle yazılıyor, böylece ızgarada göz fiyattan
         fiyata atlayabiliyor.
       -->
-      <p class="mt-1 text-lg font-bold leading-tight text-brand-600">{{ money(product.price) }}</p>
+      <p class="mt-1 text-lg font-bold leading-tight tabular-nums text-brand-600">{{ money(product.price) }}</p>
 
       <!-- "Son gelenler" şeridinde rafa çıkış zamanı: "2 gün önce". -->
       <p v-if="zamanGoster && product.publishedAt" class="text-xs text-ink-400">

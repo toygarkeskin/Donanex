@@ -47,7 +47,7 @@ function geri() {
     göründüğü her yerde bu tuş da görünüyor, ikisi birden kaybolunca
     masaüstü menüsü devralıyor.
   -->
-  <div v-if="gorunur" class="mx-auto w-full max-w-7xl px-4 pt-3 lg:hidden">
+  <div v-if="gorunur" class="kap pt-3 lg:hidden">
     <button
       type="button"
       class="-ml-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1.5 text-sm font-medium text-ink-500 hover:bg-ink-100 hover:text-ink-800"

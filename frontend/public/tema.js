@@ -13,7 +13,7 @@
     var kayitli = localStorage.getItem("tema");
     if (kayitli === "koyu") koyu = true;
     else if (kayitli === "acik") koyu = false;
-    else koyu = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    else koyu = false;
   } catch (e) {
     // Gizli pencerede localStorage erişimi hata verebilir: açık temada kal.
     koyu = false;
