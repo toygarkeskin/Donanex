@@ -50,6 +50,7 @@ import {
 import {
   GetStoreForMemberQuery,
   UpdateStoreCommand,
+  RegisterSubMerchantCommand,
   ListStoreMembersQuery,
   ManageStoreMemberCommand
 } from "../../../application/stores";
@@ -106,6 +107,18 @@ export function storePanelRoutes({
       req.context()
     );
     res.json({ ...store, message: "Mağaza bilgileri güncellendi." });
+  });
+
+  /**
+   * Ödeme hesabı (iyzico pazaryeri alt üye işyeri). IBAN ve kimlik/vergi
+   * numarası yalnızca sağlayıcıya gider, saklanmaz. Mağaza sahibi yapar.
+   */
+  router.post("/:storeId/payout-account", may("store:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new RegisterSubMerchantCommand({ storeId: yol(req, "storeId"), data: req.body }),
+      req.context()
+    );
+    res.status(201).json({ ...sonuc, message: "Ödeme hesabı kaydedildi." });
   });
 
   router.get("/:storeId/dashboard", may("order:read"), async (req, res) => {

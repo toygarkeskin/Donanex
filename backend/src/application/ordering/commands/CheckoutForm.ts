@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../domain/s
 import { requireUuid } from "../../../domain/shared/guards";
 import { OrderStatus } from "../../../domain/ordering/OrderStatus";
 import { markOrderPaid } from "../services/settlePayment";
+import { subMerchantShareCents } from "../../../domain/stores/SubMerchant";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, IdGenerator, OpaqueTokens, PaymentGateway, Row, UnitOfWork } from "../../shared/contracts";
 import type { Logger } from "../../shared/cqrs/logging";
@@ -63,6 +64,7 @@ export class StartCheckoutFormHandler implements Handler<StartCheckoutFormComman
   private readonly publicUrl: string;
   private readonly paymentsMode: string;
   private readonly buyerIdentityNumber: string;
+  private readonly marketplace: boolean;
 
   constructor(s: {
     unitOfWork: UnitOfWork;
@@ -72,6 +74,7 @@ export class StartCheckoutFormHandler implements Handler<StartCheckoutFormComman
     publicUrl: string;
     paymentsMode: string;
     paymentBuyerIdentityNumber?: string;
+    paymentMarketplace?: boolean;
   }) {
     this.unitOfWork = s.unitOfWork;
     this.paymentGateway = s.paymentGateway;
@@ -80,6 +83,7 @@ export class StartCheckoutFormHandler implements Handler<StartCheckoutFormComman
     this.publicUrl = s.publicUrl;
     this.paymentsMode = s.paymentsMode;
     this.buyerIdentityNumber = s.paymentBuyerIdentityNumber || KIMLIK_VARSAYILAN;
+    this.marketplace = s.paymentMarketplace === true;
   }
 
   async handle({ orderId, trackingCode, userId }: StartCheckoutFormCommand, context: UseCaseContext = {}): Promise<Row> {
@@ -104,6 +108,13 @@ export class StartCheckoutFormHandler implements Handler<StartCheckoutFormComman
     // Sepet toplamı siparişin ödenecek tutarına eşit olmalı (sağlayıcının kuralı: kalemler = price).
     if (toplam !== Number(order.totalCents) || !lines.length) {
       throw new ConflictError("Sipariş tutarı kalemlerle uyuşmuyor; ödeme başlatılamadı. Destek ekibine bildirin.");
+    }
+    // Pazaryeri: her kalemin mağaza payı (tutar − komisyon) mağazanın alt üye
+    // işyeri hesabına bölünür. Hesabı olmayan mağazanın kalemi tahsil edilmez.
+    if (this.marketplace && lines.some((l) => !l.subMerchantKey)) {
+      throw new ConflictError("Bu mağaza henüz ödeme almaya hazır değil. Siparişi daha sonra yeniden deneyin ya da destek ekibine bildirin.", {
+        reason: "store_not_payout_ready"
+      });
     }
 
     const adres = (contact.address ?? {}) as Row;
@@ -135,7 +146,18 @@ export class StartCheckoutFormHandler implements Handler<StartCheckoutFormComman
       },
       shippingAddress: adresSatiri,
       billingAddress: adresSatiri,
-      lines: lines.map((l) => ({ id: l.id as string, name: l.name as string, category: l.category as string, priceCents: Number(l.priceCents) }))
+      lines: lines.map((l) => ({
+        id: l.id as string,
+        name: l.name as string,
+        category: l.category as string,
+        priceCents: Number(l.priceCents),
+        ...(this.marketplace
+          ? {
+              subMerchantKey: l.subMerchantKey as string,
+              subMerchantPriceCents: subMerchantShareCents(Number(l.priceCents), Number(l.commissionBps ?? 0))
+            }
+          : {})
+      }))
     });
 
     // 2) Deneme kaydı: token'ın yalnızca özeti.
@@ -266,7 +288,13 @@ export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutForm
       });
       await repos.payments.recordItems(
         odemeId,
-        sonuc.items.map((i) => ({ orderItemId: i.itemId, providerTransactionId: i.paymentTransactionId, priceCents: i.priceCents }))
+        sonuc.items.map((i) => ({
+          orderItemId: i.itemId,
+          providerTransactionId: i.paymentTransactionId,
+          priceCents: i.priceCents,
+          subMerchantKey: i.subMerchantKey ?? null,
+          subMerchantPriceCents: i.subMerchantPriceCents ?? null
+        }))
       );
 
       if (order.status !== OrderStatus.PENDING_PAYMENT) {

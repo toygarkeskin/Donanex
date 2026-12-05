@@ -31,6 +31,7 @@ import * as AnalyticsQueries from "./queries/AnalyticsQueries";
 import * as ReviewOrderRisk from "./commands/ReviewOrderRisk";
 import * as CheckoutForm from "./commands/CheckoutForm";
 import * as ProviderRefunds from "./commands/ProviderRefunds";
+import * as ApprovePayouts from "./commands/ApprovePayouts";
 import * as ListProviderRefunds from "./queries/ListProviderRefunds";
 import * as ListMyOrders from "./queries/ListMyOrders";
 import * as GetMyOrder from "./queries/GetMyOrder";
@@ -71,6 +72,7 @@ export = defineContext({
     ProcessProviderRefunds: ProviderRefunds,
     RetryProviderRefund: ProviderRefunds,
     ResolveProviderRefund: ProviderRefunds,
+    ApprovePayouts,
   },
   queries: {
     GetCart,

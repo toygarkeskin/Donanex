@@ -4,7 +4,7 @@ import type { Logger, Services } from "../application/shared/contracts";
 import type { CommandBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
 
-import { ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../application/ordering";
+import { ApprovePayoutsCommand, ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../application/ordering";
 import { UNPAID_ORDER_TTL_MINUTES, GUEST_CART_TTL_MS } from "../application/identity/authPolicy";
 
 /**
@@ -42,6 +42,14 @@ export function startScheduler({
         return r.succeeded || r.failed || r.needsReview
           ? { Succeeded: r.succeeded, Failed: r.failed, NeedsReview: r.needsReview }
           : null;
+      }
+    },
+    {
+      // Pazaryeri hakedişi: iade süresi dolan kalemlerin mağaza payı sağlayıcıda onaylanır.
+      name: "approve-payouts",
+      run: async () => {
+        const r = await commands.execute<{ approved: number; failed: number }>(new ApprovePayoutsCommand({ limit: 50 }));
+        return r.approved || r.failed ? { Approved: r.approved, Failed: r.failed } : null;
       }
     },
     {

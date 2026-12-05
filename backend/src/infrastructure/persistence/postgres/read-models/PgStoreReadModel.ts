@@ -72,7 +72,11 @@ export class PgStoreReadModel implements StoreReadModel {
 
   async getForMember(storeId: string): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `SELECT ${PUBLIC}, s.status, s.contact_email AS "contactEmail", s.phone, s.tax_number AS "taxNumber"
+      `SELECT ${PUBLIC}, s.status, s.contact_email AS "contactEmail", s.phone, s.tax_number AS "taxNumber",
+              -- Ödeme hesabı (pazaryeri): anahtarın kendisi panele verilmez, yalnızca durum.
+              (s.iyzico_sub_merchant_key IS NOT NULL) AS "payoutAccountRegistered",
+              s.sub_merchant_type AS "payoutAccountType", s.payout_iban_last4 AS "payoutIbanLast4",
+              s.sub_merchant_registered_at AS "payoutAccountRegisteredAt"
        FROM stores s WHERE s.id = $1`,
       [storeId]
     );

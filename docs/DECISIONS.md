@@ -999,6 +999,14 @@ geçersiz olur.
 - Henüz yok: moderasyon durumları (bekliyor/reddedildi/gizli), düzenleme geçmişi, mağaza yanıtı, mağaza
   değerlendirmesi, ürün sorusunun ayrı etiketi. Sonraki dilimler.
 
+## 66. iyzico Pazaryeri: mağaza payı bölünür, hakediş iade süresinden sonra onaylanır
+
+**Karar (kullanıcı, 2026-11-30):** iyzico Pazaryeri, komisyon %10. Mağaza alt üye işyeri olarak bir kez
+kaydolur; IBAN, TCKN ve vergi numarası yalnızca iyzico'ya gider, Donanex anahtar, tür ve IBAN'ın son 4
+hanesini tutar (veri en aza indirme; alıcı TCKN'si de toplanmıyor, madde 64). Ödeme hesabı olmayan
+mağazanın ürünü kartla tahsil edilmez: para yanlış hesaba gidip sonradan elle dağıtılmasın. Mağaza payı
+teslimden 14 gün sonra (iade süresi) ve açık iade/garanti yokken onaylanır: onaylanmış payın iadesi
+mağazadan geri istenmek zorunda kalınmasın.
 
 ## 67. Medya kütüphanesi: ortak, kapsamlı, arşivlenen görsel temeli
 
@@ -1020,5 +1028,5 @@ görseli buradan seçer, kendi yükleme ucunu yazmaz.
 - **Henüz yok:** kategori görseli (`categories.image_url` sütunu yok; kategori oturumu ekleyince kullanım
   sorgusuna kol eklenir), banner/slider ve bilgi sayfası bağlantıları, görsel yeniden boyutlandırma/WebP dönüşümü,
   arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
-- **Numara çakışması:** 031 ve karar 67 seçildi (test 028, pazaryeri 028, içerik yönetimi 029 ve kararları 66
+- **Numara çakışması:** 031 ve karar 67 seçildi (test 028 ve 029, içerik yönetimi dalı 029 ve karar 66
   kullanıyor); birleştirirken sıra gerekirse yeniden numaralanır.
