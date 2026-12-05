@@ -70,11 +70,20 @@ import {
   ResolveSystemErrorCommand
 } from "../../../application/system";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
+import { registerMediaRoutes } from "./media.routes";
 
 /** Sistem yöneticisi paneli. Her uç ayrı ayrı izin ister. */
-export function adminRoutes({ commands, queries }: Pick<RouteContext, "commands" | "queries">): Router {
+export function adminRoutes({ commands, queries, limiters }: Pick<RouteContext, "commands" | "queries" | "limiters">): Router {
   const router = Router();
   router.use(requireAuth);
+
+  // Medya kütüphanesi: PLATFORM kapsamı (bağlamsız izin: yalnız global rol karşılar).
+  registerMediaRoutes(
+    router,
+    { commands, queries },
+    { storeIdOf: () => null, may: (permission) => requirePermission(permission), uploadLimiter: limiters.mediaUpload },
+    "/media"
+  );
 
   router.get("/dashboard", requirePermission("system:settings"), async (req, res) => {
     res.json(await queries.ask(new GetDashboardQuery({ scope: "admin" }), req.context()));

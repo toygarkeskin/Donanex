@@ -31,8 +31,9 @@ import notifications = require("../application/notifications");
 import feedback = require("../application/feedback");
 import content = require("../application/content");
 import system = require("../application/system");
+import media = require("../application/media");
 
-const MODULES = [identity, stores, catalog, ordering, support, notifications, feedback, content, system];
+const MODULES = [identity, stores, catalog, ordering, support, notifications, feedback, content, system, media];
 
 import { PgUnitOfWork } from "../infrastructure/persistence/postgres/PgUnitOfWork";
 import { PgCatalogReadModel } from "../infrastructure/persistence/postgres/read-models/PgCatalogReadModel";
@@ -58,6 +59,7 @@ import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-mod
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
 import { PgNotificationReadModel } from "../infrastructure/persistence/postgres/read-models/PgNotificationReadModel";
 import { PgFeedbackReadModel } from "../infrastructure/persistence/postgres/read-models/PgFeedbackReadModel";
+import { PgMediaReadModel } from "../infrastructure/persistence/postgres/read-models/PgMediaReadModel";
 import { PgContentReadModel } from "../infrastructure/persistence/postgres/read-models/PgContentReadModel";
 import { PgDashboardReadModel } from "../infrastructure/persistence/postgres/read-models/PgDashboardReadModel";
 import { PgHealthReadModel } from "../infrastructure/persistence/postgres/read-models/PgHealthReadModel";
@@ -142,6 +144,7 @@ export function buildContainer(
     contentReadModel: new PgContentReadModel(pool),
     dashboardReadModel: new PgDashboardReadModel(pool),
     healthReadModel: new PgHealthReadModel(pool),
+    mediaReadModel: new PgMediaReadModel(pool),
 
     // güvenlik
     tokenIssuer: new RsaTokenIssuer({
