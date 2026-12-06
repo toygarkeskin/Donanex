@@ -85,7 +85,7 @@ watch(storeId, yukle);
       <div v-else class="card mt-3 overflow-x-auto">
         <table class="w-full text-left text-sm">
           <thead class="text-xs uppercase text-ink-500">
-            <tr><th class="p-3">Tedarikçi</th><th class="p-3">Kabul</th><th class="p-3">Adet</th><th class="p-3">Ürün çeşidi</th><th class="p-3">Toplam alış</th><th class="p-3">Kabul aralığı (gün)</th><th class="p-3">Son kabul</th></tr>
+            <tr><th class="p-3">Tedarikçi</th><th class="p-3">Kabul</th><th class="p-3">Adet</th><th class="p-3">Ürün çeşidi</th><th class="p-3">Toplam alış</th><th class="p-3">Kabul aralığı (gün)</th><th class="p-3">Sipariş (alınan/verilen)</th><th class="p-3">Ort. teslim (gün)</th><th class="p-3">Zamanında</th><th class="p-3">Son kabul</th></tr>
           </thead>
           <tbody class="divide-y divide-ink-200">
             <tr v-for="t in tedarikciler" :key="t.id" :class="t.active ? '' : 'text-ink-500'">
@@ -93,6 +93,9 @@ watch(storeId, yukle);
               <td class="p-3">{{ t.receipts }}</td><td class="p-3">{{ t.totalQuantity }}</td><td class="p-3">{{ t.products }}</td>
               <td class="p-3">{{ money(t.totalCost) }}</td>
               <td class="p-3">{{ t.avgDaysBetweenReceipts ?? "—" }}</td>
+              <td class="p-3">{{ t.ordersReceived }}/{{ t.ordersPlaced }}</td>
+              <td class="p-3">{{ t.avgLeadDays ?? "—" }}</td>
+              <td class="p-3">{{ t.onTimePercent == null ? "—" : "%" + t.onTimePercent }}</td>
               <td class="p-3">{{ t.lastReceiptAt ? formatDate(t.lastReceiptAt) : "—" }}</td>
             </tr>
           </tbody>

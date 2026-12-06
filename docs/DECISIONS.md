@@ -1255,5 +1255,15 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Yetki:** `catalog:product:write` (mal kabulle aynı; alış fiyatı içerir). Her sorgu mağazaya bağlı; müşteri 403, oturumsuz 401.
 - **Ekran:** panelde "Satın alma siparişi": liste, taslak formu, detay, "Siparişi ver", "Kalanı mal kabul et", iptal.
 - **Yapılmayan:** tedarikçiye e-posta/PDF gönderimi, onay (iki imza) akışı, siparişte KDV/iskonto, teslim süresi raporu
-  (artık beklenen tarih var, ama rapora henüz bağlanmadı).
+  yoktu; karar 84 ile eklendi.
 - **Test:** \`api.test.ts\` "satın alma siparişi".
+
+## 84. Tedarikçi performansına sipariş göstergeleri
+
+- **Karar:** `supplier-performance` yanıtına tedarikçi başına `ordersPlaced` (verilen ve alınan siparişler), `ordersReceived`, `avgLeadDays`
+  (verilme anından siparişin tamamen karşılandığı ana ortalama gün) ve `onTimePercent` eklendi.
+- **Zamanında:** yalnız beklenen teslim tarihi girilmiş ve tamamen alınmış siparişler sayılır; sipariş, son kabulün
+  (Europe/Istanbul günü) beklenen tarihe kadar gerçekleşmesiyle zamanında kabul edilir. Tarihi olmayan sipariş orana girmez, hiç
+  örnek yoksa değer boştur (sıfır değil).
+- **Sınır:** kısmi teslimat siparişin tamamı gelene kadar "teslim" sayılmaz; tedarikçi yalnız ilk partiyi zamanında verse de oran düşebilir.
+- **Test:** `api.test.ts` "satın alma siparişi".

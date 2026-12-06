@@ -5514,11 +5514,28 @@ test("satın alma siparişi: taslak, verildi, kısmi kabul, kalan adet aşılmaz
   assert.equal(await b.stokOku(), 4);
   assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 1))).status, 409, "alınmış siparişe kabul bağlanamaz");
 
+  // Tedarikçi performansı: sipariş sayıları ve teslim süresi (beklenen tarih verilmediği için zamanında oranı boş).
+  const perf = ((await magazaci.get(`${yol}/supplier-performance`)).data.items as Row[]).find((x) => x.id === ted.data.id)!;
+  assert.equal(perf.ordersPlaced, 1);
+  assert.equal(perf.ordersReceived, 1);
+  assert.ok(perf.avgLeadDays !== null && perf.avgLeadDays >= 0);
+  assert.equal(perf.onTimePercent, null);
+
   // İptal: verilmiş ama kabul görmemiş sipariş iptal edilir, tekrar iptal geçmez.
   const ikinci = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [kalemler[0]] });
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "ordered" })).status, 200);
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "cancelled" })).status, 200);
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "cancelled" })).status, 400);
+
+  // Beklenen tarihi olan sipariş zamanında gelirse oran %100 olur.
+  const yarin = new Date(Date.now() + 36 * 3600_000).toISOString().slice(0, 10);
+  const zamanli = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, expectedDate: yarin, items: [kalemler[1]] });
+  assert.equal(zamanli.status, 201, JSON.stringify(zamanli.data));
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${zamanli.data.id}/status`, { status: "ordered" })).status, 200);
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, { supplierId: ted.data.id, purchaseOrderId: zamanli.data.id, items: [{ productId: b.urun.id, quantity: 4, unitCost: "3.50" }] })).status, 201);
+  const perf2 = ((await magazaci.get(`${yol}/supplier-performance`)).data.items as Row[]).find((x) => x.id === ted.data.id)!;
+  assert.equal(perf2.ordersReceived, 2);
+  assert.equal(perf2.onTimePercent, 100);
 
   // Liste ve süzgeç
   const liste = (await magazaci.get(`${yol}/purchase-orders?status=cancelled`)).data.items as Row[];

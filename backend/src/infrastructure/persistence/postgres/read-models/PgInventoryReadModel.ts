@@ -176,7 +176,13 @@ export class PgInventoryReadModel implements InventoryReadModel {
               MAX(r.created_at) AS "lastReceiptAt",
               CASE WHEN COUNT(DISTINCT r.id) > 1
                    THEN ROUND(EXTRACT(EPOCH FROM (MAX(r.created_at) - MIN(r.created_at))) / 86400.0 / (COUNT(DISTINCT r.id) - 1), 1)::float
-              END AS "avgDaysBetweenReceipts"
+              END AS "avgDaysBetweenReceipts",
+              (SELECT COUNT(*)::int FROM purchase_orders o WHERE o.supplier_id = s.id AND o.status IN ('ordered', 'received')) AS "ordersPlaced",
+              (SELECT COUNT(*)::int FROM purchase_orders o WHERE o.supplier_id = s.id AND o.status = 'received') AS "ordersReceived",
+              (SELECT ROUND(AVG(EXTRACT(EPOCH FROM (o.closed_at - o.ordered_at)) / 86400.0)::numeric, 1)::float
+                 FROM purchase_orders o WHERE o.supplier_id = s.id AND o.status = 'received') AS "avgLeadDays",
+              (SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE (o.closed_at AT TIME ZONE 'Europe/Istanbul')::date <= o.expected_date) / NULLIF(COUNT(*), 0))::int
+                 FROM purchase_orders o WHERE o.supplier_id = s.id AND o.status = 'received' AND o.expected_date IS NOT NULL) AS "onTimePercent"
        FROM suppliers s
        LEFT JOIN goods_receipts r ON r.supplier_id = s.id
        LEFT JOIN goods_receipt_items i ON i.receipt_id = r.id
