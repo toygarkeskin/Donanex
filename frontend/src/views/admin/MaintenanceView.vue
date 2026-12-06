@@ -1,0 +1,89 @@
+<script setup>
+import { onMounted, reactive, ref } from "vue";
+import { api } from "../../lib/api";
+import { useToastStore } from "../../stores/toast";
+import { bakimYukle } from "../../lib/footerAyari";
+import PageHeader from "../../components/PageHeader.vue";
+import LoadingBlock from "../../components/LoadingBlock.vue";
+import FormField from "../../components/FormField.vue";
+import AlertBox from "../../components/AlertBox.vue";
+
+/*
+ * Bakım modu (platform). "Yayında" = bakım AÇIK: ziyaretçiler siteyi gezebilir,
+ * ama sepet, sipariş, hesap ve mağaza paneli gibi yazma işlemleri geçici olarak
+ * kapanır. Yönetim paneli ve giriş açık kalır, bakımı buradan kapatırsınız.
+ * Açma ve kapama sürüm geçmişine ve denetim kaydına düşer.
+ */
+const toast = useToastStore();
+const loading = ref(true);
+const saving = ref(false);
+const kayitVar = ref(false);
+const gecmis = ref([]);
+const form = reactive({ message: "", acik: false, version: 0 });
+const VARSAYILAN = "Kısa bir bakım çalışması yapıyoruz. Sepet ve sipariş işlemleri geçici olarak kapalı; birazdan tekrar deneyin.";
+
+async function load() {
+  loading.value = true;
+  try {
+    const { setting, revisions } = await api.get("/admin/site-settings/maintenance");
+    gecmis.value = revisions;
+    kayitVar.value = setting.version > 0;
+    form.message = kayitVar.value ? setting.data.message : VARSAYILAN;
+    form.acik = kayitVar.value && setting.status === "published";
+    form.version = kayitVar.value ? setting.version : 0;
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function kaydet() {
+  saving.value = true;
+  try {
+    await api.put("/admin/site-settings/maintenance", {
+      version: form.version || undefined,
+      status: form.acik ? "published" : "draft",
+      data: { message: form.message }
+    });
+    toast.success(form.acik ? "Bakım modu AÇIK." : "Bakım modu kapalı.");
+    await load();
+    await bakimYukle();
+  } catch (error) {
+    toast.error(error.message);
+    if (/değiştirildi|bulunamadı/.test(error.message)) await load();
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <div>
+    <PageHeader title="Bakım modu" description="Açıkken ziyaretçiler gezebilir ama sepet ve sipariş geçici olarak kapanır." />
+    <LoadingBlock v-if="loading" :rows="3" />
+    <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="kaydet">
+      <p class="text-sm text-ink-600">
+        Durum: <strong>{{ form.acik ? "Bakım AÇIK" : "Kapalı" }}</strong>
+        <span v-if="kayitVar"> · sürüm {{ form.version }}</span>
+      </p>
+      <AlertBox v-if="form.acik" tone="warn">Bakım açık: müşteriler şu anda sipariş veremiyor.</AlertBox>
+      <FormField id="bk-mesaj" label="Ziyaretçiye gösterilen mesaj" hint="Sitenin en üstünde şerit olarak görünür. En fazla 200 karakter.">
+        <textarea id="bk-mesaj" v-model="form.message" class="field" rows="3" maxlength="200" required></textarea>
+      </FormField>
+      <label class="flex items-center gap-2 text-sm font-medium text-ink-900">
+        <input v-model="form.acik" type="checkbox" class="h-4 w-4" />
+        Bakım modunu aç
+      </label>
+      <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
+      <div v-if="gecmis.length">
+        <h3 class="text-sm font-semibold text-ink-900">Geçmiş</h3>
+        <ul class="mt-2 divide-y divide-ink-200 text-sm text-ink-600">
+          <li v-for="r in gecmis" :key="r.version" class="py-2">
+            Sürüm {{ r.version }} · {{ new Date(r.createdAt).toLocaleString("tr-TR") }} · {{ r.status === "published" ? "AÇIK" : "kapalı" }}
+          </li>
+        </ul>
+      </div>
+    </form>
+  </div>
+</template>

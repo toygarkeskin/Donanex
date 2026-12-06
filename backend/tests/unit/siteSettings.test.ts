@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { ConflictError, ForbiddenError, ValidationError } from "../../src/domain/shared/errors";
-import { requireSafeLink, requireSiteSettingKey, validateFooter, validateHeader, validateSiteSetting } from "../../src/domain/content/SiteSettings";
+import { requireSafeLink, requireSiteSettingKey, validateFooter, validateHeader, validateMaintenance, validateSiteSetting } from "../../src/domain/content/SiteSettings";
 import { SaveSiteSettingCommand, SaveSiteSettingHandler } from "../../src/application/content/commands/SiteSettings";
 
 const GECERLI = {
@@ -83,4 +83,13 @@ test("üst menü: yalnız site içi yol, 1–8 bağlantı, bilinen simge", () =>
   assert.throws(() => validateHeader({ links: Array.from({ length: 9 }, () => ({ label: "x", href: "/x" })) }), ValidationError);
   assert.throws(() => validateHeader({ links: [{ label: "X", href: "/x", icon: "<img>" }] }), ValidationError);
   assert.equal(validateSiteSetting("header", { data: { links: [{ label: "A", href: "/a" }] }, status: "published" }).status, "published");
+});
+
+test("site ayarı: bakım mesajı varsayılana düşer, uzun mesaj ve geçersiz belge reddedilir", () => {
+  assert.ok(validateMaintenance({}).message.length > 10);
+  assert.equal(validateMaintenance({ message: "  Kısa bakım.  " }).message, "Kısa bakım.");
+  assert.throws(() => validateMaintenance({ message: "x".repeat(201) }), ValidationError);
+  assert.throws(() => validateMaintenance([]), ValidationError);
+  assert.equal(requireSiteSettingKey("maintenance"), "maintenance");
+  assert.equal(validateSiteSetting("maintenance", { status: "published" }).status, "published");
 });

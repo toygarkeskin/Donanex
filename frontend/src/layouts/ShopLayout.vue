@@ -11,7 +11,7 @@ import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
 import { PROJE } from "../content/sirketBilgisi";
-import { footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
+import { bakimMesaji, bakimYukle, footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
 
 /*
  * Footer, güven şeridi, iletişim ve sosyal medya panelden yönetilir
@@ -97,9 +97,13 @@ function tusaBasildi(olay) {
   menuOpen.value = false;
 }
 
+let bakimSayaci = null;
+
 onMounted(() => {
   footerYukle();
   menuYukle();
+  bakimYukle();
+  bakimSayaci = setInterval(bakimYukle, 60000);
   // Sepet kayıtsız kullanıcı için de yüklenir.
   if (!cart.loaded) cart.load().catch(() => {});
   document.addEventListener("click", disaridaTiklandi);
@@ -107,6 +111,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  clearInterval(bakimSayaci);
   document.removeEventListener("click", disaridaTiklandi);
   document.removeEventListener("keydown", tusaBasildi);
 });
@@ -157,6 +162,9 @@ async function signOut() {
       karartmanın altında kalıyordu. Başlığın kendisinin aydınlık kalması
       zaten istenen davranış: kullanıcı nereden açtığını görüyor.
     -->
+    <div v-if="bakimMesaji" role="status" class="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-900">
+      {{ bakimMesaji }}
+    </div>
     <header
       class="sticky top-0 border-b border-ink-200 bg-surface/95 backdrop-blur"
       :class="menuOpen ? 'z-50' : 'z-30'"

@@ -10,7 +10,7 @@ import { requireInternalPath } from "./Banner";
  * gelir. Bağlantılar yalnızca site içi yol ya da izinli sitelerde https adresi
  * olabilir: javascript:, data:, http: ve "//dis.adres" biçimleri reddedilir.
  */
-export const SITE_SETTING_KEYS = ["footer", "header"] as const;
+export const SITE_SETTING_KEYS = ["footer", "header", "maintenance"] as const;
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 
 export const SITE_SETTING_STATUSES = ["draft", "published"] as const;
@@ -132,7 +132,23 @@ export function validateHeader(input: unknown): HeaderDocument {
   return Object.freeze({ links });
 }
 
-export type SiteDocument = FooterDocument | HeaderDocument;
+export interface MaintenanceDocument {
+  readonly message: string;
+}
+
+/**
+ * Bakım modu: yayındaysa (status = published) site AÇIK bakımdadır; taslak ya da
+ * kayıt yokken kapalıdır. Belgede yalnızca ziyaretçiye gösterilen mesaj var;
+ * açık/kapalı durumu yayın durumundan gelir, böylece sürüm geçmişi ve denetim
+ * kaydı her açma/kapamayı kendiliğinden tutar.
+ */
+export function validateMaintenance(input: unknown): MaintenanceDocument {
+  const d = obj(input ?? {}, "Bakım ayarı");
+  const message = optionalText(d.message, "Bakım mesajı", 200) ?? "";
+  return Object.freeze({ message: message || "Kısa bir bakım çalışması yapıyoruz. Sepet ve sipariş işlemleri geçici olarak kapalı; birazdan tekrar deneyin." });
+}
+
+export type SiteDocument = FooterDocument | HeaderDocument | MaintenanceDocument;
 
 export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknown; status?: unknown } | null): { data: SiteDocument; status: SiteSettingStatus } {
   const status = String(input?.status ?? "draft") as SiteSettingStatus;
@@ -142,5 +158,7 @@ export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknow
       return { data: validateFooter(input?.data), status };
     case "header":
       return { data: validateHeader(input?.data), status };
+    case "maintenance":
+      return { data: validateMaintenance(input?.data), status };
   }
 }

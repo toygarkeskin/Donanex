@@ -7,6 +7,7 @@ import { requestContext, accessLog, requestMetrics, type ChildLogger } from "./m
 import { authenticate } from "./middleware/authenticate";
 import { cartSession } from "./middleware/cartSession";
 import { originGuard } from "./middleware/originGuard";
+import { maintenance } from "./middleware/maintenance";
 import { paymentProviderRoutes } from "./routes/payments.routes";
 import { createRateLimiters, type RateLimitRedisClient } from "./middleware/rateLimiters";
 import { createErrorHandler, notFoundHandler } from "./middleware/errorHandler";
@@ -139,6 +140,7 @@ export function createApp({
   });
   api.use(limiters.api);
   api.use(originGuard);
+  api.use(maintenance(queries));
   api.use((req, res, next) => (BULK_IMPORT.test(req.path) ? largeJson : json)(req, res, next));
   api.use(authenticate({ tokenIssuer: services.tokenIssuer, queries }));
   api.use(cartSession({ cookieSecure: config.cookieSecure }));

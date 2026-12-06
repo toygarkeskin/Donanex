@@ -63,6 +63,7 @@ const adminLinks = [
   { name: "admin-banners", label: "Banner'lar", icon: "belge" },
   { name: "admin-header-menu", label: "Üst menü", icon: "belge" },
   { name: "admin-site-settings", label: "Footer", icon: "belge" },
+  { name: "admin-maintenance", label: "Bakım modu", icon: "belge" },
   { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar" },
   { name: "admin-orders", label: "Siparişler", icon: "kargo" },
   { name: "admin-analytics", label: "Analitik", icon: "panel" },

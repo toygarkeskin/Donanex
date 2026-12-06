@@ -92,3 +92,19 @@ export async function menuYukle(zorla = false) {
     // 404 = panelde yayın yok: varsayılan kalır.
   }
 }
+
+/*
+ * Bakım modu: yayındaki "maintenance" ayarı varsa vitrinde şerit gösterilir
+ * (sunucu o sırada sepet ve sipariş gibi yazma isteklerini 503 ile durdurur).
+ * Ayar yoksa ya da taslaksa 404 gelir ve şerit görünmez.
+ */
+export const bakimMesaji = ref("");
+
+export async function bakimYukle() {
+  try {
+    const { data } = await api.get("/site-settings/maintenance");
+    bakimMesaji.value = typeof data?.message === "string" ? data.message : "";
+  } catch {
+    bakimMesaji.value = "";
+  }
+}

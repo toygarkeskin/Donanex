@@ -5297,6 +5297,32 @@ const FOOTER_ORNEK = {
   social: [{ label: "Instagram", url: "https://www.instagram.com/donanex" }]
 };
 
+test("bakım modu: yayındayken yazma istekleri 503, gezinme ve yönetim sürer; taslağa çekilince site açılır", opts, async () => {
+  const admin = await adminGirisi();
+  const sahteUrun = { productId: "00000000-0000-4000-8000-000000000000", quantity: 1 };
+  // Kapalıyken sepet ucu bakım yüzünden değil, iş kuralı yüzünden hata verir (503 değil).
+  assert.notEqual((await anon.post("/api/cart/items", sahteUrun)).status, 503);
+
+  const taslak = await admin.put("/api/admin/site-settings/maintenance", { data: { message: "Kısa bakım." } });
+  assert.equal(taslak.status, 200, JSON.stringify(taslak.data));
+  assert.notEqual((await anon.post("/api/cart/items", sahteUrun)).status, 503, "taslak bakımı açmaz");
+
+  const yayin = await admin.put("/api/admin/site-settings/maintenance", { version: 1, status: "published", data: { message: "Kısa bakım." } });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+  const engel = await anon.post("/api/cart/items", sahteUrun);
+  assert.equal(engel.status, 503);
+  assert.equal(engel.data.error, "maintenance");
+  assert.equal(engel.data.message, "Kısa bakım.");
+  assert.equal((await anon.post("/api/orders", {})).status, 503);
+  // Gezinme ve yönetim sürer; yönetici bakımı kapatabilir.
+  assert.equal((await anon.get("/api/site-settings/maintenance")).status, 200);
+  assert.equal((await anon.get("/api/products")).status, 200);
+  assert.equal((await admin.get("/api/admin/site-settings/maintenance")).status, 200);
+
+  assert.equal((await admin.put("/api/admin/site-settings/maintenance", { version: 2, status: "draft", data: { message: "Kısa bakım." } })).status, 200);
+  assert.notEqual((await anon.post("/api/cart/items", sahteUrun)).status, 503, "taslağa çekilince site açılır");
+});
+
 test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {
   const admin = await adminGirisi();
   // Panel boşken vitrin 404 verir: istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.
