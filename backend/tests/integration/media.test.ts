@@ -212,3 +212,23 @@ test("medya izinleri tohumlandı: sahip tam, çalışan yalnız okur ve yükler"
   assert.equal(by("SYSTEM_ADMIN").length, 4);
   assert.equal(by("CUSTOMER").length, 0);
 });
+
+test("kategori görseli ve banner kullanımı da sayılır; kullanımdaki medya arşivlenemez", opts, async () => {
+  const kat = await admin.upload("/api/admin/media", pngOf(400, 300, 21), "image/png", hdr());
+  const ban = await admin.upload("/api/admin/media", pngOf(1200, 500, 22), "image/png", hdr());
+
+  await app.pool.query("INSERT INTO categories (id, slug, name, image_url) VALUES (gen_random_uuid(), 'medya-test-kat', 'Medya Test Kategorisi', $1)", [kat.data.media.url]);
+  await app.pool.query(
+    `INSERT INTO banners (placement, title, target_path, image_url, image_alt, image_rights)
+     VALUES ('home-hero', 'Medya Test Banner', '/urunler', $1, 'alt', 'Donanex')`,
+    [ban.data.media.url]
+  );
+
+  const k = await admin.get(`/api/admin/media/${kat.data.media.id}/usage`);
+  assert.ok(k.data.usage.some((u: { kind: string }) => u.kind === "category"));
+  const b = await admin.get(`/api/admin/media/${ban.data.media.id}/usage`);
+  assert.ok(b.data.usage.some((u: { kind: string }) => u.kind === "banner"));
+
+  assert.equal((await admin.post(`/api/admin/media/${kat.data.media.id}/archive`, {})).status, 409);
+  assert.equal((await admin.post(`/api/admin/media/${ban.data.media.id}/archive`, {})).status, 409);
+});

@@ -264,7 +264,7 @@ Marka, banner, bilgi sayfası ve ürün görselleri için ortak, kapsamlı küt�
 | `POST …/media` | `media:upload` | Gövde **ham ikili** (PNG/JPEG/WebP). Açıklayıcı alanlar URL kodlu başlıklarda: `X-Dosya-Adi`, `X-Alt-Metin`, `X-Etiketler` (virgüllü), `X-Kaynak`, `X-Hak-Durumu` (`unknown|owned|licensed|permission`). 201; aynı içerik aynı kapsamda varsa **200** + `duplicate: true` ve mevcut kayıt |
 | `PATCH …/media/:mediaId` | `media:update` | `altText`, `tags`, `source`, `rightsStatus`; gönderilmeyen alan kalır. Arşivli kayıt 409 |
 | `POST …/media/:mediaId/archive` | `media:archive` | Silmez, arşivler. Bir ürün/marka/mağaza kullanıyorsa **409**. Tekrarı sessizce başarılı |
-| `GET …/media/:mediaId/usage` | `media:read` | `{ media, usage: [{ kind: product|brand|store, id, name, field }] }` |
+| `GET …/media/:mediaId/usage` | `media:read` | `{ media, usage: [{ kind: product|brand|store|category|banner, id, name, field }] }` |
 
 Kayıt: `id, storeId (null=platform), url (/yuklenen/<ad>), originalName, mimeType, sizeBytes, width, height, altText, tags, source, rightsStatus, publishable, createdAt, archivedAt`.
 

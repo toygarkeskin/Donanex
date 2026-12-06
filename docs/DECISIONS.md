@@ -1053,8 +1053,9 @@ görseli buradan seçer, kendi yükleme ucunu yazmaz.
 - **Silme yok, arşiv var:** kullanımda olan medya arşivlenemez (409). Kullanım sorgusu hem arşiv denetiminde hem
   kullanım ekranında aynı SQL'dir. Dosya diskte kalır.
 - **Çift yükleme:** aynı kapsamda aynı içerik tek kayıt (200 + `duplicate`).
-- **Henüz yok:** kategori görseli (`categories.image_url` sütunu yok; kategori oturumu ekleyince kullanım
-  sorgusuna kol eklenir), banner/slider ve bilgi sayfası bağlantıları, görsel yeniden boyutlandırma/WebP dönüşümü,
+- **Kullanım kolları:** ürün, marka, mağaza, kategori görseli ve banner görselleri (kategori/banner 2. dilimle
+  geldi). Panellerin görsel seçicisini medya kütüphanesine bağlamak sonraki iştir.
+- **Henüz yok:** bilgi sayfası bağlantısı, görsel yeniden boyutlandırma/WebP dönüşümü,
   arşivden geri alma, nesne depolama (S3) — sonraki dilimler.
 - **Numara çakışması:** 032 ve karar 69 oldu (test dalı 031 ve karar 68'e kadar kullanıyor, birleştirmede kaydırıldı); sıra gerekirse yeniden numaralanır.
 
