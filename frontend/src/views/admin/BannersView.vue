@@ -1,7 +1,8 @@
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { api } from "../../lib/api";
 import { useToastStore } from "../../stores/toast";
+import { useAuthStore } from "../../stores/auth";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import EmptyState from "../../components/EmptyState.vue";
@@ -16,6 +17,10 @@ import FormField from "../../components/FormField.vue";
  * sayfa eski, kategori tabanlı kaydırıcıyı gösterir.
  */
 const toast = useToastStore();
+const auth = useAuthStore();
+// Yayına alma ayrı yetkidir (content:publish); şimdilik yalnız sistem yöneticisinde. Sunucu zaten denetler, burada yalnız düğme gizlenir.
+const yayinlayabilir = computed(() => auth.roles.includes("SYSTEM_ADMIN"));
+const adimlar = (durum) => ADIMLAR[durum].filter(([hedef]) => hedef !== "published" || yayinlayabilir.value);
 const items = ref([]);
 const loading = ref(true);
 const saving = ref(false);
@@ -23,7 +28,9 @@ const uploading = ref("");
 const editing = ref(null); // null = liste; "yeni" ya da banner kaydı
 const gecmis = ref([]);
 
+const PLACEMENTS = { home_hero: "Ana sayfa üst kaydırıcı", home_strip: "Ana sayfa şeridi (kategorilerin üstü)" };
 const bos = () => ({
+  placement: "home_hero",
   title: "",
   eyebrow: "",
   subtitle: "",
@@ -93,7 +100,7 @@ function duzenle(b) {
 function surumuYukle(r) {
   const d = r.data;
   Object.assign(form, {
-    title: d.title, eyebrow: d.eyebrow ?? "", subtitle: d.subtitle ?? "", ctaLabel: d.ctaLabel ?? "",
+    placement: d.placement ?? "home_hero", title: d.title, eyebrow: d.eyebrow ?? "", subtitle: d.subtitle ?? "", ctaLabel: d.ctaLabel ?? "",
     targetPath: d.targetPath, imageUrl: d.imageUrl, imageMobileUrl: d.imageMobileUrl ?? "", imageAlt: d.imageAlt,
     imageRights: d.imageRights, priority: d.priority, sortOrder: d.sortOrder,
     startsAt: yerele(d.startsAt), endsAt: yerele(d.endsAt)
@@ -120,6 +127,7 @@ async function kaydet() {
   saving.value = true;
   try {
     const govde = {
+      placement: form.placement,
       title: form.title,
       eyebrow: form.eyebrow,
       subtitle: form.subtitle,
@@ -174,6 +182,11 @@ onMounted(load);
     <form v-if="editing" class="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]" @submit.prevent="kaydet">
       <div class="card space-y-4 p-5">
         <h2 class="text-base font-semibold text-ink-900">{{ editing === "yeni" ? "Yeni banner" : "Banner düzenle" }}</h2>
+        <FormField id="b-alan" label="Gösterim alanı">
+          <select id="b-alan" v-model="form.placement" class="field">
+            <option v-for="(ad, kod) in PLACEMENTS" :key="kod" :value="kod">{{ ad }}</option>
+          </select>
+        </FormField>
         <FormField id="b-baslik" label="Başlık" required>
           <input id="b-baslik" v-model="form.title" class="field" maxlength="120" required />
         </FormField>
@@ -274,12 +287,12 @@ onMounted(load);
           <p class="truncate font-medium text-ink-900">{{ b.title }}</p>
           <p class="text-xs text-ink-500">
             {{ DURUM[b.status] }}<template v-if="b.status === 'published'"> · {{ b.live ? "şu an vitrinde" : "vitrinde değil (zaman penceresi dışında)" }}</template>
-            · öncelik {{ b.priority }} · {{ b.targetPath }}
+            · {{ PLACEMENTS[b.placement] ?? b.placement }} · öncelik {{ b.priority }} · {{ b.targetPath }}
           </p>
           <p v-if="b.startsAt || b.endsAt" class="text-xs text-ink-500">{{ goster(b.startsAt) || "hemen" }} – {{ goster(b.endsAt) || "süresiz" }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button v-for="[hedef, etiket] in ADIMLAR[b.status]" :key="hedef" type="button" class="btn-secondary" @click="durumDegistir(b, hedef)">{{ etiket }}</button>
+          <button v-for="[hedef, etiket] in adimlar(b.status)" :key="hedef" type="button" class="btn-secondary" @click="durumDegistir(b, hedef)">{{ etiket }}</button>
           <button v-if="b.status !== 'archived'" type="button" class="btn-ghost" @click="duzenle(b)">Düzenle</button>
         </div>
       </li>

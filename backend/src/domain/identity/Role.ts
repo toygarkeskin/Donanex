@@ -8,12 +8,14 @@ import { ALL_PERMISSIONS, type PermissionCode } from "./Permission";
  *  SYSTEM_ADMIN  — her şeye yetkili, sistem genelinde
  *  STORE_OWNER   — kendi mağazasının sahibi; yalnızca kendi mağazasında yetkili
  *  STORE_STAFF   — mağaza çalışanı; ürün ve sipariş işler, mağazayı değiştiremez
+ *  CONTENT_EDITOR — vitrin içeriği hazırlar (taslak); banner'ı yayına alamaz
  *  CUSTOMER      — alışveriş yapan kullanıcı; yönetim izni yoktur
  */
 export const RoleCodes = {
   SYSTEM_ADMIN: "SYSTEM_ADMIN",
   STORE_OWNER: "STORE_OWNER",
   STORE_STAFF: "STORE_STAFF",
+  CONTENT_EDITOR: "CONTENT_EDITOR",
   CUSTOMER: "CUSTOMER"
 } as const;
 
@@ -87,6 +89,13 @@ export const SYSTEM_ROLES: readonly SystemRole[] = Object.freeze([
       "review:reply",
       "notification:read"
     ]
+  },
+  {
+    code: RoleCodes.CONTENT_EDITOR,
+    name: "İçerik Editörü",
+    description: "Marka, banner, sayfa ve görsel hazırlar; banner'ı yayına alamaz (content:publish ayrıdır).",
+    scope: "global",
+    permissions: ["content:manage", "media:read", "media:upload", "media:update"]
   },
   {
     code: RoleCodes.CUSTOMER,

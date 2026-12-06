@@ -65,6 +65,7 @@ export const PORTS = {
   mailer: ["send"],
   // Yüklenen ürün görselleri; ad sunucuda üretilir, tür baytlardan doğrulanır
   fileStorage: ["save", "read", "remove"],
+  imageOptimizer: ["optimize"],
   // Talep ekleri; herkese açık görsellerden ayrı klasörde, yetkiyle sunulur
   attachmentStorage: ["save", "read", "remove"],
   clock: ["now"],

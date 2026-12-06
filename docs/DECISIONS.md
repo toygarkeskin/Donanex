@@ -1214,3 +1214,17 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Geri alma:** yönetim ekranı geçmişi listeler (`GET /api/admin/banners/:id/revisions`, `content:manage`); "Forma yükle" eski
   alanları forma koyar, kaydedince yeni sürüm olur. Sayfa ve ayar geçmişiyle aynı model.
 - **Test:** `backend/tests/integration/api.test.ts` "banner sürüm geçmişi".
+
+## 81. Banner yayın izni, ek yerleşim ve vitrin görseli işleme
+
+- **Yayın izni ayrı:** `content:publish` yeni yetkidir. Banner'ı yayına almak ve **yayındaki** banner'ı değiştirmek bunu ister;
+  taslak hazırlamak, duraklatmak ve arşivlemek yalnız `content:manage`. Yeni sistem rolü **İçerik Editörü** (`CONTENT_EDITOR`,
+  genel) hazırlar ama yayınlayamaz; Sistem Yöneticisi ikisine de sahip. Yönetim ekranı yetkisizden "Yayınla" düğmesini gizler,
+  asıl denetim sunucuda (işleyici içinde, yetkisizde 403).
+- **Yerleşim:** `home_strip` (ana sayfada kategorilerin üstünde tek alçak şerit) eklendi; `home_hero` aynen sürer. Bilinmeyen alan 400.
+- **Vitrin görseli:** panelden yüklenen görsel (`/api/admin/gorseller`) `sharp` ile WebP'ye çevrilir, en geniş kenarı 1920 px'e
+  indirilir (büyütülmez), EXIF/konum gibi üst veri atılır, 40 megapiksel üstü reddedilir. Tür önce sihirli sayıdan doğrulanır;
+  SVG, GIF, TIFF libvips'e hiç verilmez. Ham dosya diske yazılmaz.
+- **Bilinçli sınır:** mağaza ürün görselleri ve medya kütüphanesi bu işlemden geçmez (ayrı karar gerektirir); boyut türevleri
+  (küçük/orta) üretilmiyor, tek hafifletilmiş dosya var.
+- **Test:** `tests/unit/bannerYayinIzni.test.ts`, `api.test.ts` "banner yerleşimi".

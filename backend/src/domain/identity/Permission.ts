@@ -23,6 +23,7 @@ export const PERMISSIONS = {
   "catalog:product:delete": { scope: Scope.BOTH, label: "Ürün sil" },
   "catalog:category:manage": { scope: Scope.GLOBAL, label: "Kategorileri yönet" },
   "content:manage": { scope: Scope.GLOBAL, label: "Vitrin içeriğini yönet (marka, banner, görsel)" },
+  "content:publish": { scope: Scope.GLOBAL, label: "Banner'ı yayına al ya da yayındaki banner'ı değiştir" },
 
   /*
    * Medya kütüphanesi. Platform medyası yalnız global yetkiyle, mağaza

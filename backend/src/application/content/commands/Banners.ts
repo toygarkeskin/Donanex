@@ -21,6 +21,8 @@ import type { Cache, IdGenerator, Row, UnitOfWork } from "../../shared/contracts
  */
 
 const IZIN = "content:manage";
+/** Yayına alma ve yayındaki banner'ı değiştirme: düzenleme yetkisinden ayrıdır. */
+const YAYIN_IZNI = "content:publish";
 
 function sürüm(value: unknown): number {
   const n = Number(value);
@@ -98,6 +100,8 @@ export class UpdateBannerHandler implements Handler<UpdateBannerCommand, Row, Us
       const mevcut = await banners.findForUpdate(bannerId);
       if (!mevcut) throw new NotFoundError("Banner bulunamadı.");
       if (mevcut.status === "archived") throw new ConflictError("Arşivdeki banner düzenlenemez; önce taslağa alın.");
+      // Yayındaki banner vitrinde canlıdır; değiştirmek yayın sayılır ve ayrı yetki ister.
+      if (mevcut.status === "published") assertCan(context, YAYIN_IZNI);
       const row = await banners.update({ id: bannerId, actorId: context.actorId ?? null, expectedVersion, data: banner });
       if (!row) throw new ConflictError("Banner siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({
@@ -147,6 +151,7 @@ export class SetBannerStatusHandler implements Handler<SetBannerStatusCommand, R
       const mevcut = await banners.findForUpdate(bannerId);
       if (!mevcut) throw new NotFoundError("Banner bulunamadı.");
       assertBannerTransition(mevcut.status as BannerStatus, hedef);
+      if (hedef === "published") assertCan(context, YAYIN_IZNI);
       const row = await banners.setStatus({ id: bannerId, actorId: context.actorId ?? null, expectedVersion, status: hedef });
       if (!row) throw new ConflictError("Banner siz işlem yaparken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({

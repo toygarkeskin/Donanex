@@ -14,6 +14,7 @@ const stores = ref([]);
 const categories = ref([]);
 const brands = ref([]);
 const bannerlar = ref([]);
+const seritler = ref([]);
 const loading = ref(true);
 const urunSayisi = ref(0);
 const magazaSayisi = ref(0);
@@ -29,15 +30,17 @@ const magazaSayisi = ref(0);
  */
 onMounted(async () => {
   try {
-    const [latest, storeList, categoryList, brandList, bannerList] = await Promise.all([
+    const [latest, storeList, categoryList, brandList, bannerList, seritList] = await Promise.all([
       api.get("/products?pageSize=6"),
       api.get("/storefront/stores?pageSize=4"),
       api.get("/categories"),
       api.get("/brands"),
       // Banner yüklenemezse ana sayfa bozulmaz: kategori tabanlı kaydırıcı gösterilir.
-      api.get("/banners?alan=home_hero").catch(() => ({ items: [] }))
+      api.get("/banners?alan=home_hero").catch(() => ({ items: [] })),
+      api.get("/banners?alan=home_strip").catch(() => ({ items: [] }))
     ]);
     bannerlar.value = bannerList.items ?? [];
+    seritler.value = seritList.items ?? [];
     products.value = latest.items;
     urunSayisi.value = latest.total ?? latest.items.length;
     magazaSayisi.value = storeList.total ?? storeList.items.length;
@@ -62,6 +65,14 @@ onMounted(async () => {
       kaplıyor ve ilk ürün satırı katlamanın altında kalıyordu.
     -->
     <AnaSlider :kategoriler="categories" :urun-sayisi="urunSayisi" :magaza-sayisi="magazaSayisi" :bannerlar="bannerlar" />
+
+    <!-- Ana sayfa şeridi: panelden yönetilen tek, alçak tanıtım (home_strip); yoksa hiç görünmez. -->
+    <RouterLink v-if="seritler[0]" :to="seritler[0].targetPath" class="relative mt-6 block overflow-hidden rounded-xl border border-ink-200">
+      <img :src="seritler[0].imageUrl" :alt="seritler[0].imageAlt" class="h-24 w-full object-cover sm:h-32" loading="lazy" />
+      <span class="absolute inset-0 flex items-center bg-black/35 px-5 text-white">
+        <span class="text-lg font-semibold">{{ seritler[0].title }}</span>
+      </span>
+    </RouterLink>
 
     <!--
       Kategoriler ana sayfanın ASIL içeriği.

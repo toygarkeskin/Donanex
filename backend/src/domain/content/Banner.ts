@@ -8,7 +8,7 @@ import { requireText, optionalText, requireUploadedImage } from "../shared/guard
  * başka istemciler aynı kuralı kullanır.
  */
 
-export const BANNER_PLACEMENTS = ["home_hero"] as const;
+export const BANNER_PLACEMENTS = ["home_hero", "home_strip"] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
 export const BANNER_STATUSES = ["draft", "published", "paused", "archived"] as const;

@@ -5436,6 +5436,27 @@ test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle ya
   assert.equal((await admin.get("/api/admin/banners/00000000-0000-4000-8000-000000000000/revisions")).status, 404);
 });
 
+test("banner yerleşimi: şerit banner'ı yalnız kendi alanında görünür, bilinmeyen alan reddedilir", opts, async () => {
+  const admin = await adminGirisi();
+  const yukle = await admin.upload("/api/admin/gorseller", GECERLI_PNG, "image/png");
+  // Vitrin görseli WebP'ye çevrilir; geçerli bir görsel olmayan ya da SVG içerik çözücüye hiç girmez.
+  assert.match(yukle.data.imageUrl, /^\/yuklenen\/[0-9a-f]{32}\.webp$/);
+  assert.equal(yukle.data.contentType, "image/webp");
+  const okunan = await anon.get(yukle.data.imageUrl);
+  assert.equal(okunan.status, 200);
+  assert.equal(okunan.headers.get("content-type"), "image/webp");
+  assert.equal((await admin.upload("/api/admin/gorseller", Buffer.from("<svg onload=alert(1)></svg>"), "image/png")).status, 400);
+  const govde = { placement: "home_strip", title: "Serit Test", targetPath: "/urunler", imageUrl: yukle.data.imageUrl, imageAlt: "Gorsel", imageRights: "Kendi tasarım" };
+  assert.equal((await admin.post("/api/admin/banners", { ...govde, placement: "kategori_ust" })).status, 400);
+  const b = await admin.post("/api/admin/banners", govde);
+  assert.equal(b.status, 201, JSON.stringify(b.data));
+  assert.equal((await admin.post(`/api/admin/banners/${b.data.id}/status`, { version: b.data.version, status: "published" })).status, 200);
+  const serit = (await anon.get("/api/banners?alan=home_strip")).data.items as Row[];
+  assert.ok(serit.some((x) => x.title === "Serit Test"));
+  const hero = (await anon.get("/api/banners?alan=home_hero")).data.items as Row[];
+  assert.ok(!hero.some((x) => x.title === "Serit Test"));
+});
+
 test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {
   const admin = await adminGirisi();
   // Panel boşken vitrin 404 verir: istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.

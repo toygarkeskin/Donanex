@@ -1177,6 +1177,11 @@ export interface Mailer {
   send(message: Row): Promise<boolean>;
 }
 
+/** Vitrin görselini yüklemeden önce hafifletir (WebP, azami genişlik, üst veri temizliği). */
+export interface ImageOptimizer {
+  optimize(content: Buffer): Promise<Buffer>;
+}
+
 export interface FileStorage {
   /**
    * `maxBytes` verilmezse varsayılan sınır (2 MB) geçerlidir; medya
@@ -1319,6 +1324,7 @@ export interface Services {
   readonly cache: Cache;
   readonly mailer: Mailer;
   readonly fileStorage: FileStorage;
+  readonly imageOptimizer: ImageOptimizer;
   readonly attachmentStorage: AttachmentStorage;
   readonly clock: Clock;
   readonly ids: IdGenerator;
