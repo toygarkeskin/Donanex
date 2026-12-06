@@ -321,7 +321,7 @@ export interface SiteSettingRepository {
     key: string;
     actorId: string | null;
     expectedVersion: number;
-    data: import("../../domain/content/SiteSettings").FooterDocument;
+    data: import("../../domain/content/SiteSettings").SiteDocument;
     status: import("../../domain/content/SiteSettings").SiteSettingStatus;
   }): Promise<Row | null>;
 }

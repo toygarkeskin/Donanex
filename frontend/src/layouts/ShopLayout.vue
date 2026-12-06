@@ -11,7 +11,7 @@ import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
 import { PROJE } from "../content/sirketBilgisi";
-import { footerAyari, footerYukle } from "../lib/footerAyari";
+import { footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
 
 /*
  * Footer, güven şeridi, iletişim ve sosyal medya panelden yönetilir
@@ -58,11 +58,8 @@ watch(
 );
 
 // "Destek" buradan kaldırıldı: hesap menüsüne ve alt bilgiye taşındı.
-const nav = [
-  { to: { name: "products" }, label: "Ürünler", icon: "urunler" },
-  { to: { name: "stores" }, label: "Mağazalar", icon: "magaza" },
-  { to: { name: "track" }, label: "Sipariş Takibi", icon: "kargo" }
-];
+// Üst menü panelden yönetilir (lib/footerAyari.js); yayında kayıt yoksa koddaki varsayılan.
+const nav = computed(() => menuAyari.value.links.map((l) => ({ to: l.href, label: l.label, icon: l.icon })));
 
 /**
  * Telefondaki alt çubuk.
@@ -102,6 +99,7 @@ function tusaBasildi(olay) {
 
 onMounted(() => {
   footerYukle();
+  menuYukle();
   // Sepet kayıtsız kullanıcı için de yüklenir.
   if (!cart.loaded) cart.load().catch(() => {});
   document.addEventListener("click", disaridaTiklandi);

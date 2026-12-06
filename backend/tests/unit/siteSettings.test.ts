@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { ConflictError, ForbiddenError, ValidationError } from "../../src/domain/shared/errors";
-import { requireSafeLink, requireSiteSettingKey, validateFooter, validateSiteSetting } from "../../src/domain/content/SiteSettings";
+import { requireSafeLink, requireSiteSettingKey, validateFooter, validateHeader, validateSiteSetting } from "../../src/domain/content/SiteSettings";
 import { SaveSiteSettingCommand, SaveSiteSettingHandler } from "../../src/application/content/commands/SiteSettings";
 
 const GECERLI = {
@@ -70,4 +70,17 @@ test("site ayarı: sürüm çakışması 409 olur ve önbellek temizlenmez", asy
   const context = { policy: { can: () => true } as never, actorId: "a" };
   await assert.rejects(handler.handle(new SaveSiteSettingCommand({ key: "footer", version: 2, data: GECERLI }), context), ConflictError);
   assert.equal(temizlendi, false);
+});
+
+test("üst menü: yalnız site içi yol, 1–8 bağlantı, bilinen simge", () => {
+  const m = validateHeader({ links: [{ label: "Ürünler", href: "/urunler", icon: "urunler" }, { label: "Ara", href: "/urunler?ara=ram" }] });
+  assert.equal(m.links[1]?.icon, "urunler");
+  for (const kotu of ["https://www.instagram.com/x", "javascript:alert(1)", "//kotu.com", "urunler"]) {
+    assert.throws(() => validateHeader({ links: [{ label: "X", href: kotu }] }), ValidationError, kotu);
+  }
+  assert.throws(() => validateHeader({ links: [] }), ValidationError);
+  assert.throws(() => validateHeader({}), ValidationError);
+  assert.throws(() => validateHeader({ links: Array.from({ length: 9 }, () => ({ label: "x", href: "/x" })) }), ValidationError);
+  assert.throws(() => validateHeader({ links: [{ label: "X", href: "/x", icon: "<img>" }] }), ValidationError);
+  assert.equal(validateSiteSetting("header", { data: { links: [{ label: "A", href: "/a" }] }, status: "published" }).status, "published");
 });
