@@ -63,6 +63,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = Object.freeze([
       "order:refund",
       "support:read",
       "support:respond",
+      "review:read",
+      "review:reply",
       "notification:read"
     ]
   },
@@ -81,6 +83,8 @@ export const SYSTEM_ROLES: readonly SystemRole[] = Object.freeze([
       "order:fulfil",
       "support:read",
       "support:respond",
+      "review:read",
+      "review:reply",
       "notification:read"
     ]
   },

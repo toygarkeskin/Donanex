@@ -69,6 +69,7 @@ import {
   MarkAllNotificationsReadCommand
 } from "../../../application/notifications";
 import { GetDashboardQuery } from "../../../application/system";
+import { ListStoreReviewsQuery, ReplyToReviewCommand } from "../../../application/feedback";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
 import { registerMediaRoutes } from "./media.routes";
 
@@ -96,6 +97,19 @@ export function storePanelRoutes({
     { storeIdOf: (req) => yol(req, "storeId"), may, uploadLimiter: limiters.mediaUpload },
     "/:storeId/media"
   );
+
+  // Ürün yorumları: yalnız kendi ürünlerinin yorumu; yanıt verir, silemez.
+  router.get("/:storeId/reviews", may("review:read"), async (req, res) => {
+    res.json(await queries.ask(new ListStoreReviewsQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context()));
+  });
+
+  router.post("/:storeId/reviews/:reviewId/reply", may("review:reply"), async (req, res) => {
+    const yanit = await commands.execute<Sonuc>(
+      new ReplyToReviewCommand({ storeId: yol(req, "storeId"), reviewId: yol(req, "reviewId"), body: req.body?.body }),
+      req.context()
+    );
+    res.status(201).json(yanit);
+  });
 
   router.get("/:storeId", may("store:read"), async (req, res) => {
     res.json(await queries.ask(new GetStoreForMemberQuery({ storeId: yol(req, "storeId") }), req.context()));

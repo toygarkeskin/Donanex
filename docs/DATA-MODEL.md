@@ -118,6 +118,9 @@ Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). G�
 | `categories` | Kendine referanslı (`parent_id`), silinirse alt kategori köksüz kalır (`SET NULL`) |
 | `products` | `(store_id, slug)` benzersiz — iki mağaza aynı adresi kullanabilir. Mağaza silinirse ürünleri gider (`CASCADE`). `image_url` **kapak** görselidir (kart, sepet, sipariş kaydı onu kullanır); `gallery_urls` kapağın yanındaki en fazla 5 ek görsel — dizi kolonu, çünkü galeri küçük, hep ürünle birlikte okunur ve kendi başına sorgulanmaz. `published_at` ilk etkinleşmede tetikleyiciyle dolar, yeniden yayınlamak değiştirmez ("Son gelenler" buna göre) |
 | `product_reviews` | `(product_id, user_id)` benzersiz: kişi başı tek yorum. `order_item_id` yorumun dayandığı sipariş kalemi (benzersiz; NULL = kuraldan önceki eski yorum). `verified_purchase` sunucuda sipariş kanıtından yazılır |
+| `product_reviews.status` | `published` (varsayılan) | `pending` | `rejected` | `hidden` | `reported`. Yalnız `published` herkese açık listede ve ortalamada sayılır. Geçişler `domain/feedback/ReviewModeration.ts`'te. `moderation_reason`, `moderated_by`, `moderated_at` son kararı tutar (migration 034) |
+| `review_reports` | Müşteri raporu; `(review_id, reporter_id)` benzersiz: çift rapor yok |
+| `review_replies` | Mağaza yanıtı; `review_id` benzersiz (yorum başına tek). Müşteri yorumundan ayrı tablo: puanı, rozeti ve metni değiştiremez, ortalamaya girmez |
 | `product_review_photos` | Yorum başına en fazla 3; yorum silinirse gider (`CASCADE`) |
 | `product_questions`, `product_answers` | Soru-cevap. Yanıtta `author_name` mağaza adıdır, kişi değil |
 

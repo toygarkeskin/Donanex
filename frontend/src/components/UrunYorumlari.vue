@@ -35,6 +35,31 @@ const metin = ref("");
 const fotograflar = ref([]);
 const gonderiliyor = ref(false);
 const fotoSecici = ref(null);
+const raporAcik = ref("");
+const raporGerekce = ref("");
+const RAPOR_GEREKCELERI = {
+  spam: "Spam",
+  personal_data: "Kişisel veri",
+  abuse: "Hakaret",
+  illegal: "Hukuka aykırı",
+  policy: "Politika ihlali"
+};
+
+async function raporla(yorum) {
+  if (!raporGerekce.value) {
+    toast.error("Bir gerekçe seçin.");
+    return;
+  }
+  try {
+    await api.post(`/urunler/${props.urun.id}/yorumlar/${yorum.id}/rapor`, { reason: raporGerekce.value });
+    toast.success("Raporunuz alındı, teşekkürler.");
+    raporAcik.value = "";
+    raporGerekce.value = "";
+    await yukle(1);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
 
 const EN_FAZLA_FOTO = 3;
 const EN_FAZLA_BAYT = 2 * 1024 * 1024;
@@ -267,6 +292,24 @@ const girisYap = () => auth.login(route.fullPath + "#yorumlar");
           <span class="ml-auto text-xs text-ink-400">{{ formatDate(yorum.createdAt, false) }}</span>
         </div>
         <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-700">{{ yorum.body }}</p>
+        <!-- Mağaza yanıtı müşteri yorumundan AYRI alan ve etiketli: yorum gibi görünmez, puana girmez. -->
+        <div v-if="yorum.storeReply" class="mt-3 rounded-lg border border-brand-200 bg-brand-50 p-3">
+          <p class="text-xs font-semibold text-brand-700">{{ yorum.storeReply.label }} · {{ yorum.storeReply.storeName }}</p>
+          <p class="mt-1 whitespace-pre-line text-sm text-ink-700">{{ yorum.storeReply.body }}</p>
+        </div>
+        <div v-if="auth.isSignedIn" class="mt-2 text-right">
+          <button v-if="raporAcik !== yorum.id" type="button" class="text-xs text-ink-400 hover:text-ink-700" @click="raporAcik = yorum.id; raporGerekce = ''">
+            Yorumu raporla
+          </button>
+          <form v-else class="flex flex-wrap items-center justify-end gap-2" @submit.prevent="raporla(yorum)">
+            <select v-model="raporGerekce" class="field w-auto text-xs" aria-label="Rapor gerekçesi">
+              <option value="">Gerekçe…</option>
+              <option v-for="(etiket, key) in RAPOR_GEREKCELERI" :key="key" :value="key">{{ etiket }}</option>
+            </select>
+            <button type="submit" class="btn-secondary text-xs">Gönder</button>
+            <button type="button" class="btn-ghost text-xs" @click="raporAcik = ''">Vazgeç</button>
+          </form>
+        </div>
         <div v-if="yorum.photos?.length" class="mt-3 flex flex-wrap gap-2">
           <a
             v-for="foto in yorum.photos"

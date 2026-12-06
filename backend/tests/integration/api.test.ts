@@ -5127,3 +5127,161 @@ test("içerik: mağaza, müşteri ve oturumsuz kullanıcı bilgi sayfasını yö
   }
   assert.equal((await anon.put("/api/admin/pages/sss", { title: "T", body: "x" })).status, 401);
 });
+
+/* ================================================= yorum moderasyonu ve mağaza yanıtı */
+
+const YORUM_GOVDE = { rating: 5, body: "Çok memnun kaldım, tavsiye ederim." };
+
+async function moderasyonSahnesi() {
+  const deneme = await denemeUrunu("100.00", 10);
+  const a = await teslimliMusteri(deneme, "Yorum Bir");
+  const b = await teslimliMusteri(deneme, "Yorum Iki");
+  const yol = `/api/urunler/${deneme.urun.id}/yorumlar`;
+  const ya = await a.musteri.post(yol, { rating: 1, body: "Hiç memnun kalmadım, kötü." });
+  const yb = await b.musteri.post(yol, YORUM_GOVDE);
+  assert.equal(ya.status, 201, JSON.stringify(ya.data));
+  assert.equal(yb.status, 201);
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const ozet = async () => (await anon.get(yol)).data as { summary: { count: number; average: number }; items: Row[] };
+  return { deneme, a, b, yol, reviewA: ya.data.id as string, reviewB: yb.data.id as string, admin, ozet };
+}
+
+test("moderasyon: yetkisiz 403/401, gerekçe zorunlu, gizli yorum listede ve ortalamada yok, geçersiz geçiş 409", opts, async () => {
+  const s = await moderasyonSahnesi();
+  const once = await s.ozet();
+  assert.equal(once.summary.count, 2);
+  assert.equal(once.summary.average, 3);
+
+  const yol = `/api/admin/reviews/${s.reviewA}/moderate`;
+  assert.equal((await anon.post(yol, { action: "hide", reason: "spam" })).status, 401);
+  assert.equal((await s.a.musteri.post(yol, { action: "hide", reason: "spam" })).status, 403);
+  assert.equal((await s.deneme.magazaci.post(yol, { action: "hide", reason: "spam" })).status, 403, "mağaza yorumu gizleyemez");
+  assert.equal((await s.a.musteri.get("/api/admin/reviews")).status, 403);
+
+  assert.equal((await s.admin.post(yol, { action: "hide" })).status, 400, "gerekçe zorunlu");
+  assert.equal((await s.admin.post(yol, { action: "hide", reason: "low_rating" })).status, 400, "düşük puan gerekçe olamaz");
+  assert.equal((await s.admin.post(yol, { action: "sil", reason: "spam" })).status, 400);
+  assert.equal((await s.ozet()).summary.count, 2, "reddedilen istekler yorumu etkilemez");
+
+  const gizle = await s.admin.post(yol, { action: "hide", reason: "personal_data" });
+  assert.equal(gizle.status, 200, JSON.stringify(gizle.data));
+  assert.equal(gizle.data.status, "hidden");
+  const sonra = await s.ozet();
+  assert.equal(sonra.summary.count, 1, "gizli yorum sayıdan çıkar");
+  assert.equal(sonra.summary.average, 5, "gizli yorum ortalamadan çıkar");
+  assert.ok(!sonra.items.some((y) => y.id === s.reviewA), "gizli yorum herkese açık listede yok");
+
+  // Gizliden doğrudan reddedilemez; yayına alınır, sonra reddedilir; reddedilen son durumdur.
+  assert.equal((await s.admin.post(yol, { action: "reject", reason: "spam" })).status, 409);
+  assert.equal((await s.admin.post(yol, { action: "publish" })).status, 200);
+  assert.equal((await s.ozet()).summary.count, 2);
+  assert.equal((await s.admin.post(yol, { action: "reject", reason: "abuse" })).status, 200);
+  assert.equal((await s.admin.post(yol, { action: "publish" })).status, 409, "reddedilen yorum geri açılmaz");
+  assert.equal((await s.ozet()).summary.count, 1);
+
+  const liste = await s.admin.get(`/api/admin/reviews?status=rejected&productId=${s.deneme.urun.id}`);
+  assert.equal(liste.status, 200);
+  assert.equal(liste.data.items.length, 1);
+  assert.equal(liste.data.items[0].moderationReason, "abuse");
+  assert.equal((await s.admin.get("/api/admin/reviews?status=bozuk")).status, 400);
+});
+
+test("yorum raporu: giriş ister, çift rapor 409, kendi yorumu raporlanmaz, rapor yorumu kuyruğa alır", opts, async () => {
+  const s = await moderasyonSahnesi();
+  const yol = `/api/urunler/${s.deneme.urun.id}/yorumlar/${s.reviewA}/rapor`;
+  assert.equal((await anon.post(yol, { reason: "spam" })).status, 401);
+  assert.equal((await s.a.musteri.post(yol, { reason: "spam" })).status, 400, "kendi yorumunu raporlayamaz");
+  assert.equal((await s.b.musteri.post(yol, { reason: "kotu_puan" })).status, 400, "tanımsız gerekçe");
+
+  assert.equal((await s.b.musteri.post(yol, { reason: "abuse" })).status, 201);
+  assert.equal((await s.b.musteri.post(yol, { reason: "abuse" })).status, 409, "çift rapor");
+
+  const kuyruk = await s.admin.get(`/api/admin/reviews?status=reported&productId=${s.deneme.urun.id}`);
+  assert.equal(kuyruk.data.items.length, 1);
+  assert.equal(kuyruk.data.items[0].reportCount, 1);
+  assert.equal((await s.ozet()).summary.count, 1, "raporlanan yorum inceleme bitene dek listede değil");
+
+  // Başka müşteri aynı yoruma ikinci rapor verebilir; sayı artar, durum aynı kalır.
+  const c = await teslimliMusteri(s.deneme, "Yorum Uc");
+  assert.equal((await c.musteri.post(yol, { reason: "spam" })).status, 201);
+  const ikinci = await s.admin.get(`/api/admin/reviews?status=reported&productId=${s.deneme.urun.id}`);
+  assert.equal(ikinci.data.items[0].reportCount, 2);
+
+  // Yönetici raporu reddedip yorumu geri açar.
+  assert.equal((await s.admin.post(`/api/admin/reviews/${s.reviewA}/moderate`, { action: "publish" })).status, 200);
+  assert.equal((await s.ozet()).summary.count, 2);
+  // Gizli yorum raporlanamaz (kullanıcıya görünmez).
+  await s.admin.post(`/api/admin/reviews/${s.reviewB}/moderate`, { action: "hide", reason: "policy" });
+  assert.equal((await c.musteri.post(`/api/urunler/${s.deneme.urun.id}/yorumlar/${s.reviewB}/rapor`, { reason: "spam" })).status, 404);
+});
+
+test("mağaza yanıtı: yalnız kendi ürününe, ayrı etiketli alan; puanı değiştirmez, silemez; başka mağaza ve müşteri 403/404", opts, async () => {
+  const s = await moderasyonSahnesi();
+  const yanitYolu = `/api/stores/${s.deneme.storeId}/reviews/${s.reviewA}/reply`;
+
+  const once = await s.ozet();
+  assert.equal((await s.a.musteri.post(yanitYolu, { body: "Teşekkürler." })).status, 403, "müşteri mağaza adına yanıtlayamaz");
+  assert.equal((await anon.post(yanitYolu, { body: "Teşekkürler." })).status, 401);
+  assert.equal((await s.deneme.magazaci.post(yanitYolu, { body: " " })).status, 400);
+
+  // Başka mağazanın sahibi: kendi mağazası yolunda 404 (yorum onun ürününün değil), rakibin yolunda 403.
+  const rakip = new Client(app.base);
+  assert.ok((await rakip.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const rakipStore = (await rakip.get("/api/me")).data.stores[0].id as string;
+  assert.notEqual(rakipStore, s.deneme.storeId);
+  assert.equal((await rakip.post(yanitYolu, { body: "Rakip yanıtı." })).status, 403);
+  assert.equal((await rakip.post(`/api/stores/${rakipStore}/reviews/${s.reviewA}/reply`, { body: "Rakip yanıtı." })).status, 404);
+  assert.equal((await rakip.get(`/api/stores/${s.deneme.storeId}/reviews`)).status, 403);
+
+  const yanit = await s.deneme.magazaci.post(yanitYolu, { body: "Geri bildiriminiz için teşekkürler, size ulaşacağız." });
+  assert.equal(yanit.status, 201, JSON.stringify(yanit.data));
+  assert.equal(yanit.data.label, "Mağaza yanıtı");
+
+  const sonra = await s.ozet();
+  const y = sonra.items.find((i) => i.id === s.reviewA)!;
+  assert.equal(y.rating, 1, "yanıt puanı değiştirmez");
+  assert.equal(y.body, "Hiç memnun kalmadım, kötü.", "müşteri metni değişmez");
+  assert.equal(y.verifiedPurchase, true);
+  assert.equal(y.storeReply.label, "Mağaza yanıtı");
+  assert.match(y.storeReply.body, /size ulaşacağız/);
+  assert.deepEqual(sonra.summary, once.summary, "yanıt ortalamayı ve sayıyı etkilemez");
+
+  // Yorum başına tek yanıt: ikinci gönderim günceller.
+  assert.equal((await s.deneme.magazaci.post(yanitYolu, { body: "Güncel yanıt metni." })).status, 201);
+  assert.equal((await s.ozet()).items.find((i) => i.id === s.reviewA)!.storeReply.body, "Güncel yanıt metni.");
+
+  // Mağaza paneli kendi ürününün yorumlarını görür; silme ucu yok.
+  const panel = await s.deneme.magazaci.get(`/api/stores/${s.deneme.storeId}/reviews?replied=false`);
+  assert.equal(panel.status, 200);
+  assert.ok(panel.data.items.some((i: Row) => i.id === s.reviewB && !i.storeReply));
+  assert.ok(!panel.data.items.some((i: Row) => i.id === s.reviewA), "yanıtlanan, 'yanıtsız' süzgecinde yok");
+  assert.ok([404, 405].includes((await s.deneme.magazaci.delete(`/api/stores/${s.deneme.storeId}/reviews/${s.reviewA}`)).status));
+
+  // Yayında olmayan yoruma yanıt verilmez.
+  await s.admin.post(`/api/admin/reviews/${s.reviewB}/moderate`, { action: "hide", reason: "spam" });
+  assert.equal(
+    (await s.deneme.magazaci.post(`/api/stores/${s.deneme.storeId}/reviews/${s.reviewB}/reply`, { body: "Yanıt." })).status,
+    404
+  );
+});
+
+test("ürün soru-cevap yorumdan ayrı: soru satın alma ister değil, puana girmez, yanıt mağaza adıyla görünür", opts, async () => {
+  const deneme = await denemeUrunu("100.00", 10);
+  const soran = new Client(app.base);
+  const email = `soru${Date.now()}${Math.round(Math.random() * 1e6)}@example.com`;
+  assert.equal((await soran.post("/api/auth/register", { fullName: "Soru Deneme", email, password: "YorumTest2026" })).status, 201);
+  assert.ok((await soran.signIn(email, "YorumTest2026")).ok);
+
+  const once = (await anon.get(`/api/urunler/${deneme.urun.id}/yorumlar`)).data;
+  const soru = await soran.post(`/api/urunler/${deneme.urun.id}/sorular`, { body: "Bu ürün garantili mi?" });
+  assert.equal(soru.status, 201, "satın almadan soru sorulabilir");
+  const sonra = (await anon.get(`/api/urunler/${deneme.urun.id}/yorumlar`)).data;
+  assert.deepEqual(sonra.summary, once.summary, "soru puana ve yorum sayısına girmez");
+
+  const yanit = await deneme.magazaci.post(`/api/urunler/${deneme.urun.id}/sorular/${soru.data.id}/yanit`, { body: "Evet, 2 yıl garantili." });
+  assert.equal(yanit.status, 201);
+  const liste = (await anon.get(`/api/urunler/${deneme.urun.id}/sorular`)).data.items as Row[];
+  assert.equal(liste[0].answers[0].authorName, yanit.data.authorName);
+  assert.notEqual(liste[0].answers[0].authorName, "Soru Deneme", "yanıt kişi adıyla değil mağaza adıyla görünür");
+});

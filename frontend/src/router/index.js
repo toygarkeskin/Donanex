@@ -162,6 +162,7 @@ const routes = [
         name: "store-warranty-claim",
         component: () => import("../views/store/WarrantyDetailView.vue")
       },
+      { path: ":storeSlug/yorumlar", name: "store-reviews", component: () => import("../views/store/ReviewsView.vue") },
       { path: ":storeSlug/medya", name: "store-media", component: () => import("../views/store/MediaView.vue") },
       { path: ":storeSlug/calisanlar", name: "store-members", component: () => import("../views/store/MembersView.vue") },
       { path: ":storeSlug/talepler", name: "store-tickets", component: () => import("../views/store/TicketsView.vue") },
@@ -205,6 +206,7 @@ const routes = [
       { path: "risk", name: "admin-risk", component: () => import("../views/admin/RiskView.vue") },
       { path: "mutabakat", name: "admin-reconciliation", component: () => import("../views/admin/ReconciliationView.vue") },
       { path: "sistem", name: "admin-system", component: () => import("../views/admin/SystemView.vue") },
+      { path: "yorumlar", name: "admin-reviews", component: () => import("../views/admin/ReviewsView.vue") },
       { path: "medya", name: "admin-media", component: () => import("../views/admin/MediaView.vue") },
       { path: "hesap-ayarlari", name: "admin-account-settings", component: () => import("../views/account/SettingsView.vue") },
       { path: "hesap-guvenligi", name: "admin-account-security", component: () => import("../views/account/SecurityView.vue") }
@@ -257,6 +259,8 @@ const SAYFA_BASLIKLARI = {
   "admin-account-settings": "Hesap ayarları",
   "admin-security": "Güvenlik",
   "admin-system": "Sistem",
+  "admin-reviews": "Yorum moderasyonu",
+  "store-reviews": "Ürün yorumları",
   "admin-media": "Medya kütüphanesi",
   "store-media": "Medya kütüphanesi",
   "admin-reconciliation": "Mutabakat",

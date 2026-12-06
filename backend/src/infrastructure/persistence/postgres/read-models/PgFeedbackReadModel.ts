@@ -38,7 +38,7 @@ export class PgFeedbackReadModel implements FeedbackReadModel {
                 COUNT(*) FILTER (WHERE rating = 1)
               ]::int[] AS distribution,
               COUNT(*) FILTER (WHERE verified_purchase)::int AS "verifiedCount"
-       FROM product_reviews WHERE product_id = $1`,
+       FROM product_reviews WHERE product_id = $1 AND status = 'published'`,
       [productId]
     );
     const { rows } = await this.db.query(
@@ -48,9 +48,11 @@ export class PgFeedbackReadModel implements FeedbackReadModel {
               COALESCE((
                 SELECT json_agg(json_build_object('id', ph.id, 'imageUrl', ph.image_url) ORDER BY ph.created_at)
                 FROM product_review_photos ph WHERE ph.review_id = r.id
-              ), '[]'::json) AS photos
+              ), '[]'::json) AS photos,
+              (SELECT json_build_object('label', 'Mağaza yanıtı', 'storeName', s.name, 'body', rr.body, 'createdAt', rr.created_at)
+               FROM review_replies rr JOIN stores s ON s.id = rr.store_id WHERE rr.review_id = r.id) AS "storeReply"
        FROM product_reviews r
-       WHERE r.product_id = $1
+       WHERE r.product_id = $1 AND r.status = 'published'
        -- Fotoğraflı ve satın almış kişinin yorumu önce: okuyana en çok
        -- bilgi veren yorumlar. Sonra en yeni.
        ORDER BY r.verified_purchase DESC,
@@ -60,6 +62,62 @@ export class PgFeedbackReadModel implements FeedbackReadModel {
       [productId, paging.limit, paging.offset]
     );
     return { ...paginate(rows, ozet.rows[0].count, paging), summary: ozet.rows[0] };
+  }
+
+  async listReviewsForModeration(filter: { status?: string; productId?: string }, paging: ListFilters): Promise<Row> {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    if (filter.status) {
+      params.push(filter.status);
+      where.push(`r.status = $${params.length}`);
+    }
+    if (filter.productId) {
+      params.push(filter.productId);
+      where.push(`r.product_id = $${params.length}`);
+    }
+    const w = where.length ? `WHERE ${where.join(" AND ")}` : "";
+    const sayim = await this.db.query(`SELECT COUNT(*)::int AS total FROM product_reviews r ${w}`, params);
+    const { rows } = await this.db.query(
+      `SELECT r.id, r.product_id AS "productId", p.name AS "productName", s.name AS "storeName",
+              r.author_name AS "authorName", r.rating, r.body, r.status,
+              r.moderation_reason AS "moderationReason", r.moderated_at AS "moderatedAt",
+              r.created_at AS "createdAt",
+              (SELECT COUNT(*)::int FROM review_reports rp WHERE rp.review_id = r.id) AS "reportCount",
+              (SELECT rp.reason FROM review_reports rp WHERE rp.review_id = r.id ORDER BY rp.created_at DESC LIMIT 1) AS "lastReportReason"
+       FROM product_reviews r
+       JOIN products p ON p.id = r.product_id
+       JOIN stores s ON s.id = p.store_id
+       ${w}
+       ORDER BY (r.status = 'reported') DESC, r.created_at DESC
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, paging.limit, paging.offset]
+    );
+    return paginate(rows, sayim.rows[0].total, paging);
+  }
+
+  async listStoreReviews(storeId: string, filter: { replied?: boolean }, paging: ListFilters): Promise<Row> {
+    const extra =
+      filter.replied === true
+        ? "AND EXISTS (SELECT 1 FROM review_replies x WHERE x.review_id = r.id)"
+        : filter.replied === false
+          ? "AND NOT EXISTS (SELECT 1 FROM review_replies x WHERE x.review_id = r.id)"
+          : "";
+    const sayim = await this.db.query(
+      `SELECT COUNT(*)::int AS total FROM product_reviews r JOIN products p ON p.id = r.product_id
+       WHERE p.store_id = $1 AND r.status = 'published' ${extra}`,
+      [storeId]
+    );
+    const { rows } = await this.db.query(
+      `SELECT r.id, r.product_id AS "productId", p.name AS "productName", r.author_name AS "authorName",
+              r.rating, r.body, r.verified_purchase AS "verifiedPurchase", r.created_at AS "createdAt",
+              (SELECT json_build_object('body', rr.body, 'updatedAt', rr.updated_at)
+               FROM review_replies rr WHERE rr.review_id = r.id) AS "storeReply"
+       FROM product_reviews r JOIN products p ON p.id = r.product_id
+       WHERE p.store_id = $1 AND r.status = 'published' ${extra}
+       ORDER BY r.created_at DESC LIMIT $2 OFFSET $3`,
+      [storeId, paging.limit, paging.offset]
+    );
+    return paginate(rows, sayim.rows[0].total, paging);
   }
 
   async listQuestions(productId: string, paging: ListFilters): Promise<Row> {

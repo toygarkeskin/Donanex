@@ -531,6 +531,34 @@ const templates: Record<string, Template> = {
         ]
       : [],
 
+  "product.review_moderated": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "product.review_moderated",
+            title: payload.status === "published" ? "Yorumunuz yeniden yayında" : "Yorumunuz yayından kaldırıldı",
+            body: payload.reasonLabel ? `${payload.productName} — Gerekçe: ${payload.reasonLabel}` : String(payload.productName),
+            url: "/hesabim"
+          }
+        ]
+      : [],
+
+  "product.review_replied": ({ payload }) =>
+    payload.userId
+      ? [
+          {
+            scope: "user",
+            scopeId: payload.userId,
+            kind: "product.review_replied",
+            title: "Yorumunuza mağaza yanıt verdi",
+            body: `${payload.productName} — ${payload.storeName}`,
+            url: `/urunler/${payload.storeSlug}/${payload.productSlug}#yorumlar`
+          }
+        ]
+      : [],
+
   "support.ticket_answered": ({ payload }) =>
     payload.userId
       ? [

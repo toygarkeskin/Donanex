@@ -33,6 +33,14 @@ export const PERMISSIONS = {
   "media:update": { scope: Scope.BOTH, label: "Medya bilgilerini düzenle" },
   "media:archive": { scope: Scope.BOTH, label: "Medyayı arşivle" },
 
+  /*
+   * Ürün yorumları. Moderasyon yalnız platformda (global); mağaza kendi
+   * ürününün yorumlarını görür ve yanıtlar, silemez.
+   */
+  "review:moderate": { scope: Scope.GLOBAL, label: "Ürün yorumlarını denetle (reddet, gizle, yayına al)" },
+  "review:read": { scope: Scope.BOTH, label: "Ürün yorumlarını görüntüle" },
+  "review:reply": { scope: Scope.STORE, label: "Ürün yorumuna mağaza yanıtı yaz" },
+
   "store:read": { scope: Scope.BOTH, label: "Mağaza bilgilerini görüntüle" },
   "store:write": { scope: Scope.BOTH, label: "Mağaza bilgilerini düzenle" },
   "store:approve": { scope: Scope.GLOBAL, label: "Mağaza başvurusunu onayla veya askıya al" },

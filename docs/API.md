@@ -76,6 +76,11 @@ Her limitin kendi Redis sayacı vardır; biri dolduğunda diğerleri etkilenmez.
 | `GET /api/urunler/:productId/yorum-hakki` | giriş | `{ canReview, hasReview, reason, message }`; yazma ile aynı kural (`ReviewEligibility`). `reason`: `ok`, `no_purchase`, `not_delivered`, `refunded`, `already_reviewed` |
 | `POST /api/urunler/:productId/yorumlar` | giriş | `{ rating 1–5, body ≥10 }`. Yeni yorum için ödemesi alınmış, paketi **teslim edilmiş** bir sipariş kalemi şart, yoksa `403`. Sipariş kalemi ve rozet sunucuda bulunur; gövdedeki `userId`, `orderItemId`, `verifiedPurchase` yok sayılır. Kişi başı tek yorum; mevcut yorum yeniden yazınca güncellenir. Kendi mağazanın ürününe 409 |
 | `POST /api/urunler/:productId/yorumlar/:reviewId/fotograflar` | yorumun sahibi | Ham görsel gövdesi (PNG/JPEG/WebP, ≤2 MB), en fazla 3 |
+| `POST /api/urunler/:productId/yorumlar/:reviewId/rapor` | giriş | `{ reason }` (spam, personal_data, abuse, illegal, policy). Yayındaki yorum `reported` olur ve herkese açık listeden çıkar. Kişi başı yorum başı tek rapor (ikincisi `409`), kendi yorumu `400`, yayında olmayan yorum `404`; destek hız sınırı |
+| `GET /api/admin/reviews` | `review:moderate` | Moderasyon listesi: `status`, `productId`, `page`; rapor sayısı ve son gerekçe ile. Raporlananlar önce |
+| `POST /api/admin/reviews/:reviewId/moderate` | `review:moderate` | `{ action: reject|hide|publish, reason }`. reject/hide için tanımlı gerekçe zorunlu (`low_rating` yok, `400`); geçersiz geçiş `409`. Denetim kaydı + yorum sahibine bildirim |
+| `GET /api/stores/:storeId/reviews` | `review:read` (mağaza) | Yalnız o mağazanın ürünlerinin yayındaki yorumları; `replied=true|false` |
+| `POST /api/stores/:storeId/reviews/:reviewId/reply` | `review:reply` (mağaza) | `{ body }`. Yorum başına tek yanıt (yeniden gönderim günceller). Yorum başka mağazanın ya da yayında değilse `404`. Yanıt ayrı alandadır (`storeReply.label = "Mağaza yanıtı"`); puan, rozet ve metni değiştirmez; mağaza yorumu silemez |
 | `POST /api/urunler/:productId/sorular` | giriş | `{ body ≥5 }`; mağazaya bildirim |
 | `POST /api/urunler/:productId/sorular/:questionId/yanit` | o mağazada `support:respond` ya da yönetim | Yanıt; soru sahibine bildirim + e-posta |
 

@@ -556,6 +556,13 @@ export interface FeedbackRepository {
   createQuestion(question: { id: string; productId: string; userId: string; authorName: string; body: string }): Promise<Row>;
   findQuestion(questionId: string, productId: string): Promise<Row | null>;
   addAnswer(answer: { id: string; questionId: string; userId: string | null; authorName: string; body: string }): Promise<Row>;
+  /** Moderasyon/rapor/yanıt için yorum + ürünün mağazası; satır kilidiyle. */
+  lockReviewForModeration(reviewId: string): Promise<Row | null>;
+  setReviewStatus(input: { reviewId: string; status: string; reason: string | null; moderatedBy: string | null }): Promise<void>;
+  /** Çift rapor: aynı kişi aynı yoruma ikinci kez rapor veremez; false dönerse kayıt zaten var. */
+  addReviewReport(input: { id: string; reviewId: string; reporterId: string; reason: string }): Promise<boolean>;
+  /** Yorum başına tek mağaza yanıtı: varsa günceller. */
+  upsertReviewReply(input: { id: string; reviewId: string; storeId: string; userId: string | null; body: string }): Promise<Row>;
 }
 
 export interface OutboxRepository {
@@ -782,6 +789,10 @@ export interface FeedbackReadModel {
   listReviews(productId: string, paging: ListFilters): Promise<Row>;
   /** Sorular, yanıtlarıyla birlikte. */
   listQuestions(productId: string, paging: ListFilters): Promise<Row>;
+  /** Yönetici moderasyon listesi: tüm durumlar, rapor sayısı ve son gerekçe ile. */
+  listReviewsForModeration(filter: { status?: string; productId?: string }, paging: ListFilters): Promise<Row>;
+  /** Mağaza paneli: yalnız o mağazanın ürünlerinin yayındaki yorumları ve yanıtları. */
+  listStoreReviews(storeId: string, filter: { replied?: boolean }, paging: ListFilters): Promise<Row>;
   /** Kişinin sipariş kalemleri ve mevcut yorumu: "yorum yazabilir miyim" sorusu için. */
   reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; hasReview: boolean }>;
 }

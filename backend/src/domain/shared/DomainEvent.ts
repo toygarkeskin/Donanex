@@ -35,7 +35,9 @@ export const EventTypes = {
   SUPPORT_TICKET_OPENED: "support.ticket_opened",
   SUPPORT_TICKET_ANSWERED: "support.ticket_answered",
   PRODUCT_QUESTION_ASKED: "product.question_asked",
-  PRODUCT_QUESTION_ANSWERED: "product.question_answered"
+  PRODUCT_QUESTION_ANSWERED: "product.question_answered",
+  REVIEW_MODERATED: "product.review_moderated",
+  REVIEW_REPLIED: "product.review_replied"
 } as const;
 
 /** Yalnızca yukarıdaki olay adları geçerlidir; yazım hatası derlemede yakalanır. */

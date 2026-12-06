@@ -144,4 +144,46 @@ export class PgFeedbackRepository implements FeedbackRepository {
     );
     return rows[0];
   }
+
+  async lockReviewForModeration(reviewId: string): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT r.id, r.product_id AS "productId", r.user_id AS "userId", r.status, r.rating,
+              p.name AS "productName", p.slug AS "productSlug", p.store_id AS "storeId",
+              s.slug AS "storeSlug", s.name AS "storeName"
+       FROM product_reviews r
+       JOIN products p ON p.id = r.product_id
+       JOIN stores s ON s.id = p.store_id
+       WHERE r.id = $1 FOR UPDATE OF r`,
+      [reviewId]
+    );
+    return rows[0] || null;
+  }
+
+  async setReviewStatus(input: { reviewId: string; status: string; reason: string | null; moderatedBy: string | null }): Promise<void> {
+    await this.db.query(
+      `UPDATE product_reviews SET status = $2, moderation_reason = $3, moderated_by = $4, moderated_at = NOW()
+       WHERE id = $1`,
+      [input.reviewId, input.status, input.reason, input.moderatedBy]
+    );
+  }
+
+  async addReviewReport(input: { id: string; reviewId: string; reporterId: string; reason: string }): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `INSERT INTO review_reports (id, review_id, reporter_id, reason) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (review_id, reporter_id) DO NOTHING`,
+      [input.id, input.reviewId, input.reporterId, input.reason]
+    );
+    return rowCount === 1;
+  }
+
+  async upsertReviewReply(input: { id: string; reviewId: string; storeId: string; userId: string | null; body: string }): Promise<Row> {
+    const { rows } = await this.db.query(
+      `INSERT INTO review_replies AS rr (id, review_id, store_id, user_id, body) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (review_id) DO UPDATE SET body = EXCLUDED.body, user_id = EXCLUDED.user_id, updated_at = NOW()
+       RETURNING rr.id, rr.review_id AS "reviewId", rr.body, rr.created_at AS "createdAt", rr.updated_at AS "updatedAt",
+                 (xmax = 0) AS created`,
+      [input.id, input.reviewId, input.storeId, input.userId, input.body]
+    );
+    return rows[0];
+  }
 }

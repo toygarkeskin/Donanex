@@ -9,6 +9,7 @@ import {
   AddReviewPhotoCommand,
   AskQuestionCommand,
   AnswerQuestionCommand,
+  ReportReviewCommand,
   ListReviewsQuery,
   GetReviewEligibilityQuery,
   ListQuestionsQuery
@@ -73,6 +74,19 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
       res.status(201).json(foto);
     }
   );
+
+  router.post("/urunler/:productId/yorumlar/:reviewId/rapor", requireAuth, limiters.support, async (req, res) => {
+    const sonuc = await commands.execute(
+      new ReportReviewCommand({
+        productId: yol(req, "productId"),
+        reviewId: yol(req, "reviewId"),
+        userId: kullanici(req),
+        reason: req.body?.reason
+      }),
+      req.context()
+    );
+    res.status(201).json(sonuc);
+  });
 
   /* ----- soru-cevap ----- */
 

@@ -6,6 +6,11 @@ import * as SubmitReview from "./commands/SubmitReview";
 import * as AddReviewPhoto from "./commands/AddReviewPhoto";
 import * as AskQuestion from "./commands/AskQuestion";
 import * as AnswerQuestion from "./commands/AnswerQuestion";
+import * as ModerateReview from "./commands/ModerateReview";
+import * as ReportReview from "./commands/ReportReview";
+import * as ReplyToReview from "./commands/ReplyToReview";
+import * as ListReviewModeration from "./queries/ListReviewModeration";
+import * as ListStoreReviews from "./queries/ListStoreReviews";
 import * as ListReviews from "./queries/ListReviews";
 import * as ListQuestions from "./queries/ListQuestions";
 import * as GetReviewEligibility from "./queries/GetReviewEligibility";
@@ -23,11 +28,16 @@ export = defineContext({
     SubmitReview,
     AddReviewPhoto,
     AskQuestion,
-    AnswerQuestion
+    AnswerQuestion,
+    ModerateReview,
+    ReportReview,
+    ReplyToReview
   },
   queries: {
     ListReviews,
     ListQuestions,
-    GetReviewEligibility
+    GetReviewEligibility,
+    ListReviewModeration,
+    ListStoreReviews
   }
 });

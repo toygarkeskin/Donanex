@@ -69,6 +69,7 @@ import {
   ListSystemErrorsQuery,
   ResolveSystemErrorCommand
 } from "../../../application/system";
+import { ListReviewModerationQuery, ModerateReviewCommand } from "../../../application/feedback";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
 import { registerMediaRoutes } from "./media.routes";
 
@@ -84,6 +85,20 @@ export function adminRoutes({ commands, queries, limiters }: Pick<RouteContext, 
     { storeIdOf: () => null, may: (permission) => requirePermission(permission), uploadLimiter: limiters.mediaUpload },
     "/media"
   );
+
+  /* ----- ürün yorumları: moderasyon ----- */
+
+  router.get("/reviews", requirePermission("review:moderate"), async (req, res) => {
+    res.json(await queries.ask(new ListReviewModerationQuery({ filters: req.query }), req.context()));
+  });
+
+  router.post("/reviews/:reviewId/moderate", requirePermission("review:moderate"), async (req, res) => {
+    const sonuc = await commands.execute<Record<string, unknown>>(
+      new ModerateReviewCommand({ reviewId: yol(req, "reviewId"), action: req.body?.action, reason: req.body?.reason }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Yorum durumu güncellendi." });
+  });
 
   router.get("/dashboard", requirePermission("system:settings"), async (req, res) => {
     res.json(await queries.ask(new GetDashboardQuery({ scope: "admin" }), req.context()));
