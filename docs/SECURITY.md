@@ -126,7 +126,7 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
 - **E-posta doğrulaması zorunlu değil.** Doğrulama bağlantısı gönderilir ama doğrulanmamış hesap da
   alışveriş yapabilir. Kayıt ucu "bu e-posta zaten kayıtlı" der — bu, hesabın varlığını ele verir;
   kayıt formunda kullanıcının bunu bilmesi gerektiği için kabul edildi ve hız sınırıyla korunuyor.
-- **İki adımlı doğrulama (2FA) yok.**
+- **İki adımlı doğrulama isteğe bağlıdır.** E-posta kodu, passkey ve kurtarma kodları çalışır; ama hiçbir rol için zorunlu değildir (bkz. yukarıdaki 4. madde).
 - **Rol kataloğu koddan gelir.** Arayüzden yeni rol/izin tanımlanamaz; değişiklik için dağıtım gerekir.
 - **Denetim kaydı arayüzden görüntülenemez.** `audit_log` tablosu dolar ama ekranı yoktur.
 - **İade akışı kısmidir.** Paket "iade edildi" yapılabilir ve stok döner; para iadesi gerçek ödeme
