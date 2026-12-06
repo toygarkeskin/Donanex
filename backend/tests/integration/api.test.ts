@@ -4678,7 +4678,7 @@ test("içerik: marka kodsuz eklenir, logo yüklenir, görünürlük ve çakışm
   );
   const dosya = await fetch(`${app.base}${logo.data.imageUrl}`);
   assert.equal(dosya.status, 200);
-  assert.equal(dosya.headers.get("content-type"), "image/png");
+  assert.equal(dosya.headers.get("content-type"), "image/webp");
 
   // Dış adres logo olarak kabul edilmez.
   const dis = await admin.post("/api/admin/brands", { name: ad, logoUrl: "https://ornek.com/logo.png" });
