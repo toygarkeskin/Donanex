@@ -302,6 +302,21 @@ test("Sipariş durumu paketlerden türetilir", () => {
 test("createShipping yalnızca http/https bağlantı kabul eder", () => {
   assert.equal(createShipping({ trackingUrl: "https://kargo.test/1" }).trackingUrl, "https://kargo.test/1");
   assert.equal(createShipping({}).carrier, null);
+
+  // Bağlantı girilmediyse firma ve takip numarasından üretilir; elle girilen bağlantı önceliklidir.
+  assert.equal(
+    createShipping({ carrier: "Aras Kargo", trackingNumber: "AR-77123" }).trackingUrl,
+    "https://kargotakip.araskargo.com.tr/mainpage.aspx?code=AR-77123"
+  );
+  assert.equal(
+    createShipping({ carrier: "Aras Kargo", trackingNumber: "AR-77123", trackingUrl: "https://kargo.test/1" }).trackingUrl,
+    "https://kargo.test/1"
+  );
+  // Tanınmayan firma, numarasız kayıt ya da şüpheli karakterli numara: bağlantı üretilmez, hata da verilmez.
+  assert.equal(createShipping({ carrier: "Diğer", trackingNumber: "ABC12345" }).trackingUrl, null);
+  assert.equal(createShipping({ carrier: "UPS" }).trackingUrl, null);
+  assert.equal(createShipping({ carrier: "UPS", trackingNumber: "1Z999&evil=1#x" }).trackingUrl, null);
+  assert.equal(createShipping({ carrier: "UPS", trackingNumber: "../../x" }).trackingUrl, null);
   assert.throws(() => createShipping({ trackingUrl: "javascript:alert(1)" }), ValidationError);
 });
 

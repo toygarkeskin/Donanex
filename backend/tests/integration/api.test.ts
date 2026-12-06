@@ -1186,6 +1186,13 @@ test("mağaza siparişi hazırlar, kargolar ve müşteri bilgilendirilir", opts,
   });
   assert.equal(tracked.data.packages[0].status, "shipped");
   assert.equal(tracked.data.packages[0].trackingNumber, "YK-123");
+  assert.equal(tracked.data.packages[0].trackingUrl, "https://kargo.test/YK-123", "elle girilen bağlantı korunur");
+
+  // Bağlantı boş bırakılırsa firma ve takip numarasından üretilir ve müşteriye görünür.
+  const uretilen = await owner.patch(`/api/stores/${storeId}/orders/${packageId}/shipping`, { carrier: "Aras Kargo", trackingNumber: "AR-77123" });
+  assert.equal(uretilen.status, 200, JSON.stringify(uretilen.data));
+  const izle = await anon.post("/api/orders/track", { orderNumber: order.data.orderNumber, trackingCode: order.data.trackingCode });
+  assert.equal(izle.data.packages[0].trackingUrl, "https://kargotakip.araskargo.com.tr/mainpage.aspx?code=AR-77123");
 });
 
 /*

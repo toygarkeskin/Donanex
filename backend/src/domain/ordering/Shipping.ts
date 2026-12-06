@@ -13,6 +13,29 @@ export const CARRIERS = Object.freeze([
   "Diğer"
 ] as const);
 
+/**
+ * Kargo firmasının herkese açık takip sayfası. Mağaza bağlantıyı elle girmediyse, firma ve takip numarasından
+ * üretilir. Kalıplar firmaların sitesine bağlıdır ve değişebilir; elle girilen bağlantı her zaman önceliklidir.
+ */
+const TAKIP_KALIPLARI: Readonly<Record<string, string>> = Object.freeze({
+  "Yurtiçi Kargo": "https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code=",
+  "Aras Kargo": "https://kargotakip.araskargo.com.tr/mainpage.aspx?code=",
+  "MNG Kargo": "https://www.mngkargo.com.tr/gonderi-takip/?takipNo=",
+  "PTT Kargo": "https://gonderitakip.ptt.gov.tr/Track/Verify?q=",
+  "Sürat Kargo": "https://www.suratkargo.com.tr/KargoTakip/?kargotakipno=",
+  UPS: "https://www.ups.com/track?tracknum="
+});
+
+/** Yalnız harf, rakam ve tireli numaradan bağlantı üretilir; başka karakter varsa üretilmez (hata da vermez). */
+const TAKIP_NO = /^[A-Za-z0-9-]{4,40}$/;
+
+export function generatedTrackingUrl(carrier: string | null, trackingNumber: string | null): string | null {
+  if (!carrier || !trackingNumber) return null;
+  const kalip = TAKIP_KALIPLARI[carrier];
+  if (!kalip || !TAKIP_NO.test(trackingNumber)) return null;
+  return kalip + encodeURIComponent(trackingNumber);
+}
+
 export interface ShippingInput {
   carrier?: unknown;
   trackingNumber?: unknown;
@@ -44,9 +67,12 @@ export function createShipping(input?: ShippingInput | null): Shipping {
     }
   }
 
+  const carrier = optionalText(data.carrier, "Kargo firması", 100);
+  const trackingNumber = optionalText(data.trackingNumber, "Takip numarası", 100);
+
   return Object.freeze({
-    carrier: optionalText(data.carrier, "Kargo firması", 100),
-    trackingNumber: optionalText(data.trackingNumber, "Takip numarası", 100),
-    trackingUrl
+    carrier,
+    trackingNumber,
+    trackingUrl: trackingUrl ?? generatedTrackingUrl(carrier, trackingNumber)
   });
 }

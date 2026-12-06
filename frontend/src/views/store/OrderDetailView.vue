@@ -212,7 +212,7 @@ onMounted(load);
                 <input id="trackingNumber" v-model="shipping.trackingNumber" type="text" class="field" maxlength="100" />
               </FormField>
             </div>
-            <FormField id="trackingUrl" label="Takip bağlantısı" hint="https:// ile başlamalı.">
+            <FormField id="trackingUrl" label="Takip bağlantısı" hint="https:// ile başlamalı. Boş bırakırsanız firma ve takip numarasından otomatik oluşturulur.">
               <input id="trackingUrl" v-model="shipping.trackingUrl" type="url" class="field" maxlength="500" />
             </FormField>
 
