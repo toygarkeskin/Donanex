@@ -1,16 +1,71 @@
-# Donanex — çok satıcılı teknoloji mağazası
+<div align="center">
 
-Birden çok mağazanın tek vitrinde satış yaptığı, tek sepet ve tek ödemeyle alışveriş yapılan bir
-e-ticaret uygulaması.
+<img src="frontend/public/icon.svg" alt="Donanex logosu" width="88">
 
-- **Arayüz:** Vue 3 + Vite + Tailwind CSS 4 (tek sayfa uygulaması)
-- **Sunucu:** Node.js + Express 5, **Clean Architecture + CQRS**
-- **Kimlik:** Kendi **OAuth 2.1 / OpenID Connect** sunucumuz — PKCE, RS256 JWT, döndürmeli yenileme jetonu
-- **Veri:** PostgreSQL 16 · **Önbellek:** Redis · **Kuyruk:** RabbitMQ · **Günlük:** Seq
-- **Demo e-postası:** Mailpit — posta gerçekten gönderilir, internete çıkmaz
+# Donanex
 
-> **Bu bir demo ortamıdır.** Ödemeler benzetimdir; gerçek para hareketi yoktur.
-> Canlıya almadan önce [docs/SECURITY.md](docs/SECURITY.md) dosyasındaki listeyi tamamlayın.
+**Çok satıcılı teknoloji e-ticaret platformu.**
+
+Vue 3 arayüz · Clean Architecture + CQRS backend · kendi OAuth 2.1 / OIDC sunucusu · tek komutla ayağa kalkar
+
+[![CI](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue.svg)](LICENSE)
+[![Durum: portföy projesi](https://img.shields.io/badge/durum-portf%C3%B6y%20projesi-yellow.svg)](#proje-durumu)
+![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933?logo=node.js&logoColor=white)
+![Vue](https://img.shields.io/badge/vue-3-4FC08D?logo=vue.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791?logo=postgresql&logoColor=white)
+
+[Hızlı başlangıç](#hızlı-başlangıç) ·
+[Neler çalışıyor](#neler-çalışıyor) ·
+[Mimari](#mimari) ·
+[Testler](#testler) ·
+[Belgeler](#belgeler) ·
+[Katkı](CONTRIBUTING.md)
+
+</div>
+
+---
+
+## Proje durumu
+
+> **Portföy projesi; gerçek satış yapılmaz.** Donanex bir okul / portföy çalışmasıdır. Ödemeler
+> benzetimdir (iyzico bağlantısı sandbox ile denenecek şekilde hazırdır), e-postalar yalnızca yerel
+> Mailpit kutusuna düşer, demo verisi örnektir. Yasal sayfalardaki şirket bilgileri tek bir ayardan gelir
+> ve gerçek satışa geçilene kadar boştur; ayrıntı [docs/YASAL-BILGILER.md](docs/YASAL-BILGILER.md).
+>
+> Bunun dışında yazılım gerçek bir mağazanın ihtiyaçlarına göre kurulmuştur: kimlik doğrulama,
+> yetkilendirme, şifreleme, yedekleme, izleme ve test disiplini canlı kullanım için yazıldı.
+> Canlıya almadan önce [docs/SECURITY.md](docs/SECURITY.md) listesini tamamlayın.
+
+## Öne çıkanlar
+
+| | |
+|---|---|
+| **Çok satıcılı pazar yeri** | Birden çok mağaza tek vitrinde satar; tek sepet, tek ödeme. Siparişler mağaza paketlerine bölünür, hakediş ve %10 komisyon mutabakatta görünür. |
+| **Kendi kimlik sunucusu** | OAuth 2.1 / OpenID Connect, PKCE, RS256 JWT, döndürmeli yenileme jetonu; e-posta kodu, passkey, kurtarma kodları, QR ile cihaz eşleştirme. |
+| **Temiz mimari** | `domain → application → infrastructure/presentation`; CQRS ile komut ve sorgu ayrı. Katman kuralları yalnızca belgede değil, **testlerde** zorlanır. |
+| **Gerçek iş akışları** | İade (kalem kalem), garanti, kupon, varyant, mal kabul, stok defteri, analitik, risk incelemesi, doğrulanmış satın alma sonrası yorum. |
+| **İçerik yönetimi** | Banner, kategori, sayfa, menü, footer, SSS ve medya kütüphanesi panelden; kod değişikliği gerekmez. |
+| **İşletme hazırlığı** | Şifreli kişisel veri (AES-256-GCM) ve yedekler, KVKK veri dökümü ve hesap silme, sitemap/SEO, çerez onayı, erişilebilirlik. |
+| **Telefon uygulaması** | [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil) (Expo / React Native) aynı API ile alışverişin tamamını yapar. |
+
+## Ekran görüntüleri
+
+<p align="center">
+  <img src="docs/screenshots/anasayfa.png" alt="Ana sayfa: kategori slaytı ve ürün kategorileri" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/urun-detay.png" alt="Ürün sayfası: varyant seçici, fiyat, stok ve satıcı bilgisi"></td>
+    <td width="50%"><img src="docs/screenshots/magazalar.png" alt="Mağazalar listesi ve sayfa altlığı"></td>
+  </tr>
+  <tr>
+    <td align="center">Ürün sayfası: varyant, fiyat, stok, satıcı</td>
+    <td align="center">Onaylı mağazalar</td>
+  </tr>
+</table>
 
 ---
 
@@ -173,8 +228,8 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**187 test** — 84 entegrasyon, 93 birim, 10 mimari. Tek kullanımlık veritabanı kullanılır; gerçek
-veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
+**330 test**: gerçek PostgreSQL ve Redis ile uçtan uca API testleri, birim testleri ve mimari testleri.
+Tek kullanımlık veritabanı kullanılır; gerçek veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,
 jeton hırsızlığı tespiti, mağazalar arası erişim, CSRF, SQL enjeksiyonu, hız sınırı.
@@ -230,11 +285,34 @@ ssh -L 8092:localhost:8092 kullanici@sunucu
 > **Ödeme hâlâ benzetimdir.** Gerçek bir sağlayıcı bağlanmadan üretim yapılandırması ödemeyi
 > reddeder: sipariş verilir, ödenemez. Ayrıntı: [docs/SECURITY.md](docs/SECURITY.md)
 
+## Belgeler
+
+| Konu | Belge |
+|---|---|
+| Mimari ve katmanlar | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Veri modeli | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) |
+| Kimlik ve yetkilendirme | [docs/AUTH.md](docs/AUTH.md) |
+| HTTP API | [docs/API.md](docs/API.md) |
+| Alınan kararlar ve gerekçeleri | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Güvenlik denetimi ve yayın öncesi liste | [docs/SECURITY.md](docs/SECURITY.md) |
+| Ödeme ve pazaryeri (iyzico) | [docs/ODEME.md](docs/ODEME.md) |
+| Alan şifreleme ve yedekler | [docs/SIFRELEME.md](docs/SIFRELEME.md) · [docs/YEDEKLEME.md](docs/YEDEKLEME.md) |
+| SEO | [docs/SEO.md](docs/SEO.md) |
+| İçerik yönetimi | [docs/ICERIK.md](docs/ICERIK.md) |
+| Demoyu göstermek | [docs/DEMO.md](docs/DEMO.md) |
+| Yasal bilgiler (gerçek satış kontrol listesi) | [docs/YASAL-BILGILER.md](docs/YASAL-BILGILER.md) |
+
 ## Katkı
 
 Depoda değişiklik yapacaklar için yol gösterici: [CONTRIBUTING.md](CONTRIBUTING.md) —
-katman kuralları, yeni kullanım senaryosu nasıl eklenir, sık düşülen tuzaklar.
+katman kuralları, yeni kullanım senaryosu nasıl eklenir, sık düşülen tuzaklar. Davranış kuralları:
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Güvenlik açığı bildirimi: [SECURITY.md](SECURITY.md).
+Sürüm geçmişi: [CHANGELOG.md](CHANGELOG.md).
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Toygar Keskin
 
 ## Geliştirici
 
-**Toygar Keskin**
+**Toygar Keskin** — [@toygarkeskin](https://github.com/toygarkeskin)

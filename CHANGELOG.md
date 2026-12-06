@@ -1,0 +1,38 @@
+# Sürüm geçmişi
+
+Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sürümleme
+[Semantik Sürümleme](https://semver.org/lang/tr/) kuralına dayanır.
+
+## [Yayınlanmamış]
+
+## [0.1.0] - 2026-12-06
+
+İlk işaretlenmiş sürüm. Proje bir portföy çalışmasıdır; ödemeler benzetimdir.
+
+### Pazar yeri
+- Çok satıcılı vitrin: mağaza başvurusu ve onayı, tek sepet, tek ödeme, mağaza paketlerine bölünmüş sipariş.
+- Ürün varyantları (ayrı SKU, stok ve fiyat), kuponlar, mal kabul, değiştirilemez stok defteri.
+- İade (kalem kalem, yeniden satılabilir / hasarlı), garanti talebi, mutabakat, %10 komisyon ve hakediş.
+- Analitik, risk incelemesi (otomatik engelleme yok), sistem izleme ve güvenlik panosu.
+- Doğrulanmış satın alma sonrası yorum (yalnızca teslim edilmiş sipariş kaleminden), yorum moderasyonu ve mağaza yanıtı.
+- iyzico pazaryeri ödemesi (sandbox ile denenecek şekilde hazır; varsayılan benzetim).
+
+### Kimlik ve güvenlik
+- Kendi OAuth 2.1 / OpenID Connect sunucusu: PKCE, RS256 JWT, döndürmeli yenileme jetonu.
+- E-posta kodu ile iki adımlı doğrulama, hatırlanan cihazlar, passkey, kurtarma kodları, QR ile cihaz eşleştirme.
+- Güvenlik merkezi: açık oturumlar, uzaktan kapatma, güvenlik puanı, yeni cihaz bildirimi.
+- Telefon ve adresler için alan şifreleme (AES-256-GCM), şifreli yedekler.
+- KVKK: kişisel veri dökümü ve hesap silme (mali kayıt 10 yıl saklanır).
+
+### İçerik ve SEO
+- Panelden banner, kategori, sayfa, menü, footer, SSS ve medya kütüphanesi yönetimi.
+- sitemap.xml, robots.txt, canonical, Open Graph, JSON-LD, çerez onayı, erişilebilirlik düzeltmeleri.
+
+### Altyapı
+- Clean Architecture + CQRS; katman kuralları mimari testlerle zorlanır.
+- PostgreSQL 16, Redis, RabbitMQ (outbox), Seq, Mailpit; Docker Compose ve Caddy ile HTTPS.
+- 330 test (birim, mimari, gerçek veritabanıyla uçtan uca); CI ve CodeQL.
+- Mobil uygulama: [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil).
+
+[Yayınlanmamış]: https://github.com/toygarkeskin/Donanex/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/toygarkeskin/Donanex/releases/tag/v0.1.0
