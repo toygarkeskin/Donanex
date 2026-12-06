@@ -102,6 +102,22 @@ export class PgCatalogReadModel implements CatalogReadModel {
     return paginate(kartlar, count.rows[0].total, filters);
   }
 
+  async loyaltySummary(userId: string): Promise<Row> {
+    const { rows: bakiye } = await this.db.query(
+      "SELECT COALESCE(SUM(points), 0)::int AS balance FROM loyalty_ledger WHERE user_id = $1",
+      [userId]
+    );
+    const { rows } = await this.db.query(
+      `SELECT l.points, l.reason, l.created_at AS "createdAt", o.order_number AS "orderNumber"
+       FROM loyalty_ledger l
+       JOIN order_packages op ON op.id = l.package_id
+       JOIN orders o ON o.id = op.order_id
+       WHERE l.user_id = $1 ORDER BY l.id DESC LIMIT 50`,
+      [userId]
+    );
+    return { balance: bakiye[0].balance, items: rows };
+  }
+
   async listFavorites(userId: string): Promise<Row[]> {
     const { rows } = await this.db.query(
       `SELECT ${CARD}

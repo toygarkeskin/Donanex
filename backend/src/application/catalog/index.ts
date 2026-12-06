@@ -30,6 +30,7 @@ import * as Variants from "./commands/Variants";
 import * as GetProductVariants from "./queries/GetProductVariants";
 import * as Favorites from "./commands/Favorites";
 import * as ListFavorites from "./queries/ListFavorites";
+import * as GetLoyalty from "./queries/GetLoyalty";
 
 /*
  * Katalog bağlamı. Yeni bir kullanım senaryosu buraya eklenir; container.js
@@ -75,6 +76,7 @@ export = defineContext({
     ListCategoriesAdmin,
     GetProductVariants,
     ListFavorites,
+    GetLoyalty,
     ListSuppliers: InventoryQueries,
     ListGoodsReceipts: InventoryQueries,
     GetGoodsReceipt: InventoryQueries,

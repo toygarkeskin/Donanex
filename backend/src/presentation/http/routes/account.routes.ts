@@ -6,7 +6,7 @@ import type { ChangePasswordResult, Sonuc } from "../support/results";
 
 import { kullanici, yol } from "../support/params";
 import { Router } from "express";
-import { AddFavoriteCommand, RemoveFavoriteCommand, ListFavoritesQuery } from "../../../application/catalog";
+import { AddFavoriteCommand, RemoveFavoriteCommand, ListFavoritesQuery, GetLoyaltyQuery } from "../../../application/catalog";
 import {
   GetCurrentUserQuery,
   UpdateProfileCommand,
@@ -255,6 +255,10 @@ export function accountRoutes({
   /* ----- adresler ----- */
 
   // Favoriler: kullanıcı kimliği oturumdan gelir.
+  router.get("/loyalty", async (req, res) => {
+    res.json(await queries.ask(new GetLoyaltyQuery({ userId: kullanici(req) })));
+  });
+
   router.get("/favorites", async (req, res) => {
     res.json(await queries.ask(new ListFavoritesQuery({ userId: kullanici(req) })));
   });

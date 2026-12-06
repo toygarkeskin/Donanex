@@ -159,7 +159,7 @@ watch([storeId, durum], yukle);
 
 <template>
   <div>
-    <PageHeader title="Satın alma siparişleri" subtitle="Tedarikçiye verilen siparişler; stok yalnız mal kabulle girer.">
+    <PageHeader title="Satın alma siparişleri" description="Tedarikçiye verilen siparişler; stok yalnız mal kabulle girer.">
       <template #actions><button type="button" class="btn-primary" @click="yeniAc">Yeni sipariş</button></template>
     </PageHeader>
 

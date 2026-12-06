@@ -45,7 +45,7 @@ watch(storeId, yukle);
 
 <template>
   <div>
-    <PageHeader title="Satın alma önerisi" subtitle="Stoğu eşikte ya da altında olan ürünler ve tedarikçi performansı." />
+    <PageHeader title="Satın alma önerisi" description="Stoğu eşikte ya da altında olan ürünler ve tedarikçi performansı." />
 
     <form class="mt-4 flex items-end gap-3" @submit.prevent="yukle">
       <label class="text-sm text-ink-700" for="ro-esik">

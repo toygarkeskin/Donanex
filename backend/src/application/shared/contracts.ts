@@ -684,6 +684,8 @@ export interface FavoriteRepository {
 export interface CatalogReadModel {
   /** Kullanıcının favorileri: vitrin kartı biçimi, en son eklenen önce, satıştan kalkanlar dışarıda. */
   listFavorites(userId: string): Promise<Row[]>;
+  /** Sadakat puanı: bakiye ve son hareketler (en yeni önce, en çok 50). */
+  loyaltySummary(userId: string): Promise<Row>;
   listProducts(filters: ListFilters): Promise<Row>;
   getProductBySlug(storeSlug: string, productSlug: string): Promise<Row | null>;
   listCategories(): Promise<Row[]>;

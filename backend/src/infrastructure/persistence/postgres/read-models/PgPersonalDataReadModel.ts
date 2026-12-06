@@ -164,7 +164,14 @@ export class PgPersonalDataReadModel implements PersonalDataReadModel {
        WHERE f.user_id = $1 ORDER BY f.created_at DESC`
     );
 
+    const sadakat = await q(
+      `SELECT l.points, l.reason, l.created_at AS "createdAt", o.order_number AS "orderNumber"
+       FROM loyalty_ledger l JOIN order_packages op ON op.id = l.package_id JOIN orders o ON o.id = op.order_id
+       WHERE l.user_id = $1 ORDER BY l.id DESC LIMIT ${SINIR}`
+    );
+
     return {
+      loyalty: sadakat,
       account: { ...hesap, phone: this.cipher.decrypt(hesap.phone, ALAN.USER_PHONE), roles: roller },
       addresses: adresler,
       favorites: favoriler,

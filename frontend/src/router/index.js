@@ -73,6 +73,7 @@ const routes = [
             name: "account-order",
             component: () => import("../views/account/OrderDetailView.vue")
           },
+          { path: "puanlarim", name: "account-loyalty", component: () => import("../views/account/LoyaltyView.vue") },
           { path: "favoriler", name: "account-favorites", component: () => import("../views/account/FavoritesView.vue") },
           { path: "adresler", name: "account-addresses", component: () => import("../views/account/AddressesView.vue") },
           { path: "ayarlar", name: "account-settings", component: () => import("../views/account/SettingsView.vue") },

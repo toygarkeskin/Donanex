@@ -5550,6 +5550,44 @@ test("satın alma siparişi: taslak, verildi, kısmi kabul, kalan adet aşılmaz
   assert.equal((await anon.get(`${yol}/purchase-orders`)).status, 401);
 });
 
+test("sadakat puanı: teslimde kazanılır (10 TL = 1 puan), iadede geri alınır, defter değiştirilemez, yalnız kendi bakiyesi", opts, async () => {
+  assert.equal((await anon.get("/api/me/loyalty")).status, 401);
+  const deneme = await denemeUrunu("255.00", 10);
+  const { musteri, paketYolu } = await teslimliMusteri(deneme, "Puan Deneme", false);
+
+  // Ödendi ama teslim edilmedi: puan yok.
+  assert.equal((await musteri.get("/api/me/loyalty")).data.balance, 0);
+  for (const status of ["preparing", "shipped"]) {
+    assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+  }
+  assert.equal((await musteri.get("/api/me/loyalty")).data.balance, 0, "yoldaki paket puan vermez");
+
+  // Teslim: 255 TL → 25 puan (kalan 5 TL puan vermez).
+  assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status: "delivered" })).status, 200);
+  const kazanc = (await musteri.get("/api/me/loyalty")).data;
+  assert.equal(kazanc.balance, 25);
+  assert.equal(kazanc.items[0].points, 25);
+  assert.equal(kazanc.items[0].reason, "earned");
+  assert.match(kazanc.items[0].orderNumber, /^[A-Z]{2}-\d{4}-\d{6}$/);
+
+  // Başkası göremez: yeni kayıtlı kullanıcının bakiyesi sıfır.
+  const baska = new Client(app.base);
+  const eposta = `puansiz${Date.now()}@example.com`;
+  assert.equal((await baska.post("/api/auth/register", { fullName: "Puansız", email: eposta, password: "YorumTest2026" })).status, 201);
+  assert.ok((await baska.signIn(eposta, "YorumTest2026")).ok);
+  assert.equal((await baska.get("/api/me/loyalty")).data.balance, 0);
+
+  // Defter değiştirilemez.
+  await assert.rejects(app.pool.query("UPDATE loyalty_ledger SET points = 9999"), /yalnızca eklenebilir/);
+  await assert.rejects(app.pool.query("DELETE FROM loyalty_ledger"), /yalnızca eklenebilir/);
+
+  // Tam iade: puan geri alınır, kazanma satırı silinmez, "geri alındı" satırı eklenir.
+  assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status: "refunded" })).status, 200);
+  const iade = (await musteri.get("/api/me/loyalty")).data;
+  assert.equal(iade.balance, 0);
+  assert.deepEqual(iade.items.map((x: Row) => [x.points, x.reason]), [[-25, "reversed"], [25, "earned"]]);
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
