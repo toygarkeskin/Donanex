@@ -96,3 +96,27 @@ export class GetBannerAdminHandler implements Handler<GetBannerAdminQuery, Row, 
     return row;
   }
 }
+
+export class ListBannerRevisionsQuery extends Query {
+  readonly bannerId: string;
+  constructor(input?: { bannerId?: string }) {
+    super();
+    this.bannerId = input?.bannerId as string;
+  }
+}
+
+/** Yönetim: bir banner'ın sürüm geçmişi (en yeni önce, en fazla 50). Önceki hâli forma yüklemek için. */
+export class ListBannerRevisionsHandler implements Handler<ListBannerRevisionsQuery, Row[], UseCaseContext> {
+  private readonly readModel: ContentReadModel;
+
+  constructor({ contentReadModel }: { contentReadModel: ContentReadModel }) {
+    this.readModel = contentReadModel;
+  }
+
+  async handle({ bannerId }: ListBannerRevisionsQuery, context: UseCaseContext = {}): Promise<Row[]> {
+    assertCan(context, "content:manage");
+    requireUuid(bannerId, "Banner numarası");
+    if (!(await this.readModel.getBanner(bannerId))) throw new NotFoundError("Banner bulunamadı.");
+    return this.readModel.listBannerRevisions(bannerId);
+  }
+}

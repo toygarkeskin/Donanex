@@ -5402,6 +5402,40 @@ test("fiyat geçmişi: oluşturma ve her değişiklik tetikleyiciyle yazılır, 
   assert.ok([403, 404].includes((await baska.get(url)).status));
 });
 
+test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
+  const admin = await adminGirisi();
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+  const yukle = await admin.upload("/api/admin/gorseller", png, "image/png");
+  assert.equal(yukle.status, 201, JSON.stringify(yukle.data));
+  const govde = (title: string) => ({ title, targetPath: "/urunler", imageUrl: yukle.data.imageUrl, imageAlt: "Gorsel", imageRights: "Kendi tasarım" });
+
+  const olustur = await admin.post("/api/admin/banners", govde("Surum A"));
+  assert.equal(olustur.status, 201, JSON.stringify(olustur.data));
+  const id = olustur.data.id as string;
+  const duzenle = await admin.put(`/api/admin/banners/${id}`, { ...govde("Surum B"), version: olustur.data.version });
+  assert.equal(duzenle.status, 200, JSON.stringify(duzenle.data));
+  const yayin = await admin.post(`/api/admin/banners/${id}/status`, { version: duzenle.data.version, status: "published" });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+
+  const gecmis = (await admin.get(`/api/admin/banners/${id}/revisions`)).data.items as Row[];
+  assert.ok(gecmis.length >= 3, "oluşturma, düzenleme ve yayın ayrı sürüm");
+  assert.equal(gecmis[0].status, "published");
+  assert.equal(gecmis[0].data.title, "Surum B");
+  const eski = gecmis.find((r) => r.data.title === "Surum A");
+  assert.ok(eski, "ilk hâl okunabilir");
+  assert.equal(eski!.data.imageUrl, yukle.data.imageUrl);
+  assert.ok(eski!.actorName, "değiştiren kişi yazılır");
+
+  // Geçmiş değiştirilemez; yetkisiz ve girişsiz okuyamaz.
+  await assert.rejects(app.pool.query("UPDATE banner_revisions SET status = 'draft' WHERE banner_id = $1", [id]), /yalnızca eklenebilir/);
+  await assert.rejects(app.pool.query("DELETE FROM banner_revisions WHERE banner_id = $1", [id]), /yalnızca eklenebilir/);
+  assert.equal((await anon.get(`/api/admin/banners/${id}/revisions`)).status, 401);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get(`/api/admin/banners/${id}/revisions`)).status, 403);
+  assert.equal((await admin.get("/api/admin/banners/00000000-0000-4000-8000-000000000000/revisions")).status, 404);
+});
+
 test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {
   const admin = await adminGirisi();
   // Panel boşken vitrin 404 verir: istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.

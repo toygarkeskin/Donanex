@@ -334,6 +334,7 @@ export interface ContentReadModel {
   listPageRevisions(slug: string): Promise<Row[]>;
   listBanners(): Promise<Row[]>;
   getBanner(id: string): Promise<Row | null>;
+  listBannerRevisions(id: string): Promise<Row[]>;
   listPublished(placement: string): Promise<Row[]>;
 }
 

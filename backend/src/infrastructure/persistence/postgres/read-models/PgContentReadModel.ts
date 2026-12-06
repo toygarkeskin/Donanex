@@ -66,6 +66,16 @@ export class PgContentReadModel implements ContentReadModel {
     return rows;
   }
 
+  async listBannerRevisions(id: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT r.version, r.status, r.data, r.created_at AS "createdAt", u.full_name AS "actorName"
+       FROM banner_revisions r LEFT JOIN users u ON u.id = r.actor_id
+       WHERE r.banner_id = $1 ORDER BY r.id DESC LIMIT 50`,
+      [id]
+    );
+    return rows;
+  }
+
   async getBanner(id: string): Promise<Row | null> {
     const { rows } = await this.db.query(`SELECT ${COLS} FROM banners WHERE id = $1`, [id]);
     return rows[0] || null;

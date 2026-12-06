@@ -28,6 +28,7 @@ import {
   UploadContentImageCommand,
   ListBannersAdminQuery,
   GetBannerAdminQuery,
+  ListBannerRevisionsQuery,
   CreateBannerCommand,
   UpdateBannerCommand,
   SetBannerStatusCommand,
@@ -244,6 +245,10 @@ export function adminRoutes({ commands, queries, limiters }: Pick<RouteContext, 
 
   router.get("/banners/:bannerId", requirePermission("content:manage"), async (req, res) => {
     res.json(await queries.ask(new GetBannerAdminQuery({ bannerId: yol(req, "bannerId") }), req.context()));
+  });
+
+  router.get("/banners/:bannerId/revisions", requirePermission("content:manage"), async (req, res) => {
+    res.json({ items: await queries.ask(new ListBannerRevisionsQuery({ bannerId: yol(req, "bannerId") }), req.context()) });
   });
 
   router.post("/banners", requirePermission("content:manage"), async (req, res) => {

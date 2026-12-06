@@ -21,6 +21,7 @@ const loading = ref(true);
 const saving = ref(false);
 const uploading = ref("");
 const editing = ref(null); // null = liste; "yeni" ya da banner kaydı
+const gecmis = ref([]);
 
 const bos = () => ({
   title: "",
@@ -84,6 +85,20 @@ function duzenle(b) {
     endsAt: yerele(b.endsAt)
   });
   editing.value = b;
+  gecmis.value = [];
+  api.get(`/admin/banners/${b.id}/revisions`).then((r) => (gecmis.value = r.items)).catch(() => {});
+}
+
+/** Eski sürümün alanlarını forma yükler; kaydedince yeni sürüm olur (durum ve sürüm numarası korunur). */
+function surumuYukle(r) {
+  const d = r.data;
+  Object.assign(form, {
+    title: d.title, eyebrow: d.eyebrow ?? "", subtitle: d.subtitle ?? "", ctaLabel: d.ctaLabel ?? "",
+    targetPath: d.targetPath, imageUrl: d.imageUrl, imageMobileUrl: d.imageMobileUrl ?? "", imageAlt: d.imageAlt,
+    imageRights: d.imageRights, priority: d.priority, sortOrder: d.sortOrder,
+    startsAt: yerele(d.startsAt), endsAt: yerele(d.endsAt)
+  });
+  toast.success(`Sürüm ${r.version} forma yüklendi; kaydedince geçerli olur.`);
 }
 
 async function gorselSec(alan, olay) {
@@ -239,6 +254,15 @@ onMounted(load);
         </div>
         <p class="text-xs text-ink-500">Telefonda {{ form.imageMobileUrl ? "mobil görsel" : "masaüstü görseli" }} kullanılır.</p>
       </aside>
+      <section v-if="gecmis.length" class="card p-5 lg:col-span-2" aria-labelledby="bn-gecmis">
+        <h3 id="bn-gecmis" class="text-sm font-semibold text-ink-900">Sürüm geçmişi</h3>
+        <ul class="mt-2 divide-y divide-ink-200 text-sm">
+          <li v-for="r in gecmis" :key="`${r.version}-${r.createdAt}`" class="flex items-center justify-between gap-3 py-2">
+            <span class="text-ink-600">Sürüm {{ r.version }} · {{ goster(r.createdAt) }} · {{ DURUM[r.status] }}<template v-if="r.actorName"> · {{ r.actorName }}</template> · {{ r.data.title }}</span>
+            <button type="button" class="btn-ghost" @click="surumuYukle(r)">Forma yükle</button>
+          </li>
+        </ul>
+      </section>
     </form>
 
     <LoadingBlock v-else-if="loading" :rows="3" />

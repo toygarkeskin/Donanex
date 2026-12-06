@@ -29,6 +29,7 @@ export = defineContext({
     ListLiveBanners: BannerQueries,
     ListBannersAdmin: BannerQueries,
     GetBannerAdmin: BannerQueries,
+    ListBannerRevisions: BannerQueries,
     GetPublishedPage: SitePageQueries,
     ListSitePagesAdmin: SitePageQueries,
     GetSitePageAdmin: SitePageQueries,
