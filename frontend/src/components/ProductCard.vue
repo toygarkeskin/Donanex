@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { money, gecenSure } from "../lib/format";
 import ProductImage from "./ProductImage.vue";
+import FavoriDugmesi from "./FavoriDugmesi.vue";
 
 /*
  * Ürün kartı.
@@ -102,7 +103,7 @@ const adSiz = computed(() => {
     düşen ürün sayısındaki artış orandan değil, ızgaranın 4 sütuna çıkması ve
     iç boşlukların daralmasından geliyor.
   -->
-  <article class="card group flex h-full min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+  <article class="card group relative flex h-full min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
     <!--
       Tek fotoğraflı üründe eski hafif büyüme duruyor; çok fotoğraflıda
       büyüme kapalı, çünkü fare gezdikçe hem değişen hem büyüyen görsel
@@ -133,6 +134,11 @@ const adSiz = computed(() => {
         />
       </span>
     </RouterLink>
+
+    <!-- Kalp, görsel bağlantısının DIŞINDA: <a> içine <button> koymak geçersiz HTML. -->
+    <div class="absolute right-2 top-2">
+      <FavoriDugmesi :product-id="product.id" :boyut="18" />
+    </div>
 
     <div class="flex flex-1 flex-col gap-1 p-3">
       <p v-if="product.variantCount > 1" class="text-[11px] font-medium text-brand-600">{{ product.variantCount }} seçenek</p>

@@ -648,6 +648,7 @@ export interface Repositories {
   readonly banners: BannerRepository;
   readonly sitePages: SitePageRepository;
   readonly siteSettings: SiteSettingRepository;
+  readonly favorites: FavoriteRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;
@@ -673,7 +674,14 @@ export interface UnitOfWork {
 /* Okuma tarafı: read model'ler                                       */
 /* ---------------------------------------------------------------- */
 
+export interface FavoriteRepository {
+  add(userId: string, productId: string): Promise<"added" | "exists" | "missing" | "limit">;
+  remove(userId: string, productId: string): Promise<boolean>;
+}
+
 export interface CatalogReadModel {
+  /** Kullanıcının favorileri: vitrin kartı biçimi, en son eklenen önce, satıştan kalkanlar dışarıda. */
+  listFavorites(userId: string): Promise<Row[]>;
   listProducts(filters: ListFilters): Promise<Row>;
   getProductBySlug(storeSlug: string, productSlug: string): Promise<Row | null>;
   listCategories(): Promise<Row[]>;

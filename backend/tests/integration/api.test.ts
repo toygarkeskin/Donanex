@@ -4594,6 +4594,7 @@ test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişis
 
   // Teslim edilmiş bir sipariş (mali kayıt) ve açık bir sipariş.
   const { magazaci, storeId, urun } = await denemeUrunu("80.00", 10);
+  assert.equal((await kisi.put(`/api/me/favorites/${urun.id}`, {})).status, 200);
   const siparisVer = async () => {
     await kisi.delete("/api/cart");
     await kisi.post("/api/cart/items", { productId: urun.id, quantity: 1 });
@@ -4632,6 +4633,7 @@ test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişis
   assert.deepEqual([u.full_name, u.phone, u.status], ["Silinmiş kullanıcı", null, "deleted"]);
   assert.ok(!u.email.includes("silinecek") && u.email.endsWith("@silinmis.invalid"));
   assert.equal((await app.pool.query("SELECT COUNT(*)::int AS n FROM user_addresses WHERE user_id = $1", [benimId])).rows[0].n, 0);
+  assert.equal((await app.pool.query("SELECT COUNT(*)::int AS n FROM favorites WHERE user_id = $1", [benimId])).rows[0].n, 0, "favoriler silinir");
   const s = (await app.pool.query("SELECT contact_full_name, contact_email, total_cents, anonymized_at FROM orders WHERE id = $1", [teslim.orderId])).rows[0];
   assert.equal(s.contact_full_name, "Silinmiş kullanıcı");
   assert.ok(!s.contact_email.includes("silinecek"));
@@ -5321,6 +5323,52 @@ test("bakım modu: yayındayken yazma istekleri 503, gezinme ve yönetim sürer;
 
   assert.equal((await admin.put("/api/admin/site-settings/maintenance", { version: 2, status: "draft", data: { message: "Kısa bakım." } })).status, 200);
   assert.notEqual((await anon.post("/api/cart/items", sahteUrun)).status, 503, "taslağa çekilince site açılır");
+});
+
+test("favoriler: giriş şart, ekleme yinelenebilir, listede kart gelir, başkası göremez, dökümde ve silmede yer alır, arşivlenen görünmez", opts, async () => {
+  const urun = await firstProduct();
+  const misafir = new Client(app.base);
+  assert.equal((await misafir.get("/api/me/favorites")).status, 401);
+  assert.equal((await misafir.put(`/api/me/favorites/${urun.id}`, {})).status, 401);
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get("/api/me/favorites")).data.total, 0);
+  assert.equal((await musteri.put("/api/me/favorites/gecersiz", {})).status, 400);
+  assert.equal((await musteri.put("/api/me/favorites/00000000-0000-4000-8000-000000000000", {})).status, 404);
+
+  const ilk = await musteri.put(`/api/me/favorites/${urun.id}`, {});
+  assert.equal(ilk.status, 200, JSON.stringify(ilk.data));
+  assert.equal(ilk.data.added, true);
+  const tekrar = await musteri.put(`/api/me/favorites/${urun.id}`, {});
+  assert.equal(tekrar.status, 200);
+  assert.equal(tekrar.data.added, false, "ikinci ekleme hata değil, kayıt tekrarlanmaz");
+
+  const liste = (await musteri.get("/api/me/favorites")).data;
+  assert.equal(liste.total, 1);
+  assert.equal(liste.items[0].id, urun.id);
+  assert.ok(liste.items[0].name && liste.items[0].price && liste.items[0].storeSlug, "vitrin kartı alanları");
+
+  // Başka kullanıcının listesi ayrı.
+  const baska = new Client(app.base);
+  assert.ok((await baska.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await baska.get("/api/me/favorites")).data.total, 0);
+
+  // Veri dökümünde yer alır.
+  const dokum = (await musteri.get("/api/me/data-export")).data;
+  assert.ok(dokum.favorites.some((f: Row) => f.productName === urun.name));
+
+  // Çıkarma: yinelenebilir, listeden düşer.
+  assert.equal((await musteri.delete(`/api/me/favorites/${urun.id}`)).data.removed, true);
+  assert.equal((await musteri.delete(`/api/me/favorites/${urun.id}`)).data.removed, false);
+  assert.equal((await musteri.get("/api/me/favorites")).data.total, 0);
+
+  // Satıştan kalkan (arşivlenen) ürün listede görünmez, yeni eklenemez.
+  const { urun: deneme, storeId, magazaci } = await denemeUrunu("15.00", 5);
+  assert.equal((await musteri.put(`/api/me/favorites/${deneme.id}`, {})).status, 200);
+  assert.equal((await magazaci.delete(`/api/stores/${storeId}/products/${deneme.id}`)).status, 200);
+  assert.equal((await musteri.get("/api/me/favorites")).data.total, 0, "ürün satıştan kalkınca favori görünmez");
+  assert.equal((await musteri.put(`/api/me/favorites/${deneme.id}`, {})).status, 404);
 });
 
 test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {

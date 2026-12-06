@@ -15,6 +15,7 @@ import UrunSorulari from "../../components/UrunSorulari.vue";
 import YildizPuan from "../../components/YildizPuan.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import AppIcon from "../../components/AppIcon.vue";
+import FavoriDugmesi from "../../components/FavoriDugmesi.vue";
 import { sayfayiTanimla, yapilandirilmisVeri } from "../../lib/sayfaBilgisi";
 
 const route = useRoute();
@@ -303,7 +304,10 @@ function varyantSec(eksen, deger) {
         {{ product.brandName }}
       </RouterLink>
 
-      <h1 class="text-2xl font-bold tracking-tight text-ink-900">{{ product.name }}</h1>
+      <div class="flex items-start justify-between gap-3">
+        <h1 class="text-2xl font-bold tracking-tight text-ink-900">{{ product.name }}</h1>
+        <FavoriDugmesi :product-id="product.id" :boyut="22" />
+      </div>
 
       <!-- Puan özeti başlığın altında; tıklayınca yorumlara iniyor. -->
       <a

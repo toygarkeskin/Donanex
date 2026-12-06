@@ -158,9 +158,16 @@ export class PgPersonalDataReadModel implements PersonalDataReadModel {
        FROM audit_log WHERE actor_user_id = $1 ORDER BY created_at DESC LIMIT ${SINIR}`
     );
 
+    const favoriler = await q(
+      `SELECT p.name AS "productName", s.name AS "storeName", f.created_at AS "createdAt"
+       FROM favorites f JOIN products p ON p.id = f.product_id JOIN stores s ON s.id = p.store_id
+       WHERE f.user_id = $1 ORDER BY f.created_at DESC`
+    );
+
     return {
       account: { ...hesap, phone: this.cipher.decrypt(hesap.phone, ALAN.USER_PHONE), roles: roller },
       addresses: adresler,
+      favorites: favoriler,
       orders: siparisler,
       returns: iadeler,
       warrantyClaims: garantiler,

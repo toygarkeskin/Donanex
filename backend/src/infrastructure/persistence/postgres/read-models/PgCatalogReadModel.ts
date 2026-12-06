@@ -102,6 +102,22 @@ export class PgCatalogReadModel implements CatalogReadModel {
     return paginate(kartlar, count.rows[0].total, filters);
   }
 
+  async listFavorites(userId: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT ${CARD}
+       FROM favorites f
+       JOIN products p ON p.id = f.product_id
+       JOIN stores s ON s.id = p.store_id
+       LEFT JOIN categories c ON c.id = p.category_id
+       LEFT JOIN brands b ON b.id = p.brand_id
+       WHERE f.user_id = $1 AND p.status = 'active' AND s.status = 'active'
+       ORDER BY f.created_at DESC
+       LIMIT 200`,
+      [userId]
+    );
+    return rows;
+  }
+
   async getProductBySlug(storeSlug: string, productSlug: string): Promise<Row | null> {
     const { rows } = await this.db.query(
       // Galeri YALNIZCA ürün detayında okunuyor: listelerde kart tek görsel

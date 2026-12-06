@@ -164,7 +164,7 @@ Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
 **Kayıt olduğunda sepeti kaybolmaz.** Misafir sepeti hesaba taşınır; aynı ürün iki sepette de
 varsa adetler toplanır.
 
-**Müşteri** — ödeme adımında mağaza kuponu, kişisel veri dökümü (Ayarlar → Verilerim, JSON), hesap silme (kişisel veri hemen, mali kayıt 10 yıl), sipariş geçmişi, sipariş iptali, teslimden sonra 14 gün içinde iade talebi, 2 yıl içinde garanti (arıza) bildirimi, adres defteri, Ayarlar (ad ve telefon, e-posta
+**Müşteri** — **favoriler** (kalp, Hesabım → Favorilerim), ödeme adımında mağaza kuponu, kişisel veri dökümü (Ayarlar → Verilerim, JSON), hesap silme (kişisel veri hemen, mali kayıt 10 yıl), sipariş geçmişi, sipariş iptali, teslimden sonra 14 gün içinde iade talebi, 2 yıl içinde garanti (arıza) bildirimi, adres defteri, Ayarlar (ad ve telefon, e-posta
 doğrulama bağlantısını yeniden gönderme, parola, iki adımlı doğrulama, passkey, tek kullanımlık **kurtarma kodları**, **QR ile cihaz eşleştirme** (yeni cihazdaki girişi telefondan sayı eşleştirerek onaylama); telefon ve adresler veritabanında AES-256-GCM ile şifreli, yedekler şifreli ([SIFRELEME.md](docs/SIFRELEME.md)); müşteri, mağaza ve
 yönetim panelinde aynı sayfa),
 güvenlik merkezi (açık oturumlar ve uzaktan kapatma, güvenlik puanı, son güvenlik olayları,

@@ -27,6 +27,8 @@ import * as Inventory from "./commands/Inventory";
 import * as InventoryQueries from "./queries/InventoryQueries";
 import * as Variants from "./commands/Variants";
 import * as GetProductVariants from "./queries/GetProductVariants";
+import * as Favorites from "./commands/Favorites";
+import * as ListFavorites from "./queries/ListFavorites";
 
 /*
  * Katalog bağlamı. Yeni bir kullanım senaryosu buraya eklenir; container.js
@@ -59,12 +61,16 @@ export = defineContext({
     CreateVariantGroup: Variants,
     AddVariant: Variants,
     SetProductVariant: Variants,
+    // Favoriler tek dosyada (Favorites).
+    AddFavorite: Favorites,
+    RemoveFavorite: Favorites,
   },
   queries: {
     ListStockMovements,
     ListBrandsAdmin,
     ListCategoriesAdmin,
     GetProductVariants,
+    ListFavorites,
     ListSuppliers: InventoryQueries,
     ListGoodsReceipts: InventoryQueries,
     GetGoodsReceipt: InventoryQueries,

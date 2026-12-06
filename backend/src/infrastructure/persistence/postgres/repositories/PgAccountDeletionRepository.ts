@@ -55,6 +55,7 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
 
     // Kişisel içerik: adresler, sepet, bildirimler.
     await q("DELETE FROM user_addresses WHERE user_id = $1");
+    await q("DELETE FROM favorites WHERE user_id = $1");
     await q("DELETE FROM cart_items WHERE cart_id IN (SELECT id FROM carts WHERE user_id = $1)");
     await q("DELETE FROM carts WHERE user_id = $1 AND status = 'active'");
     await q("DELETE FROM notifications WHERE scope = 'user' AND scope_id = $1");

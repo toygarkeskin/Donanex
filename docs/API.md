@@ -133,6 +133,9 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `GET /api/me` | Profil, roller, mağazalar |
 | `PUT /api/me/profile` · `PUT /api/me/password` | Profil ve parola |
 | `POST /api/me/delete-account` | `{ currentPassword, confirm: "HESABIMI SİL" }`. Mağaza sahibi, tamamlanmamış sipariş ya da açık iade/garanti varken `409`. Kişisel veri silinir/anonimleşir, sipariş tutarları 10 yıl saklanır (`purgeAfter`); oturum çerezleri silinir, eski erişim jetonu anında geçersiz olur, özgün adrese bilgi e-postası gider |
+| `GET /api/me/favorites` | Favori ürünler (vitrin kartı biçimi, yeni eklenen önce). Giriş şart |
+| `PUT /api/me/favorites/:productId` | Ekler (`{ added }`; zaten varsa `false`). Satıştan kalkan ürün `404`, 200'den fazlası `409` |
+| `DELETE /api/me/favorites/:productId` | Çıkarır (`{ removed }`) |
 | `GET /api/me/data-export` | Kişisel veri dökümü (JSON, `attachment`, `Cache-Control: no-store`, 15 dakikada en fazla 5). Hesap ve roller, adresler, siparişler (teslimat bilgisi çözülmüş), iade, garanti, yorum, soru-cevap, destek talepleri, bildirimler, aktif sepet, oturumlar, passkey adları ve güvenlik olayları. Parola özeti, belirteç özetleri, passkey açık anahtarları ve kurtarma kodu özetleri **yer almaz**. Her indirme `user.data_exported` olarak denetime yazılır |
 | `GET/POST /api/me/addresses` · `PUT/DELETE /api/me/addresses/:addressId` | Adres defteri |
 | `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz |

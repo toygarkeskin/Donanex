@@ -7,6 +7,7 @@ const auth = useAuthStore();
 
 const links = [
   { name: "account-orders", label: "Siparişlerim", icon: "kargo" },
+  { name: "account-favorites", label: "Favorilerim", icon: "kalp" },
   { name: "account-addresses", label: "Adreslerim", icon: "konum" },
   { name: "account-tickets", label: "Destek Taleplerim", icon: "destek" },
   { name: "account-settings", label: "Ayarlar", icon: "ayarlar" },

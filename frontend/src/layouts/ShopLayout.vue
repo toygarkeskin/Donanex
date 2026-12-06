@@ -11,6 +11,7 @@ import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
 import { PROJE } from "../content/sirketBilgisi";
+import { useFavoriStore } from "../stores/favori";
 import { bakimMesaji, bakimYukle, footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
 
 /*
@@ -96,6 +97,13 @@ function tusaBasildi(olay) {
   accountOpen.value = false;
   menuOpen.value = false;
 }
+
+const favori = useFavoriStore();
+watch(
+  () => auth.user?.id,
+  () => favori.load(),
+  { immediate: true }
+);
 
 let bakimSayaci = null;
 

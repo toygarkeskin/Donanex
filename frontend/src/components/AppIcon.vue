@@ -222,6 +222,11 @@ defineProps({
       <path d="m20.2 15.4-4.6-4.6-8.4 8.6" />
     </template>
 
+    <!-- Favori: kalp -->
+    <template v-else-if="name === 'kalp'">
+      <path d="M12 20.6s-7.6-4.6-7.6-10.5A4.4 4.4 0 0 1 12 7.5a4.4 4.4 0 0 1 7.6 2.6c0 5.9-7.6 10.5-7.6 10.5Z" />
+    </template>
+
     <!-- Adres: harita iğnesi -->
     <template v-else-if="name === 'konum'">
       <path d="M19 10.4c0 5.1-7 11-7 11s-7-5.9-7-11a7 7 0 1 1 14 0Z" />

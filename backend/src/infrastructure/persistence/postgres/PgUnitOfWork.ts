@@ -29,6 +29,7 @@ import { PgMediaRepository } from "./repositories/PgMediaRepository";
 import { PgBannerRepository } from "./repositories/PgBannerRepository";
 import { PgSitePageRepository } from "./repositories/PgSitePageRepository";
 import { PgSiteSettingRepository } from "./repositories/PgSiteSettingRepository";
+import { PgFavoriteRepository } from "./repositories/PgFavoriteRepository";
 import { PgPasskeyRepository } from "./repositories/PgPasskeyRepository";
 import { PgCartRepository } from "./repositories/PgCartRepository";
 import { PgOrderRepository } from "./repositories/PgOrderRepository";
@@ -96,6 +97,7 @@ export class PgUnitOfWork implements UnitOfWork {
       banners: new PgBannerRepository(client),
       sitePages: new PgSitePageRepository(client),
       siteSettings: new PgSiteSettingRepository(client),
+      favorites: new PgFavoriteRepository(client),
       passkeys: new PgPasskeyRepository(client),
       carts: new PgCartRepository(client),
       orders: new PgOrderRepository(client, this.cipher),
