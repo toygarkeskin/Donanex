@@ -1,4 +1,4 @@
-# Dependabot: bağımlılık güncellemelerini HAFTALIK çekme isteği olarak önerir.
+# Dependabot: bağımlılık güncellemelerini GÜNLÜK çekme isteği olarak önerir (güvenlik açıkları ayrıca anında).
 # Kendi başına birleştirmez; her öneri CI'dan geçmeli ve elle onaylanmalı.
 # NOT: Önerileri PR olarak birleştirmek "dependabot[bot]"u katkıda bulunanlara ekler;
 # bu depoda güncellemeler depo sahibinin kendi commit'iyle uygulanıyor, PR'lar bilgi amaçlı.
@@ -7,7 +7,7 @@ updates:
   - package-ecosystem: npm
     directory: /backend
     schedule:
-      interval: weekly
+      interval: daily
     open-pull-requests-limit: 5
     target-branch: test
     ignore:
@@ -22,7 +22,7 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
+      interval: daily
     open-pull-requests-limit: 5
     target-branch: test
     ignore:
@@ -37,17 +37,17 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     target-branch: test
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
-      interval: weekly
+      interval: daily
     target-branch: test
 
   - package-ecosystem: docker
     directory: /frontend
     schedule:
-      interval: weekly
+      interval: daily
     target-branch: test
