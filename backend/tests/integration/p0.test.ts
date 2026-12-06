@@ -279,6 +279,34 @@ test("fiyat/ad snapshot: katalog fiyatı ve adı değişince geçmiş siparişin
   assert.equal((await sorgu("SELECT COALESCE(SUM(amount_cents),0)::int s FROM refunds WHERE order_id = $1", [o.orderId]))[0].s, 15100);
 });
 
+test("mali kayıtlar değişmez: ödeme, iade ve sipariş kalemi veritabanı düzeyinde güncellenemez ya da silinemez; düzeltme yalnızca yeni kayıtla", opts, async () => {
+  const m = await magazaci("teknoloji@donanex.test");
+  const urun = await urunAc(m, "60.00", 10);
+  const musteri = await musteriGir();
+  const o = await siparisVer(musteri, [{ id: urun.id, adet: 1 }], true);
+  assert.equal((await musteri.post(`/api/me/orders/${o.orderId}/cancel`, {})).status, 200); // iade kaydı oluşur
+  assert.equal((await sorgu("SELECT COUNT(*)::int n FROM refunds WHERE order_id = $1", [o.orderId]))[0].n, 1);
+
+  const hedefler: [string, string, unknown[]][] = [
+    ["payments", "amount_cents = 1", [o.orderId]],
+    ["refunds", "amount_cents = 1", [o.orderId]],
+    ["order_items", "unit_price_cents = 1", [o.orderId]]
+  ];
+  const kosul: Record<string, string> = {
+    payments: "order_id = $1",
+    refunds: "order_id = $1",
+    order_items: "package_id IN (SELECT id FROM order_packages WHERE order_id = $1)"
+  };
+  for (const [tablo, atama, par] of hedefler) {
+    await assert.rejects(app.pool.query(`UPDATE ${tablo} SET ${atama} WHERE ${kosul[tablo]}`, par), /yalnızca eklenebilir/, `${tablo} güncellenemez`);
+    await assert.rejects(app.pool.query(`DELETE FROM ${tablo} WHERE ${kosul[tablo]}`, par), /yalnızca eklenebilir/, `${tablo} silinemez`);
+  }
+  // Sipariş silinirse zincirleme silme de aynı korumaya takılır: mali kayıt sipariş silinerek yok edilemez.
+  await assert.rejects(app.pool.query("DELETE FROM orders WHERE id = $1", [o.orderId]), /yalnızca eklenebilir/);
+  // Kayıtlar yerinde.
+  assert.equal((await sorgu("SELECT COALESCE(SUM(amount_cents),0)::int s FROM refunds WHERE order_id = $1", [o.orderId]))[0].s, 6000);
+});
+
 /* ------------------------------------------------------------------ B2: şema */
 
 test("para alanları tam sayı: şemada *_cents kolonları BIGINT/INTEGER, NUMERIC/FLOAT para kolonu yok", opts, async () => {

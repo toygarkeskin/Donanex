@@ -102,3 +102,9 @@ gerçek yol `/api/me/orders/:id/cancel`, düzeltildi. Başka sözleşme karşıl
   ödemenin de aynı anda reddedilmesi için ayrı tasarım gerekir.
 - Üç mağaza ve üzeri / kısmi ödenmemiş çok satıcılı iptal yalnız iki mağazayla denendi.
 - Migration gerekmedi.
+
+## Ek: mali kayıtların değişmezliği (karar 79)
+
+Önceden ödeme, iade ve sipariş kalemi tablolarında yalnızca uygulama kodunun yazmadığı bilgisi vardı; veritabanı değişikliğe izin
+veriyordu. Migration 038 ile güncelleme ve silme veritabanında reddedilir. Kanıt: `p0.test.ts` "mali kayıtlar değişmez"
+(üç tablo için UPDATE, DELETE ve sipariş silme girişimi reddedilir, iade tutarı yerinde kalır).

@@ -1194,3 +1194,13 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Uç:** `GET /api/stores/:storeId/products/:productId/price-history` (`catalog:product:write`, mağaza yalıtımlı).
   Mağaza paneli ürün formunda "Satış fiyatı geçmişi".
 - **Henüz yok:** vitrinde "son 30 günün en düşük fiyatı" göstergesi, kampanya çakışması ve kâr marjı uyarısı.
+
+## 79. Mali kayıtlar veritabanı düzeyinde yalnızca eklenir
+
+- **Migration 038:** `payments`, `refunds` ve `order_items` için `BEFORE UPDATE OR DELETE` tetikleyicisi (`mali_kayit_degismez`) hata verir.
+  Sipariş anındaki ad, SKU, varyant, birim fiyat ve indirim ile tahsilat ve iade tutarları sonradan sessizce değiştirilemez;
+  düzeltme yeni bir telafi kaydıdır. Uygulama kodu bu tablolara zaten yalnızca ekliyordu (tarandı); bu ikinci katmandır.
+- **Sipariş silinemez:** zincirleme silme de bu korumaya takılır. Hesap silme siparişi silmez, anonimleştirir (karar 63), etkilenmez.
+- **Önemli:** 10 yıl sonra imha için ileride yazılacak zamanlanmış iş (bkz. SECURITY.md, KVKK) bu tetikleyicileri
+  bilinçli ve denetim kaydıyla geçici olarak devre dışı bırakmak zorunda; o iş yazılırken ayrıca karar verilmeli.
+- **Test:** `backend/tests/integration/p0.test.ts` "mali kayıtlar değişmez".
