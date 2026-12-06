@@ -1099,6 +1099,7 @@ harita ile vitrin ayrışamaz. Adresler `PUBLIC_URL`'den mutlak üretilir.
   sayfalarda "gerçek satışa geçilirken doldurulacak" notu çıkar. Gerçek satışa geçişte bu alanları doldurmak başlangıç için yeter;
   kalan iş docs/YASAL-BILGILER.md kontrol listesinde.
 - **Migration yok.**
+- **Durum (2026-12-06):** kullanıcı onayladı, karar kabul edildi.
 
 ## 73. Yorum moderasyonu ve mağaza yanıtı
 
@@ -1158,3 +1159,4 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - "Paket numarası geçersiz" hatası bu dalda yoktu: sipariş numarasıyla durum/kargo `5b5eb5e` ile düzeltilmişti; köşeleri
   `backend/tests/integration/p0.test.ts` ile sabitlendi. Ayrıntı ve kanıt: docs/P0-DOGRULAMA.md.
 - **Migration yok.**
+- **Durum (2026-12-06):** kullanıcı onayladı, karar kabul edildi.
