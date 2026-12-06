@@ -1079,3 +1079,20 @@ nginx `limit_req` herkes için tek kova olurdu — tek kişi 10 hatalı girişle
 kat yetki, rota korumasının yanlışlıkla kalkması durumunda kullanıcı dökümünün açılmasını önler.
 **Sınır:** Geliştirmede web portu doğrudan açık olduğundan `X-Real-IP` orada taklit edilebilir (üretimde port kapalı,
 Caddy başlığı kendisi yazar). Hesap başına kilit ve 2FA yok; anahtar yenileme ve üretim ayarları manuel (SECURITY.md).
+
+## 72. SEO, çerez ve erişilebilirlik: sitemap/robots sunucudan, onaysız ölçüm yok, soft 404 kapatıldı
+
+**Karar:** `/robots.txt`, `/sitemap.xml`, `/llms.txt` statik dosya değil, backend'te (`seo.routes.ts`) üretilir; nginx yalnız yönlendirir.
+Sitemap vitrin sorgularını (aktif mağaza + yayındaki ürün) yeniden kullanır, ayrı bir "yayında mı" mantığı yazılmadı:
+harita ile vitrin ayrışamaz. Adresler `PUBLIC_URL`'den mutlak üretilir.
+- **Sayfa kimliği:** `sayfaBilgisi.js` canonical, OG/Twitter, robots ve JSON-LD yazar. Canonical yalnız `?kategori=` korur;
+  arama/sayfalama/sıralama `noindex`. Giriş gerektiren, kişisel ve oturum sayfaları ile bulunamayan kayıtlar `noindex`.
+- **JSON-LD:** yalnız gerçek veri: Product (puan yalnız yorum varsa), FAQPage (ekrandaki metinle aynı kaynak),
+  Organization/WebSite (yalnız ad, adres, logo). Telefon/adres/sosyal hesap uydurulmadı.
+- **Çerez/ölçüm:** varsayılan "kabul edilmedi". Ölçüm kimliği derleme ortamından (`VITE_ANALITIK_ALAN`); tanımsızsa betik ve
+  bant yok. Kabul olmadan yüklenmez, tercih `localStorage`'da, reddetmek kabul etmek kadar tek tık. CSP bilinçli olarak
+  genişletilmedi: hizmet seçilince tek adresle açılır (docs/SEO.md).
+- **404:** nginx üst düzey adres listesi dışına gerçek 404 döner (gövde yine uygulama). Yeni üst düzey rota listeye de eklenmeli.
+  Veriye bağlı yanlış adres (olmayan ürün) 200 kalır; istemci `noindex` yazar. SSR kararı ayrı.
+- **Yasal metinler:** değiştirilmedi. Kurumsal bilgi gerektirdiği için istenenler docs/YASAL-BILGILER.md'de.
+- **Migration yok.**

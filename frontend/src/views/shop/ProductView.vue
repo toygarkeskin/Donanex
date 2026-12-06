@@ -15,7 +15,7 @@ import UrunSorulari from "../../components/UrunSorulari.vue";
 import YildizPuan from "../../components/YildizPuan.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import AppIcon from "../../components/AppIcon.vue";
-import { sayfayiTanimla } from "../../lib/sayfaBilgisi";
+import { sayfayiTanimla, yapilandirilmisVeri } from "../../lib/sayfaBilgisi";
 
 const route = useRoute();
 const cart = useCartStore();
@@ -83,6 +83,46 @@ async function benzerleriYukle() {
   }
 }
 
+/**
+ * Schema.org Product. Yalnızca sunucudan gelen GERÇEK alanlar yazılır:
+ * fiyat, stok durumu, marka, stok kodu. Puan özeti yorum bölümü yüklenince
+ * gelir (puanOzeti izleyicisi bloğu yeniler); hiç yorum yoksa aggregateRating
+ * HİÇ yazılmaz — sahte puan Google yönergelerine de aykırıdır.
+ */
+function urunVerisiniYaz() {
+  const u = product.value;
+  if (!u) return;
+  const mutlak = (adres) => (adres ? new URL(adres, window.location.origin).href : null);
+  const gorseller = [u.imageUrl, ...(u.galleryUrls ?? [])].map(mutlak).filter(Boolean);
+  const veri = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: u.name,
+    description: u.description || undefined,
+    image: gorseller.length ? gorseller : undefined,
+    sku: u.sku || undefined,
+    brand: u.brandName ? { "@type": "Brand", name: u.brandName } : undefined,
+    offers: {
+      "@type": "Offer",
+      url: window.location.origin + window.location.pathname,
+      priceCurrency: u.price?.currency || "TRY",
+      price: u.price?.amount,
+      availability: u.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      seller: { "@type": "Organization", name: u.storeName }
+    }
+  };
+  if (puanOzeti.value?.count) {
+    veri.aggregateRating = {
+      "@type": "AggregateRating",
+      ratingValue: puanOzeti.value.average,
+      reviewCount: puanOzeti.value.count
+    };
+  }
+  yapilandirilmisVeri("urun", veri);
+}
+
+watch(puanOzeti, urunVerisiniYaz);
+
 async function load() {
   loading.value = true;
   notFound.value = false;
@@ -94,11 +134,16 @@ async function load() {
     seciliGorsel.value = 0;
     // Sekme başlığı ve açıklama ürünün kendi adıyla yazılır; router genel
     // bir başlık koymuştu, veri gelince onun yerini alır.
-    sayfayiTanimla(`${product.value.name} — ${product.value.storeName}`, product.value.description);
+    sayfayiTanimla(`${product.value.name} — ${product.value.storeName}`, product.value.description, {
+      gorsel: product.value.imageUrl,
+      tur: "product"
+    });
+    urunVerisiniYaz();
     benzerleriYukle();
   } catch {
     notFound.value = true;
-    sayfayiTanimla("Ürün bulunamadı");
+    sayfayiTanimla("Ürün bulunamadı", undefined, { indeksle: false });
+    yapilandirilmisVeri("urun", null);
   } finally {
     loading.value = false;
   }

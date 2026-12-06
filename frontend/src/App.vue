@@ -3,6 +3,7 @@ import { RouterView } from "vue-router";
 import { useAuthStore } from "./stores/auth";
 import ToastHost from "./components/ToastHost.vue";
 import AcilisEkrani from "./components/AcilisEkrani.vue";
+import CerezBandi from "./components/CerezBandi.vue";
 
 /*
  * Açılışta oturum geri alınana kadar açılış ekranı duruyor.
@@ -21,4 +22,5 @@ const auth = useAuthStore();
   <AcilisEkrani v-if="!auth.ready" />
   <RouterView />
   <ToastHost />
+  <CerezBandi />
 </template>

@@ -27,7 +27,7 @@ async function yukle() {
     urunler.value = sonuc.items ?? [];
   } catch {
     bulunamadi.value = true;
-    sayfayiTanimla("Marka bulunamadı");
+    sayfayiTanimla("Marka bulunamadı", undefined, { indeksle: false });
   } finally {
     yukleniyor.value = false;
   }

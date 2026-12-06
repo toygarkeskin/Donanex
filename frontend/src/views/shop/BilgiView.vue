@@ -5,7 +5,7 @@ import { BILGI_SAYFALARI, BILGI_ROTALARI, ILETISIM } from "../../content/bilgiSa
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { api } from "../../lib/api";
-import { sayfayiTanimla } from "../../lib/sayfaBilgisi";
+import { sayfayiTanimla, yapilandirilmisVeri } from "../../lib/sayfaBilgisi";
 import { metniBolumlereCevir } from "../../lib/sayfaMetni";
 
 /*
@@ -53,6 +53,28 @@ const sayfa = computed(() =>
         ornekMetin: false
       }
     : varsayilan.value
+);
+
+/*
+ * SSS sayfası için FAQPage yapılandırılmış verisi: soru = bölüm başlığı,
+ * yanıt = o bölümün paragrafları. Veri, ekranda görünen metinle AYNI
+ * kaynaktan (varsayılan ya da panelden yayınlanan) üretilir; ekranda olmayan
+ * bir soru-yanıt yazılmaz.
+ */
+watch(
+  [() => props.anahtar, sayfa],
+  ([anahtar, guncel]) => {
+    if (anahtar !== "sss" || !guncel) return yapilandirilmisVeri("sss", null);
+    const sorular = (guncel.bolumler ?? [])
+      .filter((b) => b.baslik && (b.paragraflar?.length || b.liste?.length))
+      .map((b) => ({
+        "@type": "Question",
+        name: b.baslik,
+        acceptedAnswer: { "@type": "Answer", text: [...(b.paragraflar ?? []), ...(b.liste ?? [])].join(" ") }
+      }));
+    yapilandirilmisVeri("sss", sorular.length ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: sorular } : null);
+  },
+  { immediate: true }
 );
 
 /** Kenardaki "diğer sayfalar" listesi: bulunduğumuz sayfa hariç. */

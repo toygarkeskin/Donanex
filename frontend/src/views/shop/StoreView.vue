@@ -24,7 +24,7 @@ async function load() {
     result.value = await api.get(`/products${query({ store: route.params.slug, page: page.value, pageSize: 20 })}`);
   } catch {
     notFound.value = true;
-    sayfayiTanimla("Mağaza bulunamadı");
+    sayfayiTanimla("Mağaza bulunamadı", undefined, { indeksle: false });
   } finally {
     loading.value = false;
   }

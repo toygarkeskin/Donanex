@@ -25,6 +25,7 @@ import { adminRoutes } from "./routes/admin.routes";
 import { supportRoutes } from "./routes/support.routes";
 import { uploadRoutes } from "./routes/uploads.routes";
 import { feedbackRoutes } from "./routes/feedback.routes";
+import { seoRoutes } from "./routes/seo.routes";
 
 import { bildirimDagitici } from "./support/bildirimAkisi";
 
@@ -109,6 +110,10 @@ export function createApp({
   const form = express.urlencoded({ extended: false, limit: "16kb" }); // OAuth jeton ucu
 
   const context: RouteContext = { commands, queries, services, config, limiters };
+
+  // Kök dosyalar: robots.txt, sitemap.xml, llms.txt (nginx bu üç adresi buraya yönlendirir).
+  app.use(["/robots.txt", "/sitemap.xml", "/llms.txt"], limiters.api);
+  app.use(seoRoutes(context));
 
   /* ---------- OAuth 2.1 / OIDC ---------- */
   // Keşif belgesi ve JWKS kök altında durur (RFC 8414).

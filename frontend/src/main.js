@@ -4,6 +4,7 @@ import App from "./App.vue";
 import router from "./router";
 import { useAuthStore, connectUnauthorizedHandler } from "./stores/auth";
 import { hataBildiriminiBaslat } from "./lib/hataBildirimi";
+import { analitigiBaslat } from "./lib/analitik";
 /*
  * Kurumsal yazı tipi Inter (Donanex Kurumsal Kimlik v1.0, s.11). Değişken
  * yazı tipi tek dosyada bütün kalınlıkları taşıyor; kendi sunucumuzdan
@@ -21,6 +22,9 @@ hataBildiriminiBaslat(app);
 
 // Jeton yenilenemediğinde oturumu temizle; router kullanıcıyı girişe yollar.
 connectUnauthorizedHandler(useAuthStore());
+
+// Ölçüm yalnızca yapılandırılmışsa VE kullanıcı kabul ederse yüklenir.
+analitigiBaslat();
 
 app.use(router);
 app.mount("#app");

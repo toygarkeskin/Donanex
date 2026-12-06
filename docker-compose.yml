@@ -219,6 +219,9 @@ services:
       context: ./frontend
       args:
         VITE_API_BASE: /api
+        VITE_SITE_URL: ${PUBLIC_URL:-}
+        VITE_ANALITIK_ALAN: ${ANALITIK_ALAN:-}
+        VITE_ANALITIK_BETIK: ${ANALITIK_BETIK:-}
     depends_on:
       api: {condition: service_healthy}
     networks: [edge]

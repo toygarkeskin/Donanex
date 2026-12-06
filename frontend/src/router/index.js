@@ -1,6 +1,13 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
-import { sayfayiTanimla } from "../lib/sayfaBilgisi";
+import {
+  sayfayiTanimla,
+  dizinDurumunuAyarla,
+  aramaSonucuMu,
+  yapilandirilmisVeri,
+  yapilandirilmisVeriyiTemizle,
+  kurumVerisi
+} from "../lib/sayfaBilgisi";
 import { BILGI_ROTALARI, BILGI_SAYFALARI } from "../content/bilgiSayfalari";
 
 /**
@@ -393,8 +400,27 @@ router.beforeEach(async (to) => {
  * görünümleri veri gelince ürünün/mağazanın adını koyar. Burada önce genel
  * başlık görünür, veri gelince adıyla değişir — boş bir sekme başlığından iyi.
  */
+/*
+ * Dizine GİRMEMESİ gereken sayfalar. Giriş gerektirenler (hesap, panel) rota
+ * meta'sından anlaşılır; geri kalanı burada sayılır: kişiye özel (sepet,
+ * ödeme, sipariş takibi), oturum akışları ve bulunamayan sayfa. Aynı liste
+ * robots.txt'te de Disallow olarak durur (backend seo.routes.ts).
+ */
+const DIZINE_KAPALI = new Set([
+  "cart", "checkout", "payment", "track", "device-pair", "not-found",
+  "sign-in", "register", "auth-callback", "forgot-password", "reset-password", "verify-email"
+]);
+
 router.afterEach((to) => {
+  const kapali =
+    to.matched.some((kayit) => kayit.meta?.requiresAuth) ||
+    DIZINE_KAPALI.has(to.name) ||
+    aramaSonucuMu(to.fullPath.includes("?") ? "?" + to.fullPath.split("?")[1].split("#")[0] : "");
+  dizinDurumunuAyarla(!kapali);
+  // Önceki sayfanın yapılandırılmış verisi (ürün, SSS ...) bu sayfaya taşınmasın.
+  yapilandirilmisVeriyiTemizle();
   sayfayiTanimla(SAYFA_BASLIKLARI[to.name], SAYFA_ACIKLAMALARI[to.name]);
+  if (to.name === "home") kurumVerisi().forEach((veri, i) => yapilandirilmisVeri("kurum-" + i, veri));
 });
 
 export default router;

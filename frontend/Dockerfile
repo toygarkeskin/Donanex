@@ -6,6 +6,11 @@ RUN npm ci
 COPY . .
 ARG VITE_API_BASE=/api
 ENV VITE_API_BASE=$VITE_API_BASE
+# SEO: kanonik adres kökü ve (isteğe bağlı) gizlilik dostu ölçüm. Boşsa ölçüm hiç yüklenmez.
+ARG VITE_SITE_URL=
+ARG VITE_ANALITIK_ALAN=
+ARG VITE_ANALITIK_BETIK=
+ENV VITE_SITE_URL=$VITE_SITE_URL VITE_ANALITIK_ALAN=$VITE_ANALITIK_ALAN VITE_ANALITIK_BETIK=$VITE_ANALITIK_BETIK
 RUN npm run build
 
 # ---- Root olmayan nginx ----

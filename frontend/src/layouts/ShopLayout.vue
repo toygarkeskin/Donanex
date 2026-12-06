@@ -42,6 +42,11 @@ const cart = useCartStore();
 const router = useRouter();
 const route = useRoute();
 
+/** "İçeriğe geç" bağlantısı: adres çubuğuna #icerik yazmadan odağı ana içeriğe taşır. */
+function icerigeAtla() {
+  document.getElementById("icerik")?.focus();
+}
+
 const menuOpen = ref(false);
 const accountOpen = ref(false);
 const hesapKutusu = ref(null);
@@ -144,6 +149,14 @@ async function signOut() {
 
 <template>
   <div class="flex min-h-screen flex-col">
+    <!-- Klavye kullanıcısı her sayfada başlıktaki bağlantıları geçip doğrudan içeriğe atlayabilsin. -->
+    <a
+      href="#icerik"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-brand-600 focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      @click.prevent="icerigeAtla"
+    >
+      İçeriğe geç
+    </a>
     <!--
       Yapışkan olan YALNIZCA üst satır (logo + düğmeler).
       Arama ve kategori şeridi onun dışında, normal akışta duruyor; telefonda
@@ -390,7 +403,7 @@ async function signOut() {
     -->
     <GeriTusu />
 
-    <main class="kap flex-1 pb-20 pt-5 sm:py-9 lg:pb-8">
+    <main id="icerik" tabindex="-1" class="kap flex-1 pb-20 pt-5 outline-none sm:py-9 lg:pb-8">
       <RouterView />
     </main>
 
