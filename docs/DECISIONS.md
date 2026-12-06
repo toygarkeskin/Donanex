@@ -1135,8 +1135,8 @@ Yeni yorumlar şimdilik `published` doğar (davranış değişmedi); `pending` i
 yönetimiyle aynı: taslak/yayın, sürüm kilidi (`409`), denetim kaydı, `content:` önbelleğinin hemen temizlenmesi,
 yetki `content:manage` (yeni izin eklenmedi). Bağlantılar sunucuda doğrulanır: site içi yol ya da **izin listesindeki**
 sitelerde `https`; `javascript:`, `data:`, `http:`, `//dis.adres` ve kullanıcı bilgili adresler reddedilir. Kayıt yok ya da
-taslaksa vitrin koddaki varsayılan footer'a döner (`frontend/src/lib/footerAyari.js`); varsayılan iletişim bilgisi "(örnek)"
-etiketli kalır, panelden yayınlanan bilgide etiket yoktur.
+taslaksa vitrin koddaki varsayılan footer'a döner (`frontend/src/lib/footerAyari.js`); varsayılan iletişim bilgisi
+`content/sirketBilgisi.js`'ten gelir (boşsa footer'da görünmez, uydurma değer yok).
 **SSS:** ayrı tablo açılmadı. SSS zaten `sss` bilgi sayfasıydı ve FAQPage verisi sayfa metninden üretiliyor; panelde soru/cevap
 listesi olarak düzenlenir, kayıtta mevcut `## soru` + cevap biçimine çevrilir. Böylece tek kaynak, tek sürüm kilidi ve
 SEO verisiyle çakışma yok.

@@ -35,10 +35,10 @@ Durum sözlüğü: **Panelden** = yönetim ekranından değişir, kodsuz · **Ko
 |---|---|---|---|---|---|
 | Bağlantı grupları (başlık, bağlantı etiketi ve adresi, sıra) — Alışveriş, Destek, Kurumsal, Yasal | Platform | `content:manage` | `site_settings` (`footer`), yoksa `lib/footerAyari.js` varsayılanı | Footer | **Panelden** — Yönetim → Menü ve footer (6 grup × 10 bağlantı) |
 | Güven şeridi (simge, başlık, açıklama) | Platform | `content:manage` | aynı belge | Footer üstü | **Panelden** (simge 4 hazır simgeden seçilir) |
-| İletişim (telefon, e-posta, çalışma saatleri) | Platform | `content:manage` | aynı belge | Footer, bilgi sayfalarındaki "Bize ulaşın" | **Panelden**. Kodda kalan: `ILETISIM.unvan`/`adres` (yasal metinlerde geçer) |
+| İletişim (telefon, e-posta, çalışma saatleri) | Platform | `content:manage` | aynı belge | Footer, bilgi sayfalarındaki "Bize ulaşın" | **Panelden**. Panel boşken varsayılan `content/sirketBilgisi.js`'ten gelir (şu an boş: footer'da görünmez). Şirket unvan/adres/MERSİS satırları yasal sayfalarda **kodda** (`sirketBilgisi.js`) |
 | Sosyal medya (ad, https adresi) | Platform | `content:manage` | aynı belge | Footer | **Panelden** (izinli siteler: instagram, facebook, x/twitter, youtube, linkedin, tiktok, wa.me) |
 | Tanıtım cümlesi | Platform | `content:manage` | aynı belge | Footer (telefonda gizli) | **Panelden** |
-| "Donanex — demo ortamı…" alt satırı | Platform | — | `ShopLayout.vue` | Footer | **Kodda** (demo uyarısı, bilinçli) |
+| Proje durumu alt satırı | Platform | — | `content/sirketBilgisi.js` (`PROJE.altBilgi`) | Footer | **Kodda** (demo uyarısı, bilinçli) |
 | Yayın akışı | | | Taslak ↔ yayın, sürüm kilidi (çakışma `409`), değişmez geçmiş (`site_setting_revisions`), denetim kaydı `content.setting_saved`; yayın/taslak sonrası vitrin önbelleği hemen temizlenir | | |
 
 Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (`/…`, `//` ve `/\` yok) ya da izinli sitede `https`.
