@@ -2,7 +2,7 @@
 
 import type { Db } from "../pool";
 import type { SiteSettingRepository, Row } from "../../../../application/shared/contracts";
-import type { FooterDocument, SiteSettingStatus } from "../../../../domain/content/SiteSettings";
+import type { SiteDocument, SiteSettingStatus } from "../../../../domain/content/SiteSettings";
 
 const COLS = `key, data, status, version, published_at AS "publishedAt", updated_at AS "updatedAt"`;
 
@@ -23,7 +23,7 @@ export class PgSiteSettingRepository implements SiteSettingRepository {
     key: string;
     actorId: string | null;
     expectedVersion: number;
-    data: FooterDocument;
+    data: SiteDocument;
     status: SiteSettingStatus;
   }): Promise<Row | null> {
     const yayinda = input.status === "published";

@@ -25,7 +25,8 @@ Durum sözlüğü: **Panelden** = yönetim ekranından değişir, kodsuz · **Ko
 
 | Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
 |---|---|---|---|---|---|
-| Üst menü bağlantıları (Ürünler, Mağazalar, Sipariş Takibi), mobil alt çubuk | Platform | — | `ShopLayout.vue` | Her sayfa | **Kodda** — bilinçli: bunlar uygulama rotalarıdır, yanlış bir yol siteyi kırar. Panele açılması ayrı iş |
+| Üst menü bağlantıları (etiket, site içi yol, simge, sıra; 1–8 bağlantı) | Platform | `content:manage` | `site_settings` (`header`), yoksa `lib/footerAyari.js` varsayılanı | Header ve telefon açılır menüsü | **Panelden** — Yönetim → Üst menü. Yalnız site içi yol; yolun var olduğunu sunucu bilmez (uyarı panelde yazılı) |
+| Telefon alt gezinme çubuğu (Ana sayfa, Ürünler, Sepetim, Hesabım) | Platform | — | `ShopLayout.vue` | Telefon | **Kodda** — oturuma göre değişen işlev rotaları |
 | Site logosu / marka işareti (Donanex çipi) | Platform | — | `BrandLogo.vue` (satır içi SVG) | Header, footer | **Kodda** (kurumsal kimlik; yüklenebilir site logosu yok) |
 | Arama kutusu, hesap menüsü | Platform | — | `ShopLayout.vue` | Header | **Kodda** (işlev) |
 
@@ -67,7 +68,7 @@ Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (
 
 ## Kalan boşluklar (dürüst liste)
 
-1. Header menüsü kodda; yönetilebilir menü ayrı iş (rota doğrulaması gerekir).
+1. Telefon alt gezinme çubuğu kodda (oturuma bağlı işlev).
 2. Site logosu (Donanex işareti) ve favicon kodda; yüklenebilir site logosu yok.
 3. Banner alanı yalnız `home_hero`; kategori/ürün listesi banner'ı yok.
 4. Ana sayfa bölüm başlıkları ve blok sırası kodda.

@@ -66,3 +66,29 @@ export async function footerYukle(zorla = false) {
     // 404 = panelde yayın yok: varsayılan kalır.
   }
 }
+
+/*
+ * Üst menü: aynı kalıp (GET /site-settings/header). Yayında kayıt yoksa koddaki
+ * varsayılan görünür. Bağlantılar yalnız site içi yoldur.
+ */
+export const varsayilanMenu = () => ({
+  links: [
+    { label: "Ürünler", href: "/urunler", icon: "urunler" },
+    { label: "Mağazalar", href: "/magazalar", icon: "magaza" },
+    { label: "Sipariş Takibi", href: "/siparis-takip", icon: "kargo" }
+  ]
+});
+
+export const menuAyari = ref(varsayilanMenu());
+let menuYuklendi = false;
+
+export async function menuYukle(zorla = false) {
+  if (menuYuklendi && !zorla) return;
+  menuYuklendi = true;
+  try {
+    const { data } = await api.get("/site-settings/header"); // gövde: { key, data, updatedAt }
+    if (data && Array.isArray(data.links) && data.links.length) menuAyari.value = data;
+  } catch {
+    // 404 = panelde yayın yok: varsayılan kalır.
+  }
+}
