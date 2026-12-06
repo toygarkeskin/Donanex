@@ -3612,7 +3612,7 @@ test("stok defteri: her değişim nedeniyle yazılır, defter değiştirilemez, 
   const misafir = new Client(app.base);
   await misafir.post("/api/cart/items", { productId: urun.id, quantity: 3 });
   const siparis = await misafir.post("/api/orders", checkout());
-  // Ödenmemiş siparişe mağaza dokunamaz (karar 74): önce ödeme.
+  // Ödenmemiş siparişe mağaza dokunamaz (karar 75): önce ödeme.
   assert.equal((await misafir.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success", trackingCode: siparis.data.trackingCode })).status, 200);
   assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
   const paketYolu = `/api/stores/${storeId}/orders/${siparis.data.orderNumber}`;
