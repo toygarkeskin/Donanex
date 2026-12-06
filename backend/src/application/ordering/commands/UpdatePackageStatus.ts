@@ -57,8 +57,11 @@ export class UpdatePackageStatusHandler implements Handler<UpdatePackageStatusCo
 
       const order = await repos.orders.findById(pkg.orderId);
       if (!order) throw new NotFoundError("Sipariş bulunamadı.");
-      if (order.status === OrderStatus.PENDING_PAYMENT && status !== PackageStatus.CANCELLED) {
-        throw new ConflictError("Ödeme tamamlanmadan paket hazırlanamaz.");
+      // Ödemesi gelmemiş siparişe mağaza dokunamaz (iptal dahil): ödeme sonradan
+      // gelirse müşteriden tahsil edilmiş ama paketi iptal olmuş sipariş kalırdı.
+      // Ödenmeyen sipariş süresi dolunca ya da müşteri iptal edince kapanır.
+      if (order.status === OrderStatus.PENDING_PAYMENT) {
+        throw new ConflictError("Ödeme tamamlanmadan paket işlenemez.");
       }
 
       /*

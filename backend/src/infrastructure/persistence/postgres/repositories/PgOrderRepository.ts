@@ -175,6 +175,20 @@ export class PgOrderRepository implements OrderRepository {
   }
 
   async lockPackageForStore(ref: { id: string | null; number: string | null }, storeId: string): Promise<Row | null> {
+    /*
+     * KİLİT SIRASI: önce sipariş, sonra paket. Müşteri iptali (CancelOrder) ve
+     * ödeme de bu sırayla kilitliyor; mağaza yolu paketi önce kilitleyince iki
+     * iptal yarışında "deadlock detected" ile 500 dönüyordu.
+     */
+    const hedef = await this.db.query(
+      `SELECT order_id FROM order_packages
+        WHERE store_id = $3
+          AND (($1::uuid IS NOT NULL AND id = $1::uuid)
+            OR ($2::text IS NOT NULL AND order_id = (SELECT id FROM orders WHERE order_number = $2)))`,
+      [ref.id, ref.number, storeId]
+    );
+    if (!hedef.rows[0]) return null;
+    await this.db.query("SELECT 1 FROM orders WHERE id = $1 FOR UPDATE", [hedef.rows[0].order_id]);
     const { rows } = await this.db.query(
       `SELECT ${PACKAGE} FROM order_packages
         WHERE store_id = $3

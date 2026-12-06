@@ -106,10 +106,14 @@ export function deriveOrderStatus(
   current: OrderStatusKind,
   packageStatuses: readonly PackageStatusKind[]
 ): OrderStatusKind {
-  if (current === OrderStatus.PENDING_PAYMENT || current === OrderStatus.PAYMENT_FAILED) return current;
   if (!packageStatuses.length) return current;
 
   const every = (status: PackageStatusKind) => packageStatuses.every((value) => value === status);
+  // Ödemesi gelmemiş siparişin bütün paketleri iptal olduysa sipariş de iptal
+  // olur. Önceden "ödeme bekliyor" kalıyor, sonradan gelen ödeme iptal edilmiş
+  // paketlerin siparişini "ödendi" yapıyordu (para alınmış, ürün yok).
+  if (current === OrderStatus.PENDING_PAYMENT) return every(PackageStatus.CANCELLED) ? OrderStatus.CANCELLED : current;
+  if (current === OrderStatus.PAYMENT_FAILED) return current;
   const all = (statuses: readonly PackageStatusKind[]) =>
     packageStatuses.every((value) => statuses.includes(value));
 

@@ -290,6 +290,13 @@ test("Sipariş durumu paketlerden türetilir", () => {
     OrderStatus.PENDING_PAYMENT,
     "ödeme beklenirken paketler durumu değiştiremez"
   );
+  assert.equal(
+    deriveOrderStatus(OrderStatus.PENDING_PAYMENT, ["cancelled", "cancelled"]),
+    OrderStatus.CANCELLED,
+    "bütün paketi iptal olan ödenmemiş sipariş iptal olur (sonradan ödeme alınmasın)"
+  );
+  assert.equal(deriveOrderStatus(OrderStatus.PENDING_PAYMENT, ["cancelled", "pending"]), OrderStatus.PENDING_PAYMENT);
+  assert.equal(deriveOrderStatus(OrderStatus.PAYMENT_FAILED, ["cancelled"]), OrderStatus.PAYMENT_FAILED);
 });
 
 test("createShipping yalnızca http/https bağlantı kabul eder", () => {

@@ -108,7 +108,7 @@ birleştirilir: aynı ürün varsa adetler toplanır, stok sınırı aşılmaz.
 |---|---|---|
 | `POST /api/orders` | — | Sipariş verir. Misafir ise `contact` + `shippingAddress` zorunlu; yanıtta **takip kodu** döner (bir kez) |
 | `POST /api/orders/:orderId/payment` | — ya da sahiplik | Ödemeyi işler. Misafir için `trackingCode` zorunlu |
-| `POST /api/orders/:orderId/cancel` | sahiplik | Ödenmemiş siparişi iptal eder, stoğu iade eder |
+| `POST /api/me/orders/:orderId/cancel` | sahiplik | Hazırlığa alınmamış paketleri iptal eder (ödenmişse iade kaydı, stok bir kez iade); kargodaki paket için 409 |
 | `POST /api/orders/track` | — | `{ orderNumber, trackingCode }` ile misafir siparişi sorgular |
 
 Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayılır.
