@@ -5449,6 +5449,90 @@ test("satın alma önerisi ve tedarikçi performansı: kritik stok, son tedarik�
   }
 });
 
+test("satın alma siparişi: taslak, verildi, kısmi kabul, kalan adet aşılmaz, iptal, kalem kilidi, yetki", opts, async () => {
+  const a = await denemeUrunu("40.00", 0);
+  const b = await denemeUrunu("40.00", 0);
+  const c = await denemeUrunu("40.00", 0);
+  const { magazaci, storeId } = a;
+  const yol = `/api/stores/${storeId}`;
+  const ted = await magazaci.post(`${yol}/suppliers`, { name: `SA Tedarikçi ${Date.now()}` });
+  const baska = await magazaci.post(`${yol}/suppliers`, { name: `SA Başka ${Date.now()}` });
+  assert.equal(ted.status, 201);
+  const kalemler = [{ productId: a.urun.id, quantity: 10, unitCost: "5" }, { productId: b.urun.id, quantity: 4, unitCost: "3.50" }];
+
+  // Doğrulama
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [] })).status, 400);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: kalemler, expectedDate: "2020-01-01" })).status, 400);
+
+  const olustur = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: kalemler, expectedDate: "2099-01-01" });
+  assert.equal(olustur.status, 400, "bir yıldan uzak tarih reddedilir");
+  const po = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: kalemler });
+  assert.equal(po.status, 201, JSON.stringify(po.data));
+  assert.match(po.data.reference, /^SA-\d{4}-\d{6}$/);
+  assert.equal(po.data.status, "draft");
+  assert.equal(po.data.totalCostCents, 10 * 500 + 4 * 350);
+  const id = po.data.id as string;
+
+  // Taslak: kabul bağlanamaz; düzenlenir.
+  const kabulBody = (urun: string, adet: number, tedarikciId = ted.data.id) => ({ supplierId: tedarikciId, purchaseOrderId: id, items: [{ productId: urun, quantity: adet, unitCost: "5" }] });
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 1))).status, 409);
+  const guncel = await magazaci.put(`${yol}/purchase-orders/${id}`, { supplierId: ted.data.id, items: [{ productId: a.urun.id, quantity: 6, unitCost: "5" }, kalemler[1]] });
+  assert.equal(guncel.status, 200, JSON.stringify(guncel.data));
+
+  // Verildi: düzenlenemez, kalemler veritabanında da kilitli, elle "alındı" yapılamaz.
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${id}/status`, { status: "received" })).status, 400);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${id}/status`, { status: "ordered" })).status, 200);
+  assert.equal((await magazaci.put(`${yol}/purchase-orders/${id}`, { supplierId: ted.data.id, items: kalemler })).status, 409);
+  await assert.rejects(app.pool.query("UPDATE purchase_order_items SET quantity = 99 WHERE order_id = $1", [id]), /değiştirilemez/);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${id}/status`, { status: "ordered" })).status, 400, "tekrar verilemez");
+
+  // Kısmi kabul: stok artar, kalan görünür, sipariş "verildi" kalır.
+  const k1 = await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 4));
+  assert.equal(k1.status, 201, JSON.stringify(k1.data));
+  assert.equal(await a.stokOku(), 4);
+  const detay = (await magazaci.get(`${yol}/purchase-orders/${po.data.reference}`)).data;
+  assert.equal(detay.status, "ordered");
+  const satirA = detay.items.find((x: Row) => x.productId === a.urun.id);
+  assert.equal(satirA.received, 4);
+  assert.equal(satirA.remaining, 2);
+  assert.equal(detay.receipts.length, 1);
+
+  // Kalan aşılamaz; siparişte olmayan ürün ve başka tedarikçi reddedilir; kabul görmüş sipariş iptal edilemez.
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 3))).status, 409);
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(c.urun.id, 1))).status, 400);
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 1, baska.data.id))).status, 409);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${id}/status`, { status: "cancelled" })).status, 409);
+
+  // Kalanı kabul edince sipariş kendiliğinden "alındı".
+  const k2 = await magazaci.post(`${yol}/goods-receipts`, {
+    supplierId: ted.data.id, purchaseOrderId: id,
+    items: [{ productId: a.urun.id, quantity: 2, unitCost: "5" }, { productId: b.urun.id, quantity: 4, unitCost: "3.50" }]
+  });
+  assert.equal(k2.status, 201, JSON.stringify(k2.data));
+  assert.equal((await magazaci.get(`${yol}/purchase-orders/${id}`)).data.status, "received");
+  assert.equal(await a.stokOku(), 6);
+  assert.equal(await b.stokOku(), 4);
+  assert.equal((await magazaci.post(`${yol}/goods-receipts`, kabulBody(a.urun.id, 1))).status, 409, "alınmış siparişe kabul bağlanamaz");
+
+  // İptal: verilmiş ama kabul görmemiş sipariş iptal edilir, tekrar iptal geçmez.
+  const ikinci = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [kalemler[0]] });
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "ordered" })).status, 200);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "cancelled" })).status, 200);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${ikinci.data.id}/status`, { status: "cancelled" })).status, 400);
+
+  // Liste ve süzgeç
+  const liste = (await magazaci.get(`${yol}/purchase-orders?status=cancelled`)).data.items as Row[];
+  assert.ok(liste.some((x) => x.id === ikinci.data.id) && !liste.some((x) => x.id === id));
+  assert.equal((await magazaci.get(`${yol}/purchase-orders?status=yok`)).status, 400);
+
+  // Yetki
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get(`${yol}/purchase-orders`)).status, 403);
+  assert.equal((await musteri.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: kalemler })).status, 403);
+  assert.equal((await anon.get(`${yol}/purchase-orders`)).status, 401);
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

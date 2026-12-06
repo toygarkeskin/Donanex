@@ -4,6 +4,7 @@ import { Query, type Handler } from "../../shared/cqrs/Message";
 import { NotFoundError, ValidationError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { receiptReference } from "../../../domain/catalog/GoodsReceipt";
+import { PURCHASE_ORDER_STATUSES, purchaseOrderReference } from "../../../domain/catalog/PurchaseOrder";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { InventoryReadModel, Row } from "../../shared/contracts";
 
@@ -170,5 +171,37 @@ export class GetSupplierPerformanceHandler
   async handle({ storeId }: GetSupplierPerformanceQuery, context: UseCaseContext = {}): Promise<Row> {
     this.yetki(storeId, context);
     return { items: await this.readModel.supplierPerformance(storeId) };
+  }
+}
+
+export class ListPurchaseOrdersQuery extends StoreQuery {}
+
+export class ListPurchaseOrdersHandler extends InventoryHandler implements Handler<ListPurchaseOrdersQuery, Row, UseCaseContext> {
+  handle({ storeId, filters }: ListPurchaseOrdersQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    const durum = typeof (filters as { status?: unknown }).status === "string" ? String((filters as { status?: unknown }).status) : undefined;
+    if (durum && !(PURCHASE_ORDER_STATUSES as readonly string[]).includes(durum)) throw new ValidationError("Durum geçersiz.");
+    const supplierId =
+      typeof filters.supplierId === "string" && filters.supplierId ? requireUuid(filters.supplierId, "Tedarikçi") : undefined;
+    return this.readModel.listPurchaseOrders(storeId, { ...sayfa(filters), status: durum, supplierId });
+  }
+}
+
+export class GetPurchaseOrderQuery extends Query {
+  readonly storeId: string;
+  readonly orderRef: unknown;
+  constructor(input?: { storeId?: string; orderRef?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.orderRef = input?.orderRef;
+  }
+}
+
+export class GetPurchaseOrderHandler extends InventoryHandler implements Handler<GetPurchaseOrderQuery, Row, UseCaseContext> {
+  async handle({ storeId, orderRef }: GetPurchaseOrderQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    const siparis = await this.readModel.getPurchaseOrder(storeId, purchaseOrderReference(orderRef));
+    if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
+    return siparis;
   }
 }

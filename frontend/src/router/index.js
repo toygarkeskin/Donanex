@@ -148,6 +148,7 @@ const routes = [
         name: "store-return",
         component: () => import("../views/store/ReturnDetailView.vue")
       },
+      { path: ":storeSlug/siparisler-tedarik", name: "store-purchase-orders", component: () => import("../views/store/PurchaseOrdersView.vue") },
       { path: ":storeSlug/satin-alma", name: "store-reorder", component: () => import("../views/store/ReorderView.vue") },
       { path: ":storeSlug/mal-kabul", name: "store-goods-receipts", component: () => import("../views/store/GoodsReceiptsView.vue") },
       {
@@ -255,6 +256,7 @@ const SAYFA_BASLIKLARI = {
   "store-account-settings": "Hesap ayarları",
   "store-returns": "İadeler",
   "store-coupons": "Kuponlar",
+  "store-purchase-orders": "Satın alma siparişleri",
   "store-reorder": "Satın alma önerisi",
   "store-goods-receipts": "Mal kabul",
   "store-goods-receipt": "Mal kabul",

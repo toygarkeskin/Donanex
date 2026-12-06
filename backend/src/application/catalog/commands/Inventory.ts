@@ -138,6 +138,23 @@ export class RecordGoodsReceiptHandler implements Handler<RecordGoodsReceiptComm
         throw new ConflictError("Arşivlenmiş ürüne mal kabul yapılamaz; önce ürünü yeniden yayına alın.");
       }
 
+      // İsteğe bağlı sipariş bağı: yalnız "verildi" sipariş, aynı tedarikçi, sipariş kalemleri ve kalan adet içinde.
+      const siparisId = data.purchaseOrderId === undefined || data.purchaseOrderId === null || data.purchaseOrderId === ""
+        ? null
+        : requireUuid(data.purchaseOrderId, "Satın alma siparişi");
+      if (siparisId) {
+        const siparis = await repos.inventory.lockPurchaseOrder(storeId, siparisId);
+        if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
+        if (siparis.status !== "ordered") throw new ConflictError("Mal kabul yalnız \"verildi\" durumundaki siparişe bağlanır.");
+        if (siparis.supplierId !== kabul.supplierId) throw new ConflictError("Kabulün tedarikçisi siparişin tedarikçisiyle aynı olmalı.");
+        const bakiye = await repos.inventory.purchaseOrderBalance(siparisId);
+        for (const kalem of kabul.items) {
+          const b = bakiye.find((x) => x.productId === kalem.productId);
+          if (!b) throw new ValidationError("Kabuldeki ürünlerden biri siparişte yok.");
+          if (kalem.quantity > b.ordered - b.received) throw new ConflictError("Kabul adedi siparişin kalan adedini aşıyor.");
+        }
+      }
+
       const id = this.ids.uuid();
       const reference = await repos.inventory.nextReceiptReference();
       await repos.stockMovements.setContext({
@@ -149,7 +166,11 @@ export class RecordGoodsReceiptHandler implements Handler<RecordGoodsReceiptComm
       for (const kalem of kabul.items) {
         await repos.products.increaseStock(kalem.productId, kalem.quantity);
       }
-      const kayit = await repos.inventory.createReceipt({ ...kabul, id, storeId, reference, createdBy: context.actorId ?? null });
+      const kayit = await repos.inventory.createReceipt({ ...kabul, id, storeId, reference, createdBy: context.actorId ?? null, purchaseOrderId: siparisId });
+      if (siparisId) {
+        const kalan = await repos.inventory.purchaseOrderBalance(siparisId);
+        if (kalan.every((k) => k.received >= k.ordered)) await repos.inventory.setPurchaseOrderStatus(siparisId, "received");
+      }
       await repos.audit.record({
         actorId: context.actorId ?? null,
         action: "goods_receipt.recorded",

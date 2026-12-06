@@ -85,6 +85,56 @@ export class PgInventoryReadModel implements InventoryReadModel {
    * ağırlıklı ortalama, toplam alınan adet. Satış fiyatıyla birlikte brüt
    * kâr payını gösterebilmek için güncel satış fiyatı da döner.
    */
+  async listPurchaseOrders(storeId: string, filters: ListFilters): Promise<Row> {
+    const { params, bind } = binder([storeId]);
+    const where = ["o.store_id = $1"];
+    if (filters.status) where.push(`o.status = ${bind(filters.status)}`);
+    if (filters.supplierId) where.push(`o.supplier_id = ${bind(filters.supplierId)}::uuid`);
+    const from = `FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id WHERE ${where.join(" AND ")}`;
+    const count = await this.db.query(`SELECT COUNT(*)::int AS total ${from}`, params);
+    const { rows } = await this.db.query(
+      `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.created_at AS "createdAt", o.ordered_at AS "orderedAt",
+              s.id AS "supplierId", s.name AS supplier,
+              (SELECT COUNT(*)::int FROM purchase_order_items i WHERE i.order_id = o.id) AS "lineCount",
+              ${money("(SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) FROM purchase_order_items i WHERE i.order_id = o.id)")} AS total
+       ${from}
+       ORDER BY o.created_at DESC
+       LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
+      params
+    );
+    return paginate(rows, count.rows[0].total, filters);
+  }
+
+  async getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.created_at AS "createdAt",
+              o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
+       FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id
+       WHERE o.store_id = $1 AND (o.id = $2 OR o.reference = $3)`,
+      [storeId, ref.id, ref.number]
+    );
+    const siparis = rows[0];
+    if (!siparis) return null;
+    const { rows: kalemler } = await this.db.query(
+      `SELECT i.product_id AS "productId", p.name, p.sku, i.quantity AS ordered,
+              ${money("i.unit_cost_cents")} AS "unitCost",
+              COALESCE((SELECT SUM(gi.quantity) FROM goods_receipt_items gi JOIN goods_receipts g ON g.id = gi.receipt_id
+                        WHERE g.purchase_order_id = i.order_id AND gi.product_id = i.product_id), 0)::int AS received
+       FROM purchase_order_items i JOIN products p ON p.id = i.product_id
+       WHERE i.order_id = $1 ORDER BY lower(p.name)`,
+      [siparis.id]
+    );
+    const { rows: kabuller } = await this.db.query(
+      `SELECT id, reference, created_at AS "createdAt" FROM goods_receipts WHERE purchase_order_id = $1 ORDER BY created_at`,
+      [siparis.id]
+    );
+    return {
+      ...siparis,
+      items: kalemler.map((k) => ({ ...k, remaining: Math.max(0, k.ordered - k.received) })),
+      receipts: kabuller
+    };
+  }
+
   async reorderSuggestions(storeId: string, threshold: number): Promise<Row[]> {
     const { rows } = await this.db.query(
       `WITH satis AS (

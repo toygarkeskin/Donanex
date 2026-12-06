@@ -24,6 +24,7 @@ import * as ListStoreProducts from "./queries/ListStoreProducts";
 import * as ListRecommendations from "./queries/ListRecommendations";
 import * as ListStockMovements from "./queries/ListStockMovements";
 import * as Inventory from "./commands/Inventory";
+import * as PurchaseOrders from "./commands/PurchaseOrders";
 import * as InventoryQueries from "./queries/InventoryQueries";
 import * as Variants from "./commands/Variants";
 import * as GetProductVariants from "./queries/GetProductVariants";
@@ -57,6 +58,9 @@ export = defineContext({
     CreateSupplier: Inventory,
     SetSupplierActive: Inventory,
     RecordGoodsReceipt: Inventory,
+    CreatePurchaseOrder: PurchaseOrders,
+    UpdatePurchaseOrder: PurchaseOrders,
+    SetPurchaseOrderStatus: PurchaseOrders,
     // Varyant komutları tek dosyada (Variants).
     CreateVariantGroup: Variants,
     AddVariant: Variants,
@@ -78,6 +82,8 @@ export = defineContext({
     GetProductPriceHistory: InventoryQueries,
     ListReorderSuggestions: InventoryQueries,
     GetSupplierPerformance: InventoryQueries,
+    ListPurchaseOrders: InventoryQueries,
+    GetPurchaseOrder: InventoryQueries,
     ListProducts,
     GetProduct,
     ListCategories,

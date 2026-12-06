@@ -20,6 +20,7 @@ import type { ReviewCandidate } from "../../domain/feedback/ReviewEligibility";
 import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/AccessPolicy";
 import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
 import type { ReceiptInput, SupplierInput } from "../../domain/catalog/GoodsReceipt";
+import type { PurchaseOrderInput, PurchaseOrderStatus } from "../../domain/catalog/PurchaseOrder";
 import type { VariantGroupInput } from "../../domain/catalog/Variant";
 import type { SubMerchantInput } from "../../domain/stores/SubMerchant";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
@@ -1036,7 +1037,18 @@ export interface InventoryRepository {
   findSupplier(storeId: string, supplierId: string): Promise<Row | null>;
   lockStoreProducts(storeId: string, productIds: readonly string[]): Promise<Row[]>;
   nextReceiptReference(): Promise<string>;
-  createReceipt(input: ReceiptInput & { id: string; storeId: string; reference: string; createdBy: string | null }): Promise<Row>;
+  createReceipt(
+    input: ReceiptInput & { id: string; storeId: string; reference: string; createdBy: string | null; purchaseOrderId?: string | null }
+  ): Promise<Row>;
+  nextPurchaseOrderReference(): Promise<string>;
+  createPurchaseOrder(input: PurchaseOrderInput & { id: string; storeId: string; reference: string; createdBy: string | null }): Promise<Row>;
+  /** Siparişi kilitler (yalnız bu mağazanınkini döndürür). */
+  lockPurchaseOrder(storeId: string, id: string): Promise<{ id: string; reference: string; status: PurchaseOrderStatus; supplierId: string } | null>;
+  /** Taslak siparişin tedarikçi, tarih, not ve kalemlerini baştan yazar. */
+  replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void>;
+  setPurchaseOrderStatus(id: string, status: PurchaseOrderStatus): Promise<Row>;
+  /** Kalem başına sipariş ve bağlı kabullerle alınan adet. */
+  purchaseOrderBalance(id: string): Promise<{ productId: string; ordered: number; received: number }[]>;
 }
 
 export interface InventoryReadModel {
@@ -1048,6 +1060,8 @@ export interface InventoryReadModel {
   productPriceHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
   /** Kritik stoktaki ürünler (stok <= eşik) için satın alma önerisi: son 30 gün satışı, son tedarikçi ve alış fiyatı. */
   reorderSuggestions(storeId: string, threshold: number): Promise<Row[]>;
+  listPurchaseOrders(storeId: string, filters: ListFilters): Promise<Row>;
+  getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null>;
   /** Tedarikçi başına kabul sayısı, adet, tutar, ürün çeşidi, son kabul ve ortalama kabul aralığı. */
   supplierPerformance(storeId: string): Promise<Row[]>;
 }

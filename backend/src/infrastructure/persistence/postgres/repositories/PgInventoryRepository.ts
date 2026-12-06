@@ -3,6 +3,7 @@
 import type { Db } from "../pool";
 import type { InventoryRepository, Row } from "../../../../application/shared/contracts";
 import { formatReceiptNumber, type ReceiptInput, type SupplierInput } from "../../../../domain/catalog/GoodsReceipt";
+import { formatPurchaseOrderNumber, type PurchaseOrderInput, type PurchaseOrderStatus } from "../../../../domain/catalog/PurchaseOrder";
 
 /** Tedarikçi ve mal kabul yazma tarafı. Her sorguda mağaza kimliği var. */
 export class PgInventoryRepository implements InventoryRepository {
@@ -63,12 +64,12 @@ export class PgInventoryRepository implements InventoryRepository {
   }
 
   async createReceipt(
-    input: ReceiptInput & { id: string; storeId: string; reference: string; createdBy: string | null }
+    input: ReceiptInput & { id: string; storeId: string; reference: string; createdBy: string | null; purchaseOrderId?: string | null }
   ): Promise<Row> {
     const { rows } = await this.db.query(
       `INSERT INTO goods_receipts
-         (id, store_id, reference, supplier_id, invoice_number, invoice_date, note, total_cost_cents, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         (id, store_id, reference, supplier_id, invoice_number, invoice_date, note, total_cost_cents, created_by, purchase_order_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING id, reference, created_at AS "createdAt"`,
       [
         input.id,
@@ -79,7 +80,8 @@ export class PgInventoryRepository implements InventoryRepository {
         input.invoiceDate,
         input.note,
         input.totalCostCents,
-        input.createdBy
+        input.createdBy,
+        input.purchaseOrderId ?? null
       ]
     );
     for (const item of input.items) {
@@ -90,5 +92,75 @@ export class PgInventoryRepository implements InventoryRepository {
       );
     }
     return rows[0];
+  }
+
+  async nextPurchaseOrderReference(): Promise<string> {
+    const { rows } = await this.db.query("SELECT nextval('purchase_order_number_seq') AS value");
+    return formatPurchaseOrderNumber(new Date().getUTCFullYear(), rows[0].value);
+  }
+
+  async createPurchaseOrder(
+    input: PurchaseOrderInput & { id: string; storeId: string; reference: string; createdBy: string | null }
+  ): Promise<Row> {
+    const { rows } = await this.db.query(
+      `INSERT INTO purchase_orders (id, store_id, reference, supplier_id, expected_date, note, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id, reference, status, created_at AS "createdAt"`,
+      [input.id, input.storeId, input.reference, input.supplierId, input.expectedDate, input.note, input.createdBy]
+    );
+    await this.writePurchaseOrderItems(input.id, input);
+    return rows[0];
+  }
+
+  private async writePurchaseOrderItems(id: string, input: PurchaseOrderInput): Promise<void> {
+    for (const item of input.items) {
+      await this.db.query(
+        `INSERT INTO purchase_order_items (order_id, product_id, quantity, unit_cost_cents) VALUES ($1, $2, $3, $4)`,
+        [id, item.productId, item.quantity, item.unitCostCents]
+      );
+    }
+  }
+
+  async lockPurchaseOrder(storeId: string, id: string) {
+    const { rows } = await this.db.query(
+      `SELECT id, reference, status, supplier_id AS "supplierId" FROM purchase_orders
+       WHERE id = $1 AND store_id = $2 FOR UPDATE`,
+      [id, storeId]
+    );
+    return rows[0] || null;
+  }
+
+  async replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void> {
+    await this.db.query(
+      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, updated_at = NOW() WHERE id = $1`,
+      [id, input.supplierId, input.expectedDate, input.note]
+    );
+    await this.db.query("DELETE FROM purchase_order_items WHERE order_id = $1", [id]);
+    await this.writePurchaseOrderItems(id, input);
+  }
+
+  async setPurchaseOrderStatus(id: string, status: PurchaseOrderStatus): Promise<Row> {
+    const { rows } = await this.db.query(
+      `UPDATE purchase_orders
+       SET status = $2::varchar, updated_at = NOW(),
+           ordered_at = CASE WHEN $2::varchar = 'ordered' THEN NOW() ELSE ordered_at END,
+           closed_at = CASE WHEN $2::varchar IN ('received', 'cancelled') THEN NOW() ELSE closed_at END
+       WHERE id = $1
+       RETURNING id, reference, status`,
+      [id, status]
+    );
+    return rows[0];
+  }
+
+  async purchaseOrderBalance(id: string) {
+    const { rows } = await this.db.query(
+      `SELECT i.product_id AS "productId", i.quantity AS ordered,
+              COALESCE((SELECT SUM(gi.quantity) FROM goods_receipt_items gi
+                        JOIN goods_receipts g ON g.id = gi.receipt_id
+                        WHERE g.purchase_order_id = i.order_id AND gi.product_id = i.product_id), 0)::int AS received
+       FROM purchase_order_items i WHERE i.order_id = $1`,
+      [id]
+    );
+    return rows;
   }
 }

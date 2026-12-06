@@ -26,6 +26,11 @@ import {
   GetProductPriceHistoryQuery,
   ListReorderSuggestionsQuery,
   GetSupplierPerformanceQuery,
+  ListPurchaseOrdersQuery,
+  GetPurchaseOrderQuery,
+  CreatePurchaseOrderCommand,
+  UpdatePurchaseOrderCommand,
+  SetPurchaseOrderStatusCommand,
   GetProductVariantsQuery,
   CreateVariantGroupCommand,
   AddVariantCommand,
@@ -383,6 +388,37 @@ export function storePanelRoutes({
     res.json(
       await queries.ask(new GetGoodsReceiptQuery({ storeId: yol(req, "storeId"), receiptRef: yol(req, "receiptRef") }), req.context())
     );
+  });
+
+  /* ----- satın alma siparişi: taslak → verildi → alındı (mal kabulle) ----- */
+
+  router.get("/:storeId/purchase-orders", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new ListPurchaseOrdersQuery({ storeId: yol(req, "storeId"), filters: req.query }), req.context()));
+  });
+
+  router.post("/:storeId/purchase-orders", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new CreatePurchaseOrderCommand({ storeId: yol(req, "storeId"), data: req.body }), req.context());
+    res.status(201).json({ ...sonuc, message: "Satın alma siparişi taslak olarak kaydedildi." });
+  });
+
+  router.get("/:storeId/purchase-orders/:orderRef", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new GetPurchaseOrderQuery({ storeId: yol(req, "storeId"), orderRef: yol(req, "orderRef") }), req.context()));
+  });
+
+  router.put("/:storeId/purchase-orders/:orderId", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new UpdatePurchaseOrderCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId"), data: req.body }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Taslak sipariş güncellendi." });
+  });
+
+  router.post("/:storeId/purchase-orders/:orderId/status", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SetPurchaseOrderStatusCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId"), status: req.body?.status }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: sonuc.status === "ordered" ? "Sipariş tedarikçiye verildi olarak işaretlendi." : "Sipariş iptal edildi." });
   });
 
   router.get("/:storeId/reorder-suggestions", may("catalog:product:write"), async (req, res) => {
