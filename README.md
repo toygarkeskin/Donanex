@@ -28,6 +28,22 @@ Vue 3 arayüz · Clean Architecture + CQRS backend · kendi OAuth 2.1 / OIDC sun
 
 ---
 
+## Donanex nedir?
+
+Donanex, birden çok mağazanın tek vitrinde satış yaptığı bir teknoloji pazar yeridir. Müşteri farklı
+mağazalardan ürün alır, **tek sepette tek ödeme** yapar; sipariş mağaza paketlerine bölünür, her mağaza
+kendi paketini hazırlar, kargolar, iade ve garanti taleplerini yönetir. Platform yöneticisi mağazaları
+onaylar, komisyonu ve hakedişi mutabakatta görür.
+
+Üç ilke üzerine kuruludur:
+
+1. **Kurallar sunucudadır.** Arayüz yalnızca gösterir; yetki, stok, iade tutarı, yorum hakkı gibi kuralların
+   hepsi API'de denetlenir. Arayüz atlansa da kural çiğnenemez.
+2. **Hiçbir olay kaybolmaz.** Bildirim ve e-postalar veritabanıyla aynı işlemde *outbox*'a yazılır,
+   RabbitMQ üzerinden Worker'a gider. Kuyruk kapalıyken üretilen olaylar sonra işlenir.
+3. **Depoda sır yok.** Parola, anahtar ve gerçek kişisel veri depoya girmez; sistem eksik ya da zayıf
+   ayarla açılmayı reddeder.
+
 ## Proje durumu
 
 > **Portföy projesi; gerçek satış yapılmaz.** Donanex bir okul / portföy çalışmasıdır. Ödemeler
@@ -60,13 +76,37 @@ Vue 3 arayüz · Clean Architecture + CQRS backend · kendi OAuth 2.1 / OIDC sun
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/urun-detay.png" alt="Ürün sayfası: varyant seçici, fiyat, stok ve satıcı bilgisi"></td>
-    <td width="50%"><img src="docs/screenshots/magazalar.png" alt="Mağazalar listesi ve sayfa altlığı"></td>
+    <td width="50%"><img src="docs/screenshots/magazalar.png" alt="Onaylı mağazalar ve sayfa altlığı"></td>
   </tr>
   <tr>
     <td align="center">Ürün sayfası: varyant, fiyat, stok, satıcı</td>
     <td align="center">Onaylı mağazalar</td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/magaza-analitik.png" alt="Mağaza analitiği: net satış, en çok satanlar ve kategoriler"></td>
+    <td width="50%"><img src="docs/screenshots/hesap-guvenlik.png" alt="Güvenlik merkezi: güvenlik puanı, açık oturumlar ve uzaktan kapatma"></td>
+  </tr>
+  <tr>
+    <td align="center">Mağaza paneli: analitik (en çok satanlar, kategoriler)</td>
+    <td align="center">Güvenlik merkezi: puan, açık oturumlar, uzaktan kapatma</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/hesap-siparisler.png" alt="Müşterinin siparişleri: paket sayısı, durum ve tutar"></td>
+    <td width="50%"><img src="docs/screenshots/acik-tema-urunler.png" alt="Ürün listesi, açık tema"></td>
+  </tr>
+  <tr>
+    <td align="center">Müşteri hesabı: siparişler</td>
+    <td align="center">Açık tema (her rolde açık / koyu geçiş)</td>
+  </tr>
 </table>
+
+<p align="center">
+  <img src="docs/screenshots/telefon-anasayfa.png" alt="Telefon genişliğinde ana sayfa" width="260">
+</p>
+<p align="center"><sub>390 px'te her ekran taşmadan çalışır · mobil uygulama: <a href="https://github.com/toygarkeskin/Donanex-Mobil">Donanex Mobil</a></sub></p>
+
+Görüntüler çalışan demodan, kurgusal demo verisiyle
+[`scripts/readme-ekran-goruntuleri.cjs`](scripts/readme-ekran-goruntuleri.cjs) betiğiyle alınır.
 
 ---
 
