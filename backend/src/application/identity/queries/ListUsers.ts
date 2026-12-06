@@ -1,6 +1,7 @@
 "use strict";
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
+import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Row, UserReadModel } from "../../shared/contracts";
 
 export interface UserFilters {
@@ -20,14 +21,16 @@ export class ListUsersQuery extends Query {
   }
 }
 
-export class ListUsersHandler implements Handler<ListUsersQuery, Row> {
+export class ListUsersHandler implements Handler<ListUsersQuery, Row, UseCaseContext> {
   private readonly readModel: UserReadModel;
 
   constructor({ userReadModel }: { userReadModel: UserReadModel }) {
     this.readModel = userReadModel;
   }
 
-  handle({ filters }: ListUsersQuery): Promise<Row> {
+  async handle({ filters }: ListUsersQuery, context: UseCaseContext = {}): Promise<Row> {
+    // İkinci kat: rota korumasız bırakılsa bile kullanıcı dökümü yetkisiz verilmez.
+    assertCan(context, "user:read");
     const page = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
     const pageSize = Math.min(100, Math.max(1, Number(filters.pageSize) || 20));
     return this.readModel.listForAdmin({

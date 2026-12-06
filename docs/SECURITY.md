@@ -78,6 +78,47 @@ script çalıştırmaya izin vermez.
 7. **Yüklenen görseller `uploads` volume'unda durur.** Yedeğe dahil (madde 5), ama dosyalar
    silinen ürünle birlikte temizlenmez — disk zamanla birikir, periyodik bir temizlik işi gerekir.
 
+## Güvenlik denetimi (Aralık 2026)
+
+Yayın öncesi tam tarama: kod, git geçmişi, yetki, başlıklar, bağımlılıklar. Karar 71.
+Hiçbir anahtar silinmedi/iptal edilmedi; hiçbir üretim verisine dokunulmadı.
+
+| # | Önem | Bulgu | Durum |
+|---|---|---|---|
+| 1 | **Yüksek** | Üretimde nginx, Caddy'nin arkasında `$remote_addr` olarak Caddy konteynerini görüyordu: tüm ziyaretçiler tek IP sayılır, API hız sınırları (giriş 10 hatalı deneme/15 dk dahil) ve nginx `limit_req` herkes için tek kova olur. Tek kişi girişi herkese kilitleyebilir (hizmet engelleme); IP'ye göre kaba kuvvet izolasyonu da çalışmaz. | **Düzeltildi** — `frontend/nginx/default.conf` `real_ip_header X-Real-IP` (yalnız Docker özel ağları); test `tests/unit/denetim.test.ts` |
+| 2 | Düşük | `ListUsers` handler'ı yetkiyi yalnızca rotada denetliyordu; diğer yönetim uçlarının ikinci kat `assertCan` deseni eksikti. | **Düzeltildi** — `user:read` handler'da da istenir; test aynı dosyada |
+| 3 | Orta | İstek sınırı yalnızca IP'ye göre; hesap başına kilit yok (dağıtık IP'lerden tek hesaba yavaş deneme). Parolalar scrypt, e-posta kodu/passkey var. | Öneri — hesap başına gecikme/kilit ayrı bir tasarım |
+| 4 | Orta | 2FA zorunlu değil; yönetici hesabı için de değil. | Öneri — yönetici rolüne passkey/kod zorunluluğu |
+| 5 | Düşük | `bootstrap-admin.txt` ilk yönetici parolasını düz metin yazar (0600 izinli, konteyner içi). | Kabul — dosya okunup silinmeli (manuel) |
+| 6 | Düşük | Geliştirmede web portu doğrudan açıkken `X-Real-IP` taklit edilebilir (üretimde port kapalı, Caddy başlığı kendisi yazar). | Kabul — yalnızca yerel |
+| 7 | Bilgi | CSP `style-src 'unsafe-inline'` (Vue `:style`) ve `img-src https:`; script çalıştırmaya izin vermez. | Kabul |
+| 8 | Bilgi | `originGuard`, `Origin` ve `Sec-Fetch-Site` olmayan istekleri geçirir (tarayıcı dışı istemciler). Kimlik Bearer jetonla, yenileme çerezi `SameSite=Strict` olduğundan CSRF açığı yok. | Kabul |
+
+**Temiz çıkanlar:** git geçmişinde `.env`/anahtar dosyası yok (yalnız `*.example`), gizli değer deseni eşleşmesi yok
+(tek eşleşme test dizgesi); istemci paketinde yalnızca `VITE_API_BASE` var; `v-html`/`innerHTML`/`eval` kullanılmıyor;
+SQL'de dize birleştirme yok (parametreli); CORS açılmamış (aynı kaynak); `npm audit` backend ve frontend 0 açık;
+yazma sorguları `store_id`/`user_id` ile kapsamlı, paket/sipariş işlemleri `lockPackageForStore` ve `assertCan` ile;
+webhook imzası sabit zamanlı karşılaştırılıyor; ekler `attachment` + `nosniff` + `sandbox` CSP ile sunuluyor;
+parola sıfırlama tek kullanımlık, başarıda tüm oturumlar düşer.
+
+**Yeni yüzeyler (medya, içerik yönetimi, iyzico pazaryeri) — bulgu yok:**
+- Yönetim uçlarının tamamı `requireAuth` + uç başına `requirePermission` ister; medya uçları `media:*` izniyle,
+  mağaza kapsamında `:storeId` ile sınırlıdır; yükleme gövdesi yalnızca `image/png|jpeg|webp`, tür baytlardan
+  doğrulanır, SVG kabul edilmez, 6 MB gövde ve yükleme başına hız sınırı vardır.
+- Banner bağlantısı yalnızca site içi yol (`requireInternalPath`), görseller yalnızca yüklenmiş dosya
+  (`requireUploadedImage`) olabilir; `javascript:`/`data:` girmez. Bilgi sayfaları düz yazıdır ve arayüz
+  `v-html` kullanmaz, bu yüzden betik/etiket enjeksiyonu yolu yoktur.
+- Ödeme hesabı: IBAN, TCKN ve VKN **saklanmaz, denetim kaydına yazılmaz**; doğrulanıp yalnızca iyzico'ya gönderilir,
+  veritabanında yalnızca alt üye anahtarı, hesap türü ve IBAN'ın son 4 hanesi durur. Mağaza okuma modeli
+  alt üye anahtarını dışarı vermez (yalnızca "kayıtlı mı" bilgisi). Kayıt bir kez yapılır (çifte kayıt 409).
+
+**Manuel işlem gerektirenler (yapılmadı):**
+- Üretim sırlarını yeni üretmek (bkz. "Canlıya almadan önce" madde 4): bu depoda sızmış anahtar bulunmadı; yine de
+  geliştirmede kullanılan `JWT_*`, `TOKEN_PEPPER`, `DB_PASSWORD`, `RABBITMQ_PASSWORD`, `DATA_ENCRYPTION_KEYS` üretime taşınmamalı.
+- `IYZICO_*` anahtarları yalnızca sunucu `.env`'inde tutulur; sandbox'tan canlıya geçerken yenisi alınır.
+- `SEED_DEMO_DATA=false`, demo hesaplarının (`Donanex2026Demo`) silinmesi, `bootstrap-admin.txt`'in okunup silinmesi.
+- Üretimde `PAYMENTS_MODE` benzetimden çıkarılmalı; Caddy üzerinden `DOMAIN`/`COOKIE_SECURE=true` doğrulanmalı.
+
 ## Bilinen sınırlar
 
 Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi değil, eksik özelliktir.
