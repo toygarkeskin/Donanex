@@ -1,0 +1,77 @@
+# İçerik envanteri (güncel)
+
+Hangi vitrin içeriği panelden yönetiliyor, hangisi hâlâ kodda? Bu belge **kodda doğrulanan** durumu yazar;
+kodda sabit kalanlar sabit diye işaretlidir. Eski, dilim dilim not: `ICERIK.md`. Kararlar: DECISIONS.md 66–74.
+
+**Yetki özeti.** Platform içeriğinin tamamı tek izinle yönetilir: `content:manage` (kapsam: yalnız platform, global).
+Düzenleme ile yayın aynı izindedir (ayrı "yayın" izni yok; ayırmak gerekirse `content:publish` mevcut Permission kalıbıyla
+eklenir). Mağaza sahibi/personeli ve müşteri `403`, oturumsuz `401` alır (rota + handler içinde ikinci kat denetim).
+Mağaza içeriği (ürün, mağaza profili) `store:write` / ürün izinleriyle ve yalnız kendi mağazası için yönetilir.
+
+Durum sözlüğü: **Panelden** = yönetim ekranından değişir, kodsuz · **Kodda** = değişmesi için kod değişikliği ve dağıtım gerekir ·
+**Yapılmayacak** = bilinçli olarak panele açılmadı.
+
+## Ana sayfa
+
+| Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
+|---|---|---|---|---|---|
+| Slider / hero banner (üst yazı, başlık, açıklama, buton, hedef yol, masaüstü ve mobil görsel, alt metin, hak notu, öncelik, sıra, başlangıç/bitiş) | Platform | `content:manage` | `banners` (`home_hero`) | Ana sayfa `AnaSlider` | **Panelden** (taslak, yayın, zamanlama, duraklatma, arşiv) |
+| Slider yedeği: banner yayında yoksa kategori slaytları ve "Onlarca mağaza…" genel slaytı | Platform | — | `AnaSlider.vue` içinde `METINLER` tablosu + canlı kategori/ürün verisi | Ana sayfa | **Kodda** (bilinçli yedek: panel boşken site bozulmasın) |
+| Kategori kartları ve görselleri | Platform | `catalog:category:manage` | `categories` | Ana sayfa, ürün listesi | **Panelden** |
+| Öne çıkan ürün/mağaza blokları, bölüm başlıkları ("Öne çıkanlar" gibi) | Platform | — | `HomeView.vue` | Ana sayfa | **Kodda** (veri canlı, başlıklar sabit) |
+| Banner alanı (`placement`) | — | — | `BANNER_PLACEMENTS = ["home_hero"]` | — | **Kodda** (tek alan; yeni alan = kod değişikliği) |
+
+## Header ve menü
+
+| Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
+|---|---|---|---|---|---|
+| Üst menü bağlantıları (Ürünler, Mağazalar, Sipariş Takibi), mobil alt çubuk | Platform | — | `ShopLayout.vue` | Her sayfa | **Kodda** — bilinçli: bunlar uygulama rotalarıdır, yanlış bir yol siteyi kırar. Panele açılması ayrı iş |
+| Site logosu / marka işareti (Donanex çipi) | Platform | — | `BrandLogo.vue` (satır içi SVG) | Header, footer | **Kodda** (kurumsal kimlik; yüklenebilir site logosu yok) |
+| Arama kutusu, hesap menüsü | Platform | — | `ShopLayout.vue` | Header | **Kodda** (işlev) |
+
+## Footer
+
+| Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
+|---|---|---|---|---|---|
+| Bağlantı grupları (başlık, bağlantı etiketi ve adresi, sıra) — Alışveriş, Destek, Kurumsal, Yasal | Platform | `content:manage` | `site_settings` (`footer`), yoksa `lib/footerAyari.js` varsayılanı | Footer | **Panelden** — Yönetim → Menü ve footer (6 grup × 10 bağlantı) |
+| Güven şeridi (simge, başlık, açıklama) | Platform | `content:manage` | aynı belge | Footer üstü | **Panelden** (simge 4 hazır simgeden seçilir) |
+| İletişim (telefon, e-posta, çalışma saatleri) | Platform | `content:manage` | aynı belge | Footer, bilgi sayfalarındaki "Bize ulaşın" | **Panelden**. Kodda kalan: `ILETISIM.unvan`/`adres` (yasal metinlerde geçer) |
+| Sosyal medya (ad, https adresi) | Platform | `content:manage` | aynı belge | Footer | **Panelden** (izinli siteler: instagram, facebook, x/twitter, youtube, linkedin, tiktok, wa.me) |
+| Tanıtım cümlesi | Platform | `content:manage` | aynı belge | Footer (telefonda gizli) | **Panelden** |
+| "Donanex — demo ortamı…" alt satırı | Platform | — | `ShopLayout.vue` | Footer | **Kodda** (demo uyarısı, bilinçli) |
+| Yayın akışı | | | Taslak ↔ yayın, sürüm kilidi (çakışma `409`), değişmez geçmiş (`site_setting_revisions`), denetim kaydı `content.setting_saved`; yayın/taslak sonrası vitrin önbelleği hemen temizlenir | | |
+
+Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (`/…`, `//` ve `/\` yok) ya da izinli sitede `https`.
+`javascript:`, `data:`, `http:`, kullanıcı adı/parolalı ve izin listesi dışı adresler `400`. Panel boşken ya da taslakken vitrin koddaki varsayılanı gösterir.
+
+## Bilgilendirme sayfaları
+
+| Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
+|---|---|---|---|---|---|
+| 9 sayfanın başlığı, açıklaması, metni (hakkımızda, KVKK, gizlilik, çerez, mesafeli satış, iptal-iade, garanti, ödeme güvenliği, SSS) | Platform | `content:manage` | `site_pages`, yoksa `bilgiSayfalari.js` | `/kvkk` vb. | **Panelden** (düz yazı, sürüm kilidi, geçmiş). Yasal metinler örnektir; gerçek metni sorumlu kişi girmeli |
+| SSS soru-cevap listesi (soru, cevap, sıra) | Platform | `content:manage` | `sss` sayfası; panelde soru/cevap listesi, kayıtta `## soru` biçimine çevrilir | `/sss` | **Panelden** (liste düzenleyici; ayrı tablo yok) |
+| Yeni sayfa adresi açmak | Platform | — | `SITE_PAGE_SLUGS` + router | — | **Kodda** (adres listesi sabit; yeni sayfa = kod) |
+| FAQPage yapılandırılmış verisi | — | — | `BilgiView.vue`, ekrandaki metinle aynı kaynak | Arama motoru | SEO işi; bu dilimde değiştirilmedi |
+
+## Ürün, marka, kategori, mağaza
+
+| Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
+|---|---|---|---|---|---|
+| Ürün (ad, açıklama, fiyat, stok, varyant, görsel galerisi) | Mağaza | `product:*` izinleri, yalnız kendi mağazası | `products` ve ilişkili | Ürün sayfası, liste | **Panelden** (mağaza paneli) |
+| Marka (ad, açıklama, logo, onay, görünürlük) | Platform (mağaza onaysız marka önerebilir) | `content:manage` | `brands` | Marka sayfası, ürün | **Panelden** |
+| Kategori (ad, üst, açıklama, görsel, sıra, görünürlük, SEO başlığı/açıklaması) | Platform | `catalog:category:manage` | `categories` | Menü, liste | **Panelden** |
+| Mağaza profili (ad, açıklama, logo) | Mağaza | `store:write`, kendi mağazası | `stores` | Mağaza sayfası | **Panelden** (mağaza paneli); platform onayı/durumu ayrı |
+| Mağaza banner'ı / mağaza sayfası özel bölümleri | Mağaza | — | — | — | **Yok / yapılmayacak** (bu işte kapsam dışı) |
+| Medya kütüphanesi (merkezi liste, kullanım yeri kontrolü) | Platform ve mağaza | `media:*` | `media_assets` | Panel görsel seçici | **Panelden** |
+| SEO başlık/açıklama (sayfa başına) | Platform | — | `sayfaBilgisi.js` + sayfa/kategori alanları | `<head>` | Kısmen: kategori ve bilgi sayfası alanları panelden; ürün/mağaza için otomatik; genel şablon **kodda** |
+
+## Kalan boşluklar (dürüst liste)
+
+1. Header menüsü kodda; yönetilebilir menü ayrı iş (rota doğrulaması gerekir).
+2. Site logosu (Donanex işareti) ve favicon kodda; yüklenebilir site logosu yok.
+3. Banner alanı yalnız `home_hero`; kategori/ürün listesi banner'ı yok.
+4. Ana sayfa bölüm başlıkları ve blok sırası kodda.
+5. Yeni bilgi sayfası adresi açmak kodla yapılır.
+6. Düzenleme ve yayın tek izinde (`content:manage`); "yazar yazar, yönetici yayınlar" akışı yok.
+7. Footer ve SSS yönetim ekranı tarayıcıda **denenmedi**: yönetici girişi gerekir, giriş SQL ile verilmedi. Sunucu uçları entegrasyon testiyle, ön yüz derleme ve mantık betiğiyle doğrulandı.
+8. Footer'daki dış bağlantı izin listesi koddadır (`ALLOWED_EXTERNAL_HOSTS`).

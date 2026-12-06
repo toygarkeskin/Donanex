@@ -1,5 +1,7 @@
 # İçerik envanteri ve yönetim durumu
 
+> **Güncel ve eksiksiz envanter: [ICERIK-ENVANTERI.md](ICERIK-ENVANTERI.md).** Aşağıdaki tablo dilim dilim tutulan eski nottur; sayfa, footer ve SSS satırları artık geçerli değildir.
+
 Hangi vitrin içeriği panelden yönetiliyor, hangisi hâlâ kodda? Bu tablo yalnızca **kodda doğrulanan** durumu
 yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: DECISIONS.md 67.
 
