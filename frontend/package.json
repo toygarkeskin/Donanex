@@ -14,7 +14,7 @@
     "@simplewebauthn/browser": "^13.3.0",
     "pinia": "^4.1.0",
     "qrcode": "^1.5.4",
-    "vue": "^3.5.22",
+    "vue": "^3.5.47",
     "vue-router": "^5.6.0"
   },
   "devDependencies": {
