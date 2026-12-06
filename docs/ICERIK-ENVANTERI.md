@@ -57,12 +57,12 @@ Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (
 
 | Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
 |---|---|---|---|---|---|
-| Ürün (ad, açıklama, fiyat, stok, varyant, görsel galerisi) | Mağaza | `product:*` izinleri, yalnız kendi mağazası | `products` ve ilişkili | Ürün sayfası, liste | **Panelden** (mağaza paneli) |
+| Ürün (ad, açıklama, fiyat, stok, varyant, görsel galerisi) | Mağaza | `catalog:product:write` ve ilgili izinler, yalnız kendi mağazası | `products` ve ilişkili | Ürün sayfası, liste | **Panelden** (mağaza paneli) |
 | Marka (ad, açıklama, logo, onay, görünürlük) | Platform (mağaza onaysız marka önerebilir) | `content:manage` | `brands` | Marka sayfası, ürün | **Panelden** |
 | Kategori (ad, üst, açıklama, görsel, sıra, görünürlük, SEO başlığı/açıklaması) | Platform | `catalog:category:manage` | `categories` | Menü, liste | **Panelden** |
-| Mağaza profili (ad, açıklama, logo) | Mağaza | `store:write`, kendi mağazası | `stores` | Mağaza sayfası | **Panelden** (mağaza paneli); platform onayı/durumu ayrı |
+| Mağaza profili (ad, açıklama; mağaza logosu alanı yok) | Mağaza | `store:write`, kendi mağazası | `stores` | Mağaza sayfası | **Panelden** (mağaza paneli); platform onayı/durumu ayrı |
 | Mağaza banner'ı / mağaza sayfası özel bölümleri | Mağaza | — | — | — | **Yok / yapılmayacak** (bu işte kapsam dışı) |
-| Medya kütüphanesi (merkezi liste, kullanım yeri kontrolü) | Platform ve mağaza | `media:*` | `media_assets` | Panel görsel seçici | **Panelden** |
+| Medya kütüphanesi (merkezi liste, kullanım yeri kontrolü) | Platform ve mağaza | `media:read/upload/update/archive` | `media_assets` | Panel görsel seçici | **Panelden** |
 | SEO başlık/açıklama (sayfa başına) | Platform | — | `sayfaBilgisi.js` + sayfa/kategori alanları | `<head>` | Kısmen: kategori ve bilgi sayfası alanları panelden; ürün/mağaza için otomatik; genel şablon **kodda** |
 
 ## Kalan boşluklar (dürüst liste)
