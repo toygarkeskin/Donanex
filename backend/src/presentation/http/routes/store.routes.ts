@@ -23,6 +23,7 @@ import {
   ListGoodsReceiptsQuery,
   GetGoodsReceiptQuery,
   GetProductCostHistoryQuery,
+  GetProductPriceHistoryQuery,
   GetProductVariantsQuery,
   CreateVariantGroupCommand,
   AddVariantCommand,
@@ -379,6 +380,15 @@ export function storePanelRoutes({
   router.get("/:storeId/goods-receipts/:receiptRef", may("catalog:product:write"), async (req, res) => {
     res.json(
       await queries.ask(new GetGoodsReceiptQuery({ storeId: yol(req, "storeId"), receiptRef: yol(req, "receiptRef") }), req.context())
+    );
+  });
+
+  router.get("/:storeId/products/:productId/price-history", may("catalog:product:write"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetProductPriceHistoryQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId"), filters: req.query }),
+        req.context()
+      )
     );
   });
 

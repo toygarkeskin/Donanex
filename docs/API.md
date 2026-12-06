@@ -133,6 +133,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `GET /api/me` | Profil, roller, mağazalar |
 | `PUT /api/me/profile` · `PUT /api/me/password` | Profil ve parola |
 | `POST /api/me/delete-account` | `{ currentPassword, confirm: "HESABIMI SİL" }`. Mağaza sahibi, tamamlanmamış sipariş ya da açık iade/garanti varken `409`. Kişisel veri silinir/anonimleşir, sipariş tutarları 10 yıl saklanır (`purgeAfter`); oturum çerezleri silinir, eski erişim jetonu anında geçersiz olur, özgün adrese bilgi e-postası gider |
+| `GET /api/stores/:storeId/products/:productId/price-history` | Satış fiyatı geçmişi, yeni önce; satırda `oldPrice`, `newPrice`, `changePercent`, `anomaly`. `catalog:product:write` |
 | `GET /api/me/favorites` | Favori ürünler (vitrin kartı biçimi, yeni eklenen önce). Giriş şart |
 | `PUT /api/me/favorites/:productId` | Ekler (`{ added }`; zaten varsa `false`). Satıştan kalkan ürün `404`, 200'den fazlası `409` |
 | `DELETE /api/me/favorites/:productId` | Çıkarır (`{ removed }`) |

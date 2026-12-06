@@ -11,6 +11,7 @@ import ProductImage from "../../components/ProductImage.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import StokGecmisi from "../../components/StokGecmisi.vue";
 import AlisFiyatiGecmisi from "../../components/AlisFiyatiGecmisi.vue";
+import FiyatGecmisi from "../../components/FiyatGecmisi.vue";
 import VaryantYonetimi from "../../components/VaryantYonetimi.vue";
 
 const route = useRoute();
@@ -476,6 +477,7 @@ watch(
       class="mt-6"
     />
     <StokGecmisi v-if="isEdit && !loading && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <FiyatGecmisi v-if="isEdit && !loading && storeId" :key="`f-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
     <AlisFiyatiGecmisi v-if="isEdit && !loading && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
   </div>
 </template>

@@ -85,6 +85,36 @@ export class PgInventoryReadModel implements InventoryReadModel {
    * ağırlıklı ortalama, toplam alınan adet. Satış fiyatıyla birlikte brüt
    * kâr payını gösterebilmek için güncel satış fiyatı da döner.
    */
+  async productPriceHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null> {
+    const urun = await this.db.query("SELECT price_cents FROM products WHERE id = $1 AND store_id = $2", [productId, storeId]);
+    if (!urun.rows[0]) return null;
+    const count = await this.db.query("SELECT COUNT(*)::int AS total FROM product_price_history WHERE product_id = $1", [productId]);
+    const { rows } = await this.db.query(
+      `SELECT h.created_at AS "createdAt", h.old_price_cents AS old, h.new_price_cents AS new, u.full_name AS "actorName"
+       FROM product_price_history h LEFT JOIN users u ON u.id = h.actor_user_id
+       WHERE h.product_id = $1
+       ORDER BY h.id DESC
+       LIMIT $2 OFFSET $3`,
+      [productId, filters.limit, filters.offset]
+    );
+    const para = (c: unknown) => (c === null || c === undefined ? null : { cents: Number(c), amount: (Number(c) / 100).toFixed(2), currency: "TRY" });
+    const items = rows.map((r) => {
+      const eski = r.old === null ? null : Number(r.old);
+      const yeni = Number(r.new);
+      const degisim = eski && eski > 0 ? Math.round(((yeni - eski) / eski) * 1000) / 10 : null;
+      return {
+        createdAt: r.createdAt,
+        actorName: r.actorName ?? null,
+        oldPrice: para(r.old),
+        newPrice: para(r.new),
+        changePercent: degisim,
+        // Anormal: tek seferde yarıdan fazla düşüş ya da iki katı aşan artış (yanlış fiyat girişi şüphesi).
+        anomaly: degisim !== null && (degisim <= -50 || degisim >= 100)
+      };
+    });
+    return { ...paginate(items, count.rows[0].total, filters), price: para(urun.rows[0].price_cents) };
+  }
+
   async productCostHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null> {
     const urun = await this.db.query("SELECT price_cents FROM products WHERE id = $1 AND store_id = $2", [productId, storeId]);
     if (!urun.rows[0]) return null;

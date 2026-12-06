@@ -1043,6 +1043,8 @@ export interface InventoryReadModel {
   listReceipts(storeId: string, filters: ListFilters): Promise<Row>;
   getReceipt(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null>;
   productCostHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
+  /** Satış fiyatı geçmişi (en yeni önce); her satırda değişim yüzdesi ve anormal işareti. */
+  productPriceHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
 }
 
 export interface CouponRepository {

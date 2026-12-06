@@ -3928,7 +3928,8 @@ test("mal kabul: tedarikçi, stok girişi deftere nedeniyle, alış fiyatı geç
 
   // Maliyet vitrine sızmaz.
   const vitrin = JSON.stringify((await musteri.get(`/api/products?q=${encodeURIComponent(urun.name)}`)).data);
-  assert.ok(!vitrin.includes("9990") && !vitrin.includes("unitCost"), "vitrin yanıtında alış fiyatı yok");
+  // Alt dizi araması rastgele kimlik/zaman damgasıyla çakışabilir: alan adlarına ve maliyet değerine ("99.90") bakılır.
+  assert.ok(!/"(unitCost|averageCost|lastCost|costCents)"/.test(vitrin) && !vitrin.includes('"99.90"'), "vitrin yanıtında alış fiyatı yok");
 
   // Pasif tedarikçiye kabul yapılamaz; kabulde geçen ürün silinmez, arşivlenir.
   assert.equal((await magazaci.patch(`/api/stores/${storeId}/suppliers/${tedarikci.data.id}`, { active: false })).status, 200);
@@ -5369,6 +5370,36 @@ test("favoriler: giriş şart, ekleme yinelenebilir, listede kart gelir, başkas
   assert.equal((await magazaci.delete(`/api/stores/${storeId}/products/${deneme.id}`)).status, 200);
   assert.equal((await musteri.get("/api/me/favorites")).data.total, 0, "ürün satıştan kalkınca favori görünmez");
   assert.equal((await musteri.put(`/api/me/favorites/${deneme.id}`, {})).status, 404);
+});
+
+test("fiyat geçmişi: oluşturma ve her değişiklik tetikleyiciyle yazılır, aynı fiyat kayıt açmaz, anormal işaretlenir, başka mağaza göremez", opts, async () => {
+  const { magazaci, storeId, urun, govde } = await denemeUrunu("100.00", 5);
+  const url = `/api/stores/${storeId}/products/${urun.id}/price-history`;
+  const ilk = (await magazaci.get(url)).data;
+  assert.equal(ilk.total, 1, "oluşturma ilk kayıt");
+  assert.equal(ilk.items[0].oldPrice, null);
+  assert.equal(ilk.items[0].newPrice.amount, "100.00");
+
+  const guncelle = (price: string) => magazaci.put(`/api/stores/${storeId}/products/${urun.id}`, { ...govde, price });
+  assert.equal((await guncelle("100.00")).status, 200);
+  assert.equal((await magazaci.get(url)).data.total, 1, "fiyat aynıysa kayıt açılmaz");
+  assert.equal((await guncelle("120.00")).status, 200);
+  assert.equal((await guncelle("40.00")).status, 200); // %66,7 düşüş: anormal
+  const son = (await magazaci.get(url)).data;
+  assert.equal(son.total, 3);
+  assert.equal(son.items[0].oldPrice.amount, "120.00");
+  assert.equal(son.items[0].newPrice.amount, "40.00");
+  assert.equal(son.items[0].anomaly, true);
+  assert.equal(son.items[1].changePercent, 20);
+  assert.equal(son.items[1].anomaly, false);
+  assert.equal(son.price.amount, "40.00");
+  assert.ok(son.items[0].actorName, "değiştiren kişi yazılır");
+
+  // Başka mağaza ve girişsiz kullanıcı göremez.
+  assert.equal((await anon.get(url)).status, 401);
+  const baska = new Client(app.base);
+  assert.ok((await baska.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.ok([403, 404].includes((await baska.get(url)).status));
 });
 
 test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {

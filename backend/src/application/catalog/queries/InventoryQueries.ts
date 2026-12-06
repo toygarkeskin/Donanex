@@ -110,3 +110,30 @@ export class GetProductCostHistoryHandler
     return sonuc;
   }
 }
+
+export class GetProductPriceHistoryQuery extends Query {
+  readonly storeId: string;
+  readonly productId: string;
+  readonly filters: Filtre;
+
+  constructor(input?: { storeId?: string; productId?: string; filters?: Filtre }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.productId = input?.productId as string;
+    this.filters = input?.filters ?? {};
+  }
+}
+
+/** Satış fiyatı geçmişi: yalnızca kendi mağazanın ürünü (yetki + storeId sorgunun parçası). */
+export class GetProductPriceHistoryHandler
+  extends InventoryHandler
+  implements Handler<GetProductPriceHistoryQuery, Row, UseCaseContext>
+{
+  async handle({ storeId, productId, filters }: GetProductPriceHistoryQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    requireUuid(productId, "Ürün numarası");
+    const sonuc = await this.readModel.productPriceHistory(storeId, productId, sayfa(filters));
+    if (!sonuc) throw new NotFoundError("Ürün bulunamadı.");
+    return sonuc;
+  }
+}
