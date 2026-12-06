@@ -1,0 +1,59 @@
+name: Release images
+
+# Bir sürüm yayınlandığında (v* etiketi) API ve Web imajlarını GitHub Container Registry'ye
+# (ghcr.io) gönderir. Worker, API imajıyla aynıdır: `node dist/worker.js` komutuyla çalıştırılır.
+# İmajlarda gizli değer yoktur; hepsi çalışma anında ortam değişkenlerinden gelir.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # bir imaj başarısız olsa da diğeri gönderilsin
+      matrix:
+        include:
+          - name: donanex-api
+            context: ./backend
+            target: runtime
+            description: Donanex API ve Worker (Node.js)
+          - name: donanex-web
+            context: ./frontend
+            target: ""
+            description: Donanex vitrin ve paneller (Vue derlemesi, nginx)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=${{ matrix.name }}
+            org.opencontainers.image.description=${{ matrix.description }}
+            org.opencontainers.image.licenses=MIT
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}

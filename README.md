@@ -10,6 +10,7 @@ Vue 3 arayüz · Clean Architecture + CQRS backend · kendi OAuth 2.1 / OIDC sun
 
 [![CI](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml)
+[![Sürüm](https://img.shields.io/github/v/release/toygarkeskin/Donanex?label=s%C3%BCr%C3%BCm)](https://github.com/toygarkeskin/Donanex/releases)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue.svg)](LICENSE)
 [![Durum: portföy projesi](https://img.shields.io/badge/durum-portf%C3%B6y%20projesi-yellow.svg)](#proje-durumu)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933?logo=node.js&logoColor=white)
@@ -213,6 +214,18 @@ frontend/src/
 ├── stores/              Pinia (oturum, sepet, bildirim)
 ├── components/  layouts/
 └── views/               shop/ · auth/ · account/ · store/ · admin/
+```
+
+---
+
+## Hazır imajlar
+
+Her sürümde (`v*` etiketi) iki imaj GitHub Container Registry'ye gönderilir; gizli değer içermezler,
+ayarlar çalışma anında ortam değişkeninden gelir:
+
+```bash
+docker pull ghcr.io/toygarkeskin/donanex-api:latest   # API ve Worker (worker: node dist/worker.js)
+docker pull ghcr.io/toygarkeskin/donanex-web:latest   # vitrin ve paneller (nginx)
 ```
 
 ---

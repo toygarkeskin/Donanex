@@ -106,7 +106,7 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Menü ve footer" description="Alt bilgi bağlantıları, güven şeridi, iletişim ve sosyal medya." />
+    <PageHeader title="Footer" description="Alt bilgi bağlantıları, güven şeridi, iletişim ve sosyal medya." />
     <LoadingBlock v-if="loading" :rows="6" />
     <form v-else class="card mt-4 max-w-3xl space-y-6 p-5" @submit.prevent="kaydet">
       <p class="text-sm text-ink-600">

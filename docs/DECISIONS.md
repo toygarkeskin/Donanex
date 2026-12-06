@@ -1143,7 +1143,8 @@ SEO verisiyle çakışma yok.
 **Slider:** zaten banner'lardan besleniyordu (karar 66); yedek (kategori slaytları) bilinçli olarak kodda kaldı.
 **Neden:** Footer içeriği iletişim/sosyal medya gibi sık değişen ve kurumsal bilgi taşıyan alandır; kodla değişmesi dağıtım
 gerektiriyordu. İzin listesi, panelden girilecek dış bağlantıyla kimlik avı/betik enjeksiyonu riskini kapatır.
-**Sınır:** Header menüsü, site logosu, banner alanı çeşitliliği ve yeni sayfa adresi kodda kaldı; yönetim ekranı tarayıcıda
+**Üst menü:** aynı tabloda `header` anahtarıyla (1–8 bağlantı, yalnız site içi yol; boş menü reddedilir). Yolun var olduğu sunucuda doğrulanamaz, panel uyarır.
+**Sınır:** Telefon alt çubuğu, site logosu, banner alanı çeşitliliği ve yeni sayfa adresi kodda kaldı; yönetim ekranı tarayıcıda
 denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 
 ## 75. P0 doğrulama: ödenmemiş siparişe mağaza dokunmaz, kilit sırası sipariş → paket

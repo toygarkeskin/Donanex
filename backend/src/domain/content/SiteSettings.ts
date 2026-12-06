@@ -10,7 +10,7 @@ import { requireInternalPath } from "./Banner";
  * gelir. Bağlantılar yalnızca site içi yol ya da izinli sitelerde https adresi
  * olabilir: javascript:, data:, http: ve "//dis.adres" biçimleri reddedilir.
  */
-export const SITE_SETTING_KEYS = ["footer"] as const;
+export const SITE_SETTING_KEYS = ["footer", "header"] as const;
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 
 export const SITE_SETTING_STATUSES = ["draft", "published"] as const;
@@ -22,8 +22,9 @@ export const ALLOWED_EXTERNAL_HOSTS = [
 ] as const;
 
 export const TRUST_ICONS = ["sepet", "onay", "kargo", "magaza"] as const;
+export const MENU_ICONS = ["urunler", "magaza", "kargo", "sepet", "onay"] as const;
 
-const LIMITS = { groups: 6, linksPerGroup: 10, trust: 6, social: 8 } as const;
+const LIMITS = { groups: 6, linksPerGroup: 10, trust: 6, social: 8, menu: 8 } as const;
 
 export function requireSiteSettingKey(value: unknown): SiteSettingKey {
   if (typeof value !== "string" || !(SITE_SETTING_KEYS as readonly string[]).includes(value)) {
@@ -111,11 +112,35 @@ export function validateFooter(input: unknown): FooterDocument {
   });
 }
 
-export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknown; status?: unknown } | null): { data: FooterDocument; status: SiteSettingStatus } {
+export interface HeaderDocument {
+  readonly links: readonly { label: string; href: string; icon: string }[];
+}
+
+/**
+ * Üst menü: yalnızca site içi yol (router bağlantısı olarak çizilir; dış adres
+ * burada yoktur). En az bir bağlantı zorunlu: boş menü siteyi gezilemez bırakır.
+ */
+export function validateHeader(input: unknown): HeaderDocument {
+  const d = obj(input ?? {}, "Menü");
+  const links = list(d.links, "Menü bağlantıları", LIMITS.menu).map((raw, i) => {
+    const l = obj(raw, `Menü bağlantısı ${i + 1}`);
+    const icon = String(l.icon ?? "urunler");
+    if (!(MENU_ICONS as readonly string[]).includes(icon)) throw new ValidationError(`Menü simgesi geçersiz (${MENU_ICONS.join(", ")}).`);
+    return { label: requireText(l.label, "Menü etiketi", 40), href: requireInternalPath(l.href, "Menü adresi"), icon };
+  });
+  if (!links.length) throw new ValidationError("Menüde en az bir bağlantı olmalı.");
+  return Object.freeze({ links });
+}
+
+export type SiteDocument = FooterDocument | HeaderDocument;
+
+export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknown; status?: unknown } | null): { data: SiteDocument; status: SiteSettingStatus } {
   const status = String(input?.status ?? "draft") as SiteSettingStatus;
   if (!SITE_SETTING_STATUSES.includes(status)) throw new ValidationError("Durum geçersiz.");
   switch (key) {
     case "footer":
       return { data: validateFooter(input?.data), status };
+    case "header":
+      return { data: validateHeader(input?.data), status };
   }
 }

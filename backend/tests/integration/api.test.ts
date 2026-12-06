@@ -5369,3 +5369,25 @@ test("içerik: SSS soru-cevap metni panelden yayınlanır (## soru biçimi), tas
   assert.equal((await admin.put("/api/admin/pages/sss", { version: ilk.data.version, title: "Sıkça sorulan sorular", body: govde, status: "draft" })).status, 200);
   assert.equal((await anon.get("/api/pages/sss")).status, 404);
 });
+
+test("içerik: üst menü panelden yayınlanır, vitrinde hemen görünür; dış adres ve boş menü reddedilir; yetkisiz erişim engellenir", opts, async () => {
+  const admin = await adminGirisi();
+  assert.equal((await anon.get("/api/site-settings/header")).status, 404);
+  const menu = { links: [{ label: "Tüm ürünler", href: "/urunler", icon: "urunler" }, { label: "Takip", href: "/siparis-takip", icon: "kargo" }] };
+  assert.equal((await admin.put("/api/admin/site-settings/header", { status: "published", data: { links: [] } })).status, 400);
+  assert.equal((await admin.put("/api/admin/site-settings/header", { status: "published", data: { links: [{ label: "X", href: "https://kotu.example.com" }] } })).status, 400);
+  const ilk = await admin.put("/api/admin/site-settings/header", { status: "published", data: menu });
+  assert.equal(ilk.status, 200, JSON.stringify(ilk.data));
+  const vitrin = await anon.get("/api/site-settings/header");
+  assert.equal(vitrin.status, 200);
+  assert.equal(vitrin.data.data.links[0].label, "Tüm ürünler");
+  assert.equal((await admin.put("/api/admin/site-settings/header", { version: 1, status: "published", data: { links: [{ label: "Yeni", href: "/magazalar" }] } })).status, 200);
+  assert.equal((await anon.get("/api/site-settings/header")).data.data.links[0].label, "Yeni");
+  assert.equal((await admin.put("/api/admin/site-settings/header", { version: 1, status: "published", data: menu })).status, 409);
+  assert.equal((await admin.put("/api/admin/site-settings/header", { version: 2, status: "draft", data: menu })).status, 200);
+  assert.equal((await anon.get("/api/site-settings/header")).status, 404);
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await magaza.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 403);
+  assert.equal((await anon.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 401);
+});
