@@ -209,6 +209,7 @@ Bu izinlerin kapsamı `global`'dir: mağazaya bağlı bir rol bunları **asla** 
 | `POST /api/admin/gorseller` | `content:manage`. Ham PNG / JPEG / WebP gövde, en fazla 2 MB; tür baytlardan doğrulanır (SVG kabul edilmez). `{ imageUrl }` döner |
 | `GET · POST /api/admin/banners` · `GET · PUT /api/admin/banners/:id` · `POST …/:id/status` | `content:manage`. Durum: `draft → published ⇄ paused → archived → draft` (başka geçiş `400`). `published` kaydın `startsAt`/`endsAt` penceresi okuma anında uygulanır. Bağlantı yalnız site içi yol, görsel yalnız yüklenmiş dosya, `imageRights` (kullanım hakkı notu) zorunlu. Düzenleme ve durum geçişi `version` ister, çakışma `409` |
 | `POST /api/admin/gorseller` | `content:manage`. Ham PNG/JPEG/WebP (2 MB); yanıttaki adres WebP, en çok 1920 px, üst veri temizlenmiş |
+| `GET /api/stores/:id/reorder-suggestions?esik=5` · `GET …/supplier-performance` | `catalog:product:write`. Kritik stok için satın alma önerisi (son 30 gün satışı, son tedarikçi ve alış fiyatı) ve tedarikçi performansı; yalnız okur |
 | `GET /api/admin/banners/:id/revisions` | `content:manage`. Bannerın sürüm geçmişi (en yeni önce, en çok 50); her kayıt veya durum geçişi tetikleyiciyle yazılır, değiştirilemez. Eski sürüm forma yüklenip kaydedilerek geri alınır |
 | `GET /api/admin/orders` · `/:orderId` | `order:read` |
 | `GET /api/admin/tickets` · `PUT /api/admin/tickets/:ticketId` | `support:read` / `support:respond` |

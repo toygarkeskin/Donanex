@@ -1,7 +1,7 @@
 "use strict";
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError } from "../../../domain/shared/errors";
+import { NotFoundError, ValidationError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { receiptReference } from "../../../domain/catalog/GoodsReceipt";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
@@ -135,5 +135,40 @@ export class GetProductPriceHistoryHandler
     const sonuc = await this.readModel.productPriceHistory(storeId, productId, sayfa(filters));
     if (!sonuc) throw new NotFoundError("Ürün bulunamadı.");
     return sonuc;
+  }
+}
+
+export class ListReorderSuggestionsQuery extends Query {
+  readonly storeId: string;
+  readonly threshold: unknown;
+  constructor(input?: { storeId?: string; threshold?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.threshold = input?.threshold;
+  }
+}
+
+/** Kritik stok satın alma önerisi. Eşik verilmezse 5; 0–1000 arası tam sayı. Maliyet içerdiği için yazma yetkisi ister. */
+export class ListReorderSuggestionsHandler
+  extends InventoryHandler
+  implements Handler<ListReorderSuggestionsQuery, Row, UseCaseContext>
+{
+  async handle({ storeId, threshold }: ListReorderSuggestionsQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    const ham = threshold === undefined || threshold === "" ? 5 : Number(threshold);
+    if (!Number.isInteger(ham) || ham < 0 || ham > 1000) throw new ValidationError("Eşik 0 ile 1000 arasında tam sayı olmalı.");
+    return { threshold: ham, items: await this.readModel.reorderSuggestions(storeId, ham) };
+  }
+}
+
+export class GetSupplierPerformanceQuery extends StoreQuery {}
+
+export class GetSupplierPerformanceHandler
+  extends InventoryHandler
+  implements Handler<GetSupplierPerformanceQuery, Row, UseCaseContext>
+{
+  async handle({ storeId }: GetSupplierPerformanceQuery, context: UseCaseContext = {}): Promise<Row> {
+    this.yetki(storeId, context);
+    return { items: await this.readModel.supplierPerformance(storeId) };
   }
 }

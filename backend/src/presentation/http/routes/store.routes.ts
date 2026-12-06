@@ -24,6 +24,8 @@ import {
   GetGoodsReceiptQuery,
   GetProductCostHistoryQuery,
   GetProductPriceHistoryQuery,
+  ListReorderSuggestionsQuery,
+  GetSupplierPerformanceQuery,
   GetProductVariantsQuery,
   CreateVariantGroupCommand,
   AddVariantCommand,
@@ -381,6 +383,14 @@ export function storePanelRoutes({
     res.json(
       await queries.ask(new GetGoodsReceiptQuery({ storeId: yol(req, "storeId"), receiptRef: yol(req, "receiptRef") }), req.context())
     );
+  });
+
+  router.get("/:storeId/reorder-suggestions", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new ListReorderSuggestionsQuery({ storeId: yol(req, "storeId"), threshold: req.query.esik }), req.context()));
+  });
+
+  router.get("/:storeId/supplier-performance", may("catalog:product:write"), async (req, res) => {
+    res.json(await queries.ask(new GetSupplierPerformanceQuery({ storeId: yol(req, "storeId") }), req.context()));
   });
 
   router.get("/:storeId/products/:productId/price-history", may("catalog:product:write"), async (req, res) => {

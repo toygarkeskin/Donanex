@@ -85,6 +85,59 @@ export class PgInventoryReadModel implements InventoryReadModel {
    * ağırlıklı ortalama, toplam alınan adet. Satış fiyatıyla birlikte brüt
    * kâr payını gösterebilmek için güncel satış fiyatı da döner.
    */
+  async reorderSuggestions(storeId: string, threshold: number): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `WITH satis AS (
+         SELECT oi.product_id, SUM(oi.quantity)::int AS adet
+         FROM order_items oi
+         JOIN order_packages p ON p.id = oi.package_id
+         WHERE p.store_id = $1 AND p.status NOT IN ('cancelled', 'refunded') AND p.created_at >= NOW() - INTERVAL '30 days'
+         GROUP BY oi.product_id
+       ), son AS (
+         SELECT DISTINCT ON (i.product_id) i.product_id, r.supplier_id, s.name AS supplier, i.unit_cost_cents, r.created_at
+         FROM goods_receipt_items i
+         JOIN goods_receipts r ON r.id = i.receipt_id
+         JOIN suppliers s ON s.id = r.supplier_id
+         WHERE r.store_id = $1
+         ORDER BY i.product_id, r.created_at DESC, i.id DESC
+       )
+       SELECT pr.id, pr.name, pr.sku, pr.stock, COALESCE(satis.adet, 0) AS "sold30",
+              GREATEST($2 * 2 - pr.stock, COALESCE(satis.adet, 0) - pr.stock, 1)::int AS "suggestedQuantity",
+              son.supplier_id AS "lastSupplierId", son.supplier AS "lastSupplier",
+              ${money("son.unit_cost_cents")} AS "lastUnitCost", son.created_at AS "lastReceiptAt"
+       FROM products pr
+       LEFT JOIN satis ON satis.product_id = pr.id
+       LEFT JOIN son ON son.product_id = pr.id
+       WHERE pr.store_id = $1 AND pr.status = 'active' AND pr.stock <= $2
+       ORDER BY pr.stock ASC, COALESCE(satis.adet, 0) DESC, lower(pr.name)
+       LIMIT 200`,
+      [storeId, threshold]
+    );
+    return rows;
+  }
+
+  async supplierPerformance(storeId: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT s.id, s.name, s.active,
+              COUNT(DISTINCT r.id)::int AS receipts,
+              COALESCE(SUM(i.quantity), 0)::int AS "totalQuantity",
+              ${money("COALESCE(SUM(i.quantity * i.unit_cost_cents), 0)")} AS "totalCost",
+              COUNT(DISTINCT i.product_id)::int AS products,
+              MAX(r.created_at) AS "lastReceiptAt",
+              CASE WHEN COUNT(DISTINCT r.id) > 1
+                   THEN ROUND(EXTRACT(EPOCH FROM (MAX(r.created_at) - MIN(r.created_at))) / 86400.0 / (COUNT(DISTINCT r.id) - 1), 1)::float
+              END AS "avgDaysBetweenReceipts"
+       FROM suppliers s
+       LEFT JOIN goods_receipts r ON r.supplier_id = s.id
+       LEFT JOIN goods_receipt_items i ON i.receipt_id = r.id
+       WHERE s.store_id = $1
+       GROUP BY s.id
+       ORDER BY s.active DESC, COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) DESC, lower(s.name)`,
+      [storeId]
+    );
+    return rows;
+  }
+
   async productPriceHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null> {
     const urun = await this.db.query("SELECT price_cents FROM products WHERE id = $1 AND store_id = $2", [productId, storeId]);
     if (!urun.rows[0]) return null;

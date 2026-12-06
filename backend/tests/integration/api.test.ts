@@ -5402,6 +5402,53 @@ test("fiyat geçmişi: oluşturma ve her değişiklik tetikleyiciyle yazılır, 
   assert.ok([403, 404].includes((await baska.get(url)).status));
 });
 
+test("satın alma önerisi ve tedarikçi performansı: kritik stok, son tedarikçi, eşik denetimi, yetki ve mağaza yalıtımı", opts, async () => {
+  const a = await denemeUrunu("40.00", 2);
+  const b = await denemeUrunu("40.00", 0);
+  const { magazaci, storeId } = a;
+  const tedarikci = await magazaci.post(`/api/stores/${storeId}/suppliers`, { name: `Öneri Tedarikçi ${Date.now()}` });
+  assert.equal(tedarikci.status, 201, JSON.stringify(tedarikci.data));
+  const kabul = await magazaci.post(`/api/stores/${storeId}/goods-receipts`, {
+    supplierId: tedarikci.data.id,
+    items: [{ productId: b.urun.id, quantity: 3, unitCost: "25" }]
+  });
+  assert.equal(kabul.status, 201, JSON.stringify(kabul.data));
+
+  const oneri = (await magazaci.get(`/api/stores/${storeId}/reorder-suggestions?esik=5`)).data;
+  assert.equal(oneri.threshold, 5);
+  const satirA = (oneri.items as Row[]).find((x) => x.id === a.urun.id);
+  const satirB = (oneri.items as Row[]).find((x) => x.id === b.urun.id);
+  assert.ok(satirA && satirB, "stoğu eşikte ya da altında olan ürünler listelenir");
+  assert.equal(satirA!.suggestedQuantity, 8);
+  assert.equal(satirA!.lastSupplier, null, "hiç kabul görmemiş ürünün tedarikçisi yoktur");
+  assert.equal(satirB!.stock, 3);
+  assert.equal(satirB!.suggestedQuantity, 7);
+  assert.equal(satirB!.lastSupplier, tedarikci.data.name);
+  assert.ok(oneri.items.indexOf(satirA) < oneri.items.indexOf(satirB), "stoğu en az olan önce gelir");
+  const dar = (await magazaci.get(`/api/stores/${storeId}/reorder-suggestions?esik=2`)).data.items as Row[];
+  assert.ok(dar.some((x) => x.id === a.urun.id) && !dar.some((x) => x.id === b.urun.id));
+
+  for (const kotu of ["-1", "1001", "abc", "2.5"]) {
+    assert.equal((await magazaci.get(`/api/stores/${storeId}/reorder-suggestions?esik=${kotu}`)).status, 400, kotu);
+  }
+
+  const performans = (await magazaci.get(`/api/stores/${storeId}/supplier-performance`)).data.items as Row[];
+  const p = performans.find((x) => x.id === tedarikci.data.id);
+  assert.ok(p);
+  assert.equal(p!.receipts, 1);
+  assert.equal(p!.totalQuantity, 3);
+  assert.equal(p!.products, 1);
+  assert.equal(p!.avgDaysBetweenReceipts, null, "tek kabulde aralık hesaplanmaz");
+
+  // Maliyet içerdiği için müşteri ve başka mağaza göremez, oturumsuz 401.
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  for (const yol of ["reorder-suggestions", "supplier-performance"]) {
+    assert.equal((await musteri.get(`/api/stores/${storeId}/${yol}`)).status, 403, yol);
+    assert.equal((await anon.get(`/api/stores/${storeId}/${yol}`)).status, 401, yol);
+  }
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

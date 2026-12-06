@@ -76,6 +76,8 @@ export = defineContext({
     GetGoodsReceipt: InventoryQueries,
     GetProductCostHistory: InventoryQueries,
     GetProductPriceHistory: InventoryQueries,
+    ListReorderSuggestions: InventoryQueries,
+    GetSupplierPerformance: InventoryQueries,
     ListProducts,
     GetProduct,
     ListCategories,

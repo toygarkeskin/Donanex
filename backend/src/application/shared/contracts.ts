@@ -1046,6 +1046,10 @@ export interface InventoryReadModel {
   productCostHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
   /** Satış fiyatı geçmişi (en yeni önce); her satırda değişim yüzdesi ve anormal işareti. */
   productPriceHistory(storeId: string, productId: string, filters: ListFilters): Promise<Row | null>;
+  /** Kritik stoktaki ürünler (stok <= eşik) için satın alma önerisi: son 30 gün satışı, son tedarikçi ve alış fiyatı. */
+  reorderSuggestions(storeId: string, threshold: number): Promise<Row[]>;
+  /** Tedarikçi başına kabul sayısı, adet, tutar, ürün çeşidi, son kabul ve ortalama kabul aralığı. */
+  supplierPerformance(storeId: string): Promise<Row[]>;
 }
 
 export interface CouponRepository {
