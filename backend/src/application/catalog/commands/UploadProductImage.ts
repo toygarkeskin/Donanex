@@ -3,7 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { requireUuid } from "../../../domain/shared/guards";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { FileStorage } from "../../shared/contracts";
+import type { FileStorage, ImageOptimizer } from "../../shared/contracts";
 
 /**
  * Mağaza paneline yüklenen ürün görselini saklar ve adresini döndürür.
@@ -34,17 +34,21 @@ export interface UploadedImage {
 export class UploadProductImageHandler implements Handler<UploadProductImageCommand, UploadedImage, UseCaseContext> {
   private readonly fileStorage: FileStorage;
 
-  constructor({ fileStorage }: { fileStorage: FileStorage }) {
+  private readonly imageOptimizer: ImageOptimizer;
+
+  constructor({ fileStorage, imageOptimizer }: { fileStorage: FileStorage; imageOptimizer: ImageOptimizer }) {
     this.fileStorage = fileStorage;
+    this.imageOptimizer = imageOptimizer;
   }
 
   async handle({ storeId, content }: UploadProductImageCommand, context: UseCaseContext = {}): Promise<UploadedImage> {
     requireUuid(storeId, "Mağaza numarası");
     assertCan(context, "catalog:product:write", { storeId });
 
-    // Tür ve boyut denetimi depolama katmanındadır: dosyanın gerçekte ne
+    // Tür ve boyut denetimi optimizer'dadır (baytlara bakar); görsel WebP'ye çevrilip küçültülür.
+    // Eski yorum: tür ve boyut denetimi depolama katmanındadır: dosyanın gerçekte ne
     // olduğunu baytları söyler, bu yüzden karar orada verilir.
-    const { fileName, contentType, size } = await this.fileStorage.save(content);
+    const { fileName, contentType, size } = await this.fileStorage.save(await this.imageOptimizer.optimize(content));
 
     return { imageUrl: `/yuklenen/${fileName}`, contentType, size };
   }

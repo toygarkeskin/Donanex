@@ -1225,6 +1225,7 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Vitrin görseli:** panelden yüklenen görsel (`/api/admin/gorseller`) `sharp` ile WebP'ye çevrilir, en geniş kenarı 1920 px'e
   indirilir (büyütülmez), EXIF/konum gibi üst veri atılır, 40 megapiksel üstü reddedilir. Tür önce sihirli sayıdan doğrulanır;
   SVG, GIF, TIFF libvips'e hiç verilmez. Ham dosya diske yazılmaz.
-- **Bilinçli sınır:** mağaza ürün görselleri ve medya kütüphanesi bu işlemden geçmez (ayrı karar gerektirir); boyut türevleri
-  (küçük/orta) üretilmiyor, tek hafifletilmiş dosya var.
+- **Ürün görselleri de aynı yoldan geçer** (`/api/stores/:id/gorseller`): WebP, en çok 1920 px, üst veri temizliği.
+- **Bilinçli sınır:** medya kütüphanesi özgün dosyayı ve sha256'sını saklar (hak/kaynak kaydı ve çift yükleme tespiti özgün
+  dosyaya bağlı), bu yüzden dönüştürülmez. Boyut türevleri (küçük/orta) üretilmiyor; tek hafifletilmiş dosya var.
 - **Test:** `tests/unit/bannerYayinIzni.test.ts`, `api.test.ts` "banner yerleşimi".

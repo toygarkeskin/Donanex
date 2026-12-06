@@ -1803,18 +1803,18 @@ test("yüklenen görsel saklanır, sunulur ve ürüne bağlanabilir", opts, asyn
   assert.ok((await owner.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
   const storeId = (await owner.get("/api/me")).data.stores[0].id;
 
-  const yukleme = await owner.upload(`/api/stores/${storeId}/gorseller`, GECERLI_PNG, "image/png");
+  const yukleme = await owner.upload(`/api/stores/${storeId}/gorseller`, GECERLI_PNG, "image/webp");
   assert.equal(yukleme.status, 201);
   assert.match(
     yukleme.data.imageUrl,
-    /^\/yuklenen\/[0-9a-f]{32}\.png$/,
+    /^\/yuklenen\/[0-9a-f]{32}\.webp$/,
     "dosya adı sunucuda üretilir; kullanıcıdan gelen hiçbir şey yola girmez"
   );
 
   // Görsel oturum olmadan da açılabilmeli: vitrinde <img src> ile çağrılıyor.
   const gorsel = await fetch(`${app.base}${yukleme.data.imageUrl}`);
   assert.equal(gorsel.status, 200);
-  assert.equal(gorsel.headers.get("content-type"), "image/png");
+  assert.equal(gorsel.headers.get("content-type"), "image/webp");
   assert.equal(gorsel.headers.get("x-content-type-options"), "nosniff");
 
   const urun = await owner.post(`/api/stores/${storeId}/products`, {
