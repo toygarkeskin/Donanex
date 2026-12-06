@@ -1,5 +1,7 @@
 # Yasal metin için gerekli bilgiler
 
+**Karar (2026-12-06): Donanex demo olarak kalır.** Bu yüzden aşağıdaki bilgiler şimdilik GEREKMEZ; yasal sayfalar kırmızı "DEMO — geçerli bir hukuk metni değildir" uyarısıyla, iletişim bilgileri "(örnek)" etiketiyle yayınlanır. Liste, ileride gerçek satışa çıkılırsa kullanılmak üzere durur.
+
 Gizlilik, KVKK aydınlatma, kullanım şartları, çerez ve mesafeli satış metinleri gerçek bir işletmenin bilgisini
 ister. Bu bilgiler **uydurulmadı**. Bugün sitede bu metinler "örnek metin" uyarısıyla duruyor ve
 `frontend/src/content/bilgiSayfalari.js` içindeki `ILETISIM` değerleri **örnek/demo** (telefon `0850 000 00 00`,

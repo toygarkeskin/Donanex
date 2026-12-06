@@ -99,9 +99,11 @@ const digerleri = computed(() =>
         yazının gerçek sanılmaması, okunduktan sonra değil okunmadan önce
         belli olmalı.
       -->
-      <AlertBox v-if="sayfa.ornekMetin" tone="warn" class="mb-6">
-        Bu metin <strong>örnektir</strong>. Donanex bir okul/demo projesidir; buradaki yazı gerçek bir hukuk
-        metni değil, yapının nasıl durduğunu gösteren bir şablondur.
+      <AlertBox v-if="sayfa.ornekMetin" tone="error" class="mb-6">
+        <strong>DEMO — GEÇERLİ BİR HUKUK METNİ DEĞİLDİR.</strong> Donanex bir okul/demo projesidir; gerçek bir şirket,
+        gerçek satış ya da gerçek ödeme yoktur. Bu sayfadaki yazı yapının nasıl durduğunu gösteren bir şablondur:
+        sizi bağlamaz, hukuki danışmanlık yerine geçmez. Sayfadaki unvan, adres, telefon ve e-posta da örnektir.
+        Bu metne dayanarak işlem yapmayın.
       </AlertBox>
 
       <div class="space-y-7">
@@ -128,7 +130,7 @@ const digerleri = computed(() =>
       </div>
 
       <div class="card mt-8">
-        <h2 class="text-base font-semibold text-ink-900">Bize ulaşın</h2>
+        <h2 class="text-base font-semibold text-ink-900">Bize ulaşın <span class="text-xs font-normal text-ink-400">(örnek bilgiler — demo)</span></h2>
         <dl class="mt-3 space-y-1.5 text-sm text-ink-600">
           <div class="flex flex-wrap gap-x-2">
             <dt class="text-ink-500">Telefon:</dt>

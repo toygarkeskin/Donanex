@@ -486,11 +486,11 @@ async function signOut() {
 
             <dl class="mt-3 space-y-0.5 text-sm sm:mt-4 sm:space-y-1">
               <div class="flex gap-2">
-                <dt class="text-ink-400">Telefon</dt>
+                <dt class="text-ink-400">Telefon (örnek)</dt>
                 <dd class="font-medium text-ink-700">{{ ILETISIM.telefon }}</dd>
               </div>
               <div class="flex flex-wrap gap-x-2">
-                <dt class="text-ink-400">E-posta</dt>
+                <dt class="text-ink-400">E-posta (örnek)</dt>
                 <dd class="font-medium break-all text-ink-700">{{ ILETISIM.eposta }}</dd>
               </div>
             </dl>
@@ -545,7 +545,7 @@ async function signOut() {
         </div>
       </div>
       <p class="border-t border-ink-200 px-4 py-3 text-center text-xs text-ink-400">
-        Donanex — demo ortamı. Ödemeler benzetimdir, gerçek para hareketi olmaz.
+        Donanex — demo ortamı. Ödemeler benzetimdir, gerçek para hareketi olmaz. Yasal metinler ve iletişim bilgileri örnektir.
       </p>
     </footer>
   </div>
