@@ -5284,4 +5284,84 @@ test("ürün soru-cevap yorumdan ayrı: soru satın alma ister değil, puana gir
   const liste = (await anon.get(`/api/urunler/${deneme.urun.id}/sorular`)).data.items as Row[];
   assert.equal(liste[0].answers[0].authorName, yanit.data.authorName);
   assert.notEqual(liste[0].answers[0].authorName, "Soru Deneme", "yanıt kişi adıyla değil mağaza adıyla görünür");
+
+const FOOTER_ORNEK = {
+  tagline: "Panelden yazılan tanıtım.",
+  contact: { phone: "0850 111 22 33", email: "iletisim@donanex.test", hours: "Her gün 10:00 – 20:00" },
+  trust: [{ icon: "kargo", title: "Hızlı iade", text: "14 gün." }],
+  groups: [{ title: "Yardım", links: [{ label: "Sıkça sorulanlar", href: "/sss" }, { label: "Takip", href: "/siparis-takip" }] }],
+  social: [{ label: "Instagram", url: "https://www.instagram.com/donanex" }]
+};
+
+test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {
+  const admin = await adminGirisi();
+  // Panel boşken vitrin 404 verir: istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.
+  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+  assert.equal((await anon.get("/api/site-settings/bilinmeyen")).status, 400);
+  const bos = (await admin.get("/api/admin/site-settings/footer")).data;
+  assert.equal(bos.setting.status, "default");
+  assert.equal(bos.setting.version, 0);
+  assert.equal((await admin.put("/api/admin/site-settings/bilinmeyen", { data: FOOTER_ORNEK })).status, 400);
+
+  // Taslak: vitrinde yok. (404 önbelleğe girmiş olabilir; yayın sonrası görünmesi önbellek temizliğini kanıtlar.)
+  const taslak = await admin.put("/api/admin/site-settings/footer", { data: FOOTER_ORNEK });
+  assert.equal(taslak.status, 200, JSON.stringify(taslak.data));
+  assert.equal(taslak.data.version, 1);
+  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+
+  const yayin = await admin.put("/api/admin/site-settings/footer", { version: 1, status: "published", data: FOOTER_ORNEK });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+  const vitrin = await anon.get("/api/site-settings/footer");
+  assert.equal(vitrin.status, 200);
+  assert.equal(vitrin.data.data.contact.phone, "0850 111 22 33");
+  assert.equal(vitrin.data.data.groups[0].links[1].href, "/siparis-takip");
+  assert.equal(vitrin.data.version, undefined);
+
+  // Yeniden yayınlanan değişiklik hemen görünür (60 sn'lik vitrin önbelleği beklenmez).
+  const degisik = { ...FOOTER_ORNEK, tagline: "Yeni cümle." };
+  assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 2, status: "published", data: degisik })).status, 200);
+  assert.equal((await anon.get("/api/site-settings/footer")).data.data.tagline, "Yeni cümle.");
+
+  // Çakışan düzenleme: eski sürümle yazmak ezmez.
+  assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 2, status: "published", data: FOOTER_ORNEK })).status, 409);
+
+  // Geçersiz bağlantı kaydı engeller ve vitrindeki yayını bozmaz.
+  for (const kotu of ["javascript:alert(1)", "data:text/html,x", "//kotu.com", "https://kotu.example.com/x"]) {
+    const g = { ...FOOTER_ORNEK, groups: [{ title: "G", links: [{ label: "L", href: kotu }] }] };
+    assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 3, status: "published", data: g })).status, 400, kotu);
+  }
+  const kotuSosyal = { ...FOOTER_ORNEK, social: [{ label: "X", url: "http://www.instagram.com/x" }] };
+  assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 3, status: "published", data: kotuSosyal })).status, 400);
+  assert.equal((await anon.get("/api/site-settings/footer")).data.data.tagline, "Yeni cümle.");
+
+  // Taslağa çekilince vitrin hemen varsayılana düşer; geçmiş tutulur.
+  assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 3, status: "draft", data: degisik })).status, 200);
+  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+  const detay = (await admin.get("/api/admin/site-settings/footer")).data;
+  assert.deepEqual(detay.revisions.map((r: Row) => r.version), [4, 3, 2, 1]);
+});
+
+test("içerik: mağaza, müşteri ve oturumsuz kullanıcı footer ayarını okuyamaz ya da değiştiremez", opts, async () => {
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  for (const kisi of [magaza, musteri]) {
+    assert.equal((await kisi.get("/api/admin/site-settings/footer")).status, 403);
+    assert.equal((await kisi.put("/api/admin/site-settings/footer", { status: "published", data: FOOTER_ORNEK })).status, 403);
+  }
+  assert.equal((await anon.get("/api/admin/site-settings/footer")).status, 401);
+  assert.equal((await anon.put("/api/admin/site-settings/footer", { status: "published", data: FOOTER_ORNEK })).status, 401);
+});
+
+test("içerik: SSS soru-cevap metni panelden yayınlanır (## soru biçimi), taslağa dönünce varsayılana düşer", opts, async () => {
+  const admin = await adminGirisi();
+  const govde = "## Kargo ne zaman gelir?\n\nMağaza kargoya verince takip kodu düşer.\n\n## İade nasıl olur?\n\n14 gün içinde başvurun.";
+  const ilk = await admin.put("/api/admin/pages/sss", { version: undefined, title: "Sıkça sorulan sorular", body: govde, status: "published" });
+  assert.equal(ilk.status, 200, JSON.stringify(ilk.data));
+  const vitrin = await anon.get("/api/pages/sss");
+  assert.equal(vitrin.status, 200);
+  assert.equal(vitrin.data.body, govde);
+  assert.equal((await admin.put("/api/admin/pages/sss", { version: ilk.data.version, title: "Sıkça sorulan sorular", body: govde, status: "draft" })).status, 200);
+  assert.equal((await anon.get("/api/pages/sss")).status, 404);
 });

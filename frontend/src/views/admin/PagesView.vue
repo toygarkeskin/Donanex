@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { useToastStore } from "../../stores/toast";
 import { BILGI_SAYFALARI } from "../../content/bilgiSayfalari";
 import { bolumleriMetneCevir } from "../../lib/sayfaMetni";
+import { sssAyristir, sssMetneCevir } from "../../lib/sssMetni";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import FormField from "../../components/FormField.vue";
@@ -22,6 +23,19 @@ const saving = ref(false);
 const editing = ref(null); // null = liste; { slug }
 const gecmis = ref([]);
 const form = reactive({ title: "", description: "", body: "", status: "draft", version: 0 });
+// SSS: soru-cevap listesi olarak düzenlenir (kayıtta sayfa metnine çevrilir). Liste biçimine uymayan metin ham düzenlenir.
+const sssListe = ref(null);
+
+function sssHazirla() {
+  if (editing.value?.slug !== "sss") return (sssListe.value = null);
+  const { ok, sorular } = sssAyristir(form.body);
+  sssListe.value = ok ? sorular : null;
+}
+const tasi = (i, yon) => {
+  const j = i + yon;
+  if (j < 0 || j >= sssListe.value.length) return;
+  [sssListe.value[i], sssListe.value[j]] = [sssListe.value[j], sssListe.value[i]];
+};
 
 const DURUM = { default: "Varsayılan metin", draft: "Taslak", published: "Yayında" };
 
@@ -55,14 +69,22 @@ async function duzenle(slug) {
     Object.assign(form, { title: page.title, description: page.description, body: page.body, status: page.status, version: page.version });
   }
   editing.value = { slug, ornek: Boolean(varsayilan?.ornekMetin) };
+  sssHazirla();
 }
 
 function surumuYukle(r) {
   Object.assign(form, { title: r.title, description: r.description, body: r.body });
+  sssHazirla();
   toast.success(`Sürüm ${r.version} forma yüklendi; kaydedince yeni sürüm olur.`);
 }
 
 async function kaydet() {
+  if (sssListe.value) {
+    if (!sssListe.value.length || sssListe.value.some((s) => !s.soru.trim() || !s.cevap.trim())) {
+      return toast.error("Her sorunun metni ve cevabı dolu olmalı; en az bir soru gerekir.");
+    }
+    form.body = sssMetneCevir(sssListe.value);
+  }
   saving.value = true;
   try {
     await api.put(`/admin/pages/${editing.value.slug}`, {
@@ -106,7 +128,25 @@ onMounted(load);
       <FormField id="sy-acik" label="Kısa açıklama" hint="Arama sonuçlarında ve sekme açıklamasında görünür. En fazla 300 karakter.">
         <textarea id="sy-acik" v-model="form.description" class="field" rows="2" maxlength="300" />
       </FormField>
+      <fieldset v-if="sssListe" class="space-y-3">
+        <legend class="text-sm font-semibold text-ink-900">Sorular ve cevaplar</legend>
+        <p class="text-xs text-ink-500">
+          Sıra, listedeki sıradır. Cevapta boş satır yeni paragraf, “- ” ile başlayan satır madde olur. HTML yazılamaz.
+          Sayfadaki arama motoru soru-cevap verisi bu listeden üretilir.
+        </p>
+        <div v-for="(s, i) in sssListe" :key="i" class="space-y-2 rounded-lg border border-ink-200 p-3">
+          <div class="flex gap-2">
+            <input v-model="s.soru" class="field" maxlength="200" :placeholder="`Soru ${i + 1}`" :aria-label="`Soru ${i + 1}`" required />
+            <button type="button" class="btn-ghost" aria-label="Yukarı" @click="tasi(i, -1)">↑</button>
+            <button type="button" class="btn-ghost" aria-label="Aşağı" @click="tasi(i, 1)">↓</button>
+            <button type="button" class="btn-ghost" @click="sssListe.splice(i, 1)">Sil</button>
+          </div>
+          <textarea v-model="s.cevap" class="field" rows="4" maxlength="3000" :aria-label="`Cevap ${i + 1}`" required />
+        </div>
+        <button type="button" class="btn-secondary" @click="sssListe.push({ soru: '', cevap: '' })">Soru ekle</button>
+      </fieldset>
       <FormField
+        v-else
         id="sy-metin"
         label="Sayfa metni"
         hint="Boş satır yeni paragraf açar. “## ” ile başlayan satır ara başlık, “- ” ile başlayan satırlar madde olur. HTML yazılamaz."

@@ -315,7 +315,20 @@ export interface SitePageRepository {
   }): Promise<Row | null>;
 }
 
+export interface SiteSettingRepository {
+  findForUpdate(key: string): Promise<Row | null>;
+  save(input: {
+    key: string;
+    actorId: string | null;
+    expectedVersion: number;
+    data: import("../../domain/content/SiteSettings").FooterDocument;
+    status: import("../../domain/content/SiteSettings").SiteSettingStatus;
+  }): Promise<Row | null>;
+}
+
 export interface ContentReadModel {
+  getSetting(key: string): Promise<Row | null>;
+  listSettingRevisions(key: string): Promise<Row[]>;
   listPages(): Promise<Row[]>;
   getPage(slug: string): Promise<Row | null>;
   listPageRevisions(slug: string): Promise<Row[]>;
@@ -634,6 +647,7 @@ export interface Repositories {
   readonly media: MediaRepository;
   readonly banners: BannerRepository;
   readonly sitePages: SitePageRepository;
+  readonly siteSettings: SiteSettingRepository;
   readonly carts: CartRepository;
   readonly orders: OrderRepository;
   readonly returns: ReturnRepository;

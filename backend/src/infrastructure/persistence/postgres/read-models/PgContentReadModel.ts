@@ -15,6 +15,23 @@ export class PgContentReadModel implements ContentReadModel {
     this.db = pool;
   }
 
+  async getSetting(key: string): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT key, data, status, version, published_at AS "publishedAt", updated_at AS "updatedAt" FROM site_settings WHERE key = $1`,
+      [key]
+    );
+    return rows[0] || null;
+  }
+
+  async listSettingRevisions(key: string): Promise<Row[]> {
+    const { rows } = await this.db.query(
+      `SELECT version, data, status, actor_id AS "actorId", created_at AS "createdAt"
+       FROM site_setting_revisions WHERE key = $1 ORDER BY version DESC LIMIT 50`,
+      [key]
+    );
+    return rows;
+  }
+
   /** Yönetilebilir sayfalar: kayıtlı olanların durumu (kayıt yoksa hiç gelmez). */
   async listPages(): Promise<Row[]> {
     const { rows } = await this.db.query(

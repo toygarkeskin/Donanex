@@ -13,7 +13,7 @@ import {
   ListRecommendationsQuery
 } from "../../../application/catalog";
 import { ListStoresQuery, GetStoreQuery } from "../../../application/stores";
-import { ListLiveBannersQuery, GetPublishedPageQuery } from "../../../application/content";
+import { ListLiveBannersQuery, GetPublishedPageQuery, GetPublishedSiteSettingQuery } from "../../../application/content";
 
 /**
  * Vitrin. Tamamı herkese açıktır: kayıtsız kullanıcı ürünleri görür,
@@ -64,6 +64,11 @@ export function catalogRoutes({ queries }: Pick<RouteContext, "queries">): Route
   // Bilgilendirme sayfası: yayındaysa panelden girilen metin; yoksa 404 (istemci varsayılana döner).
   router.get("/pages/:slug", async (req, res) => {
     res.json(await queries.ask(new GetPublishedPageQuery({ slug: yol(req, "slug") })));
+  });
+
+  // Footer vb. site ayarı: yayındaysa panelden girilen; yoksa 404 (istemci koddaki varsayılana döner).
+  router.get("/site-settings/:key", async (req, res) => {
+    res.json(await queries.ask(new GetPublishedSiteSettingQuery({ key: yol(req, "key") })));
   });
 
   router.get("/storefront/stores", async (req, res) => {

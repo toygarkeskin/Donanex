@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { BILGI_SAYFALARI, BILGI_ROTALARI } from "../../content/bilgiSayfalari";
 import { PROJE, BOS_NOT, SIRKET_SATIRLARI, sirketDegeri } from "../../content/sirketBilgisi";
+import { footerAyari, footerYukle } from "../../lib/footerAyari";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { api } from "../../lib/api";
@@ -21,6 +22,10 @@ import { metniBolumlereCevir } from "../../lib/sayfaMetni";
 const props = defineProps({
   anahtar: { type: String, required: true }
 });
+
+// İletişim bilgisi footer ile aynı kaynaktan (panelden yönetilir; panel boşsa şirket bilgisi, o da boşsa görünmez).
+footerYukle();
+const iletisim = computed(() => footerAyari.value.contact);
 
 /*
  * Panelden yayınlanmış metin varsa o gösterilir; yoksa (ya da sunucuya
@@ -142,14 +147,14 @@ const digerleri = computed(() =>
 
       <div class="card mt-8">
         <h2 class="text-base font-semibold text-ink-900">Bize ulaşın</h2>
-        <dl v-if="sirketDegeri('telefon') || sirketDegeri('eposta')" class="mt-3 space-y-1.5 text-sm text-ink-600">
-          <div v-if="sirketDegeri('telefon')" class="flex flex-wrap gap-x-2">
+        <dl v-if="iletisim.phone || iletisim.email" class="mt-3 space-y-1.5 text-sm text-ink-600">
+          <div v-if="iletisim.phone" class="flex flex-wrap gap-x-2">
             <dt class="text-ink-500">Telefon:</dt>
-            <dd>{{ sirketDegeri("telefon") }} <span v-if="sirketDegeri('calismaSaatleri')" class="text-ink-400">({{ sirketDegeri("calismaSaatleri") }})</span></dd>
+            <dd>{{ iletisim.phone }} <span v-if="iletisim.hours" class="text-ink-400">({{ iletisim.hours }})</span></dd>
           </div>
-          <div v-if="sirketDegeri('eposta')" class="flex flex-wrap gap-x-2">
+          <div v-if="iletisim.email" class="flex flex-wrap gap-x-2">
             <dt class="text-ink-500">E-posta:</dt>
-            <dd>{{ sirketDegeri("eposta") }}</dd>
+            <dd>{{ iletisim.email }}</dd>
           </div>
         </dl>
         <p v-else class="mt-2 text-sm text-ink-500">Bize destek talebi üzerinden ulaşabilirsiniz.</p>

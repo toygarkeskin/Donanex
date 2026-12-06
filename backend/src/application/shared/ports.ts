@@ -43,7 +43,7 @@ export const PORTS = {
   supportReadModel: ["listForUser", "listForStore", "listForAdmin", "get", "getAttachment"],
   notificationReadModel: ["list", "countUnread"],
   feedbackReadModel: ["listReviews", "listQuestions"],
-  contentReadModel: ["listPages", "getPage", "listPageRevisions", "listBanners", "getBanner", "listPublished"],
+  contentReadModel: ["getSetting", "listSettingRevisions", "listPages", "getPage", "listPageRevisions", "listBanners", "getBanner", "listPublished"],
   dashboardReadModel: ["adminSummary", "storeSummary"],
   healthReadModel: ["ping"],
   mediaReadModel: ["list", "get", "usageOf"],

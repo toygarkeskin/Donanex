@@ -10,33 +10,15 @@ import SiteSearch from "../components/SiteSearch.vue";
 import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
-import { BILGI_ROTALARI, BILGI_SAYFALARI } from "../content/bilgiSayfalari";
-import { PROJE, sirketDegeri } from "../content/sirketBilgisi";
+import { PROJE } from "../content/sirketBilgisi";
+import { footerAyari, footerYukle } from "../lib/footerAyari";
 
 /*
- * Footer bağlantıları içerik listesinden üretiliyor, elle yazılmıyor:
- * bir sayfanın başlığı ya da adresi değiştiğinde footer geride kalmasın.
+ * Footer, güven şeridi, iletişim ve sosyal medya panelden yönetilir
+ * (lib/footerAyari.js): yayında kayıt yoksa koddaki varsayılan görünür.
  */
-const bilgiBagi = (anahtar) => {
-  const rota = BILGI_ROTALARI.find((r) => r.anahtar === anahtar);
-  return { ad: rota.ad, baslik: BILGI_SAYFALARI[anahtar].baslik };
-};
-
-const FOOTER_YASAL = ["kvkk", "gizlilik", "cerez-politikasi", "mesafeli-satis", "iptal-iade"].map(bilgiBagi);
-const FOOTER_KURUMSAL = ["hakkimizda", "garanti", "odeme-guvenlik"].map(bilgiBagi);
-const SSS_BAGI = bilgiBagi("sss");
-
-/*
- * Üstteki dar şerit. Pazaryerinin gerçekten yaptığı işleri yazıyor
- * ("hızlı teslimat" gibi ölçülemeyen bir söz verilmiyor): kargoyu
- * mağazalar yapıyor, demo ortamında teslim süresi diye bir şey yok.
- */
-const GUVEN_SERIDI = [
-  { icon: "sepet", baslik: "Tek sepet, tek ödeme", metin: "Farklı mağazalardan al, bir kez öde." },
-  { icon: "onay", baslik: "Üretici garantisi", metin: "Ürünler üretici ya da distribütör garantili." },
-  { icon: "kargo", baslik: "Sipariş takibi", metin: "Her paketi ayrı ayrı izleyin." },
-  { icon: "magaza", baslik: "Onlarca mağaza", metin: "Aynı ürünü farklı satıcıdan karşılaştır." }
-];
+const footer = footerAyari;
+const dis = (href) => /^https:/i.test(href);
 
 const auth = useAuthStore();
 const cart = useCartStore();
@@ -119,6 +101,7 @@ function tusaBasildi(olay) {
 }
 
 onMounted(() => {
+  footerYukle();
   // Sepet kayıtsız kullanıcı için de yüklenir.
   if (!cart.loaded) cart.load().catch(() => {});
   document.addEventListener("click", disaridaTiklandi);
@@ -462,12 +445,12 @@ async function signOut() {
         footer'da paragraf okumuyor. sm'den sonra yer bol, açıklama geliyor.
       -->
       <div class="border-b border-ink-200">
-        <ul class="kap grid grid-cols-2 gap-x-4 gap-y-3 py-4 sm:grid-cols-4 sm:gap-6 sm:py-5">
-          <li v-for="madde in GUVEN_SERIDI" :key="madde.baslik" class="flex items-start gap-2.5">
+        <ul v-if="footer.trust.length" class="kap grid grid-cols-2 gap-x-4 gap-y-3 py-4 sm:grid-cols-4 sm:gap-6 sm:py-5">
+          <li v-for="madde in footer.trust" :key="madde.title" class="flex items-start gap-2.5">
             <span class="mt-0.5 shrink-0 text-brand-600"><AppIcon :name="madde.icon" :size="18" /></span>
             <div class="min-w-0">
-              <p class="text-xs font-semibold leading-snug text-ink-800 sm:text-sm">{{ madde.baslik }}</p>
-              <p class="mt-0.5 hidden text-xs leading-snug text-ink-500 sm:block">{{ madde.metin }}</p>
+              <p class="text-xs font-semibold leading-snug text-ink-800 sm:text-sm">{{ madde.title }}</p>
+              <p v-if="madde.text" class="mt-0.5 hidden text-xs leading-snug text-ink-500 sm:block">{{ madde.text }}</p>
             </div>
           </li>
         </ul>
@@ -481,22 +464,25 @@ async function signOut() {
               Tanıtım cümlesi telefonda yok: hemen üstündeki şerit zaten
               aynı şeyi söylüyor ("Tek sepet, tek ödeme", "Onlarca mağaza").
             -->
-            <p class="mt-1.5 hidden text-sm text-ink-500 sm:block">
-              Çok satıcılı teknoloji mağazası. Onlarca mağaza, tek sepet.
-            </p>
+            <p v-if="footer.tagline" class="mt-1.5 hidden text-sm text-ink-500 sm:block">{{ footer.tagline }}</p>
 
-            <!-- Telefon ve e-posta yalnız şirket bilgisi tanımlıysa görünür (content/sirketBilgisi.js). -->
-            <dl v-if="sirketDegeri('telefon') || sirketDegeri('eposta')" class="mt-3 space-y-0.5 text-sm sm:mt-4 sm:space-y-1">
-              <div v-if="sirketDegeri('telefon')" class="flex gap-2">
+
+            <dl v-if="footer.contact.phone || footer.contact.email" class="mt-3 space-y-0.5 text-sm sm:mt-4 sm:space-y-1">
+              <div v-if="footer.contact.phone" class="flex gap-2">
                 <dt class="text-ink-400">Telefon</dt>
-                <dd class="font-medium text-ink-700">{{ sirketDegeri("telefon") }}</dd>
+                <dd class="font-medium text-ink-700">{{ footer.contact.phone }}</dd>
               </div>
-              <div v-if="sirketDegeri('eposta')" class="flex flex-wrap gap-x-2">
+              <div v-if="footer.contact.email" class="flex flex-wrap gap-x-2">
                 <dt class="text-ink-400">E-posta</dt>
-                <dd class="font-medium break-all text-ink-700">{{ sirketDegeri("eposta") }}</dd>
+                <dd class="font-medium break-all text-ink-700">{{ footer.contact.email }}</dd>
               </div>
             </dl>
-            <p v-if="sirketDegeri('calismaSaatleri')" class="mt-1 text-xs text-ink-400">{{ sirketDegeri("calismaSaatleri") }}</p>
+            <p v-if="footer.contact.hours" class="mt-1 text-xs text-ink-400">{{ footer.contact.hours }}</p>
+            <ul v-if="footer.social.length" class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-500">
+              <li v-for="s in footer.social" :key="s.url">
+                <a :href="s.url" target="_blank" rel="noopener noreferrer" class="hover:text-brand-600">{{ s.label }}</a>
+              </li>
+            </ul>
           </div>
 
           <!--
@@ -505,41 +491,18 @@ async function signOut() {
             neredeyse tam ekran yapıyordu.
           -->
           <div class="grid flex-1 grid-cols-1 gap-x-8 sm:grid-cols-4 sm:gap-y-0 sm:text-sm">
-            <FooterBolumu baslik="Alışveriş">
+            <FooterBolumu v-for="grup in footer.groups" :key="grup.title" :baslik="grup.title">
               <ul class="space-y-1.5 text-sm text-ink-500">
-                <li><RouterLink :to="{ name: 'products' }" class="hover:text-brand-600">Tüm ürünler</RouterLink></li>
-                <li><RouterLink :to="{ name: 'stores' }" class="hover:text-brand-600">Mağazalar</RouterLink></li>
-                <li><RouterLink :to="{ name: 'cart' }" class="hover:text-brand-600">Sepetim</RouterLink></li>
-                <li>
-                  <RouterLink :to="{ name: 'account-store-application' }" class="hover:text-brand-600">
-                    Mağaza aç
-                  </RouterLink>
-                </li>
-              </ul>
-            </FooterBolumu>
-
-            <FooterBolumu baslik="Destek">
-              <ul class="space-y-1.5 text-sm text-ink-500">
-                <li><RouterLink :to="{ name: 'track' }" class="hover:text-brand-600">Sipariş takibi</RouterLink></li>
-                <li><RouterLink :to="{ name: 'support' }" class="hover:text-brand-600">Destek talebi</RouterLink></li>
-                <li>
-                  <RouterLink :to="{ name: SSS_BAGI.ad }" class="hover:text-brand-600">{{ SSS_BAGI.baslik }}</RouterLink>
-                </li>
-              </ul>
-            </FooterBolumu>
-
-            <FooterBolumu baslik="Kurumsal">
-              <ul class="space-y-1.5 text-sm text-ink-500">
-                <li v-for="bagi in FOOTER_KURUMSAL" :key="bagi.ad">
-                  <RouterLink :to="{ name: bagi.ad }" class="hover:text-brand-600">{{ bagi.baslik }}</RouterLink>
-                </li>
-              </ul>
-            </FooterBolumu>
-
-            <FooterBolumu baslik="Yasal">
-              <ul class="space-y-1.5 text-sm text-ink-500">
-                <li v-for="bagi in FOOTER_YASAL" :key="bagi.ad">
-                  <RouterLink :to="{ name: bagi.ad }" class="hover:text-brand-600">{{ bagi.baslik }}</RouterLink>
+                <li v-for="bagi in grup.links" :key="bagi.href + bagi.label">
+                  <a
+                    v-if="dis(bagi.href)"
+                    :href="bagi.href"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hover:text-brand-600"
+                    >{{ bagi.label }}</a
+                  >
+                  <RouterLink v-else :to="bagi.href" class="hover:text-brand-600">{{ bagi.label }}</RouterLink>
                 </li>
               </ul>
             </FooterBolumu>

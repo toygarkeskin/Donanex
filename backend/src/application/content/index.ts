@@ -7,6 +7,8 @@ import * as Banners from "./commands/Banners";
 import * as BannerQueries from "./queries/Banners";
 import * as SaveSitePage from "./commands/SitePages";
 import * as SitePageQueries from "./queries/SitePages";
+import * as SaveSiteSetting from "./commands/SiteSettings";
+import * as SiteSettingQueries from "./queries/SiteSettings";
 
 /*
  * İçerik yönetimi bağlamı: vitrin banner'ları ve yönetim panelinden yüklenen
@@ -20,7 +22,8 @@ export = defineContext({
     CreateBanner: Banners,
     UpdateBanner: Banners,
     SetBannerStatus: Banners,
-    SaveSitePage
+    SaveSitePage,
+    SaveSiteSetting
   },
   queries: {
     ListLiveBanners: BannerQueries,
@@ -28,6 +31,8 @@ export = defineContext({
     GetBannerAdmin: BannerQueries,
     GetPublishedPage: SitePageQueries,
     ListSitePagesAdmin: SitePageQueries,
-    GetSitePageAdmin: SitePageQueries
+    GetSitePageAdmin: SitePageQueries,
+    GetPublishedSiteSetting: SiteSettingQueries,
+    GetSiteSettingAdmin: SiteSettingQueries
   }
 });

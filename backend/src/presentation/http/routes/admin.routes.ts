@@ -33,7 +33,9 @@ import {
   SetBannerStatusCommand,
   SaveSitePageCommand,
   ListSitePagesAdminQuery,
-  GetSitePageAdminQuery
+  GetSitePageAdminQuery,
+  SaveSiteSettingCommand,
+  GetSiteSettingAdminQuery
 } from "../../../application/content";
 import {
   ListAdminOrdersQuery,
@@ -225,6 +227,15 @@ export function adminRoutes({ commands, queries, limiters }: Pick<RouteContext, 
   router.put("/pages/:slug", requirePermission("content:manage"), async (req, res) => {
     const { version, ...data } = req.body ?? {};
     res.json(await commands.execute(new SaveSitePageCommand({ slug: yol(req, "slug"), version, data }), req.context()));
+  });
+
+  router.get("/site-settings/:key", requirePermission("content:manage"), async (req, res) => {
+    res.json(await queries.ask(new GetSiteSettingAdminQuery({ key: yol(req, "key") }), req.context()));
+  });
+
+  router.put("/site-settings/:key", requirePermission("content:manage"), async (req, res) => {
+    const { version, status, data } = req.body ?? {};
+    res.json(await commands.execute(new SaveSiteSettingCommand({ key: yol(req, "key"), version, status, data }), req.context()));
   });
 
   router.get("/banners", requirePermission("content:manage"), async (req, res) => {
