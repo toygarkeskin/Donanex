@@ -1118,5 +1118,9 @@ Yeni yorumlar şimdilik `published` doğar (davranış değişmedi); `pending` i
 - **Eski yorumlar:** migration silmez, hepsi `published` kalır; ortalamalar değişmez. Salt okunur rapor için
   `backend/scripts/legacy-review-report.sql` (toplam, `order_item_id` NULL olanlar, teslim edilmiş siparişle eşleştirilebilenler,
   ortalama etkisi). Rakamlar çalıştırılan veritabanına aittir; üretimde bu betik çalıştırılıp çıktı buraya işlenmeli.
+  **Yerel geliştirme veritabanı ölçümü (2026-12-06, salt okunur; üretim değil):** bu veritabanı 028'den önceki şemadaydı
+  (`order_item_id` ve `status` yok), betik uyarlanarak çalıştırıldı. 2 yorum (iki ürün, ikisi 5 puan), rozetli 0, yazarı
+  silinmiş 0; 0'ı teslim edilmiş siparişle eşleşiyor, 1'i yalnız teslim edilmemiş bir siparişle. İkisi de eski yorum sayılır;
+  migration 034 hiçbirini gizlemediğinden ortalama (5,00) değişmez.
   Eski yorumlar otomatik "doğrulanmış" yapılmaz (karar 65).
 - **Henüz yok:** yorum sahibine itiraz, toplu moderasyon, rapor eşiği, yeni yorumu `pending` başlatan ayar.
