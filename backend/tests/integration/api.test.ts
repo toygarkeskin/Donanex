@@ -3612,6 +3612,8 @@ test("stok defteri: her değişim nedeniyle yazılır, defter değiştirilemez, 
   const misafir = new Client(app.base);
   await misafir.post("/api/cart/items", { productId: urun.id, quantity: 3 });
   const siparis = await misafir.post("/api/orders", checkout());
+  // Ödenmemiş siparişe mağaza dokunamaz (karar 74): önce ödeme.
+  assert.equal((await misafir.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success", trackingCode: siparis.data.trackingCode })).status, 200);
   assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
   const paketYolu = `/api/stores/${storeId}/orders/${siparis.data.orderNumber}`;
   assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "cancelled" })).status, 200);
@@ -3811,6 +3813,7 @@ test("kupon: sepette kuponun mağazasından ürün yoksa ve kullanım sınırı 
   assert.match(JSON.stringify(dolu.data), /kullanım hakkı doldu/);
 
   // İlk sipariş iptal edilince hak geri döner.
+  assert.equal((await misafir.post(`/api/orders/${ilk.data.orderId}/payment`, { outcome: "success", trackingCode: ilk.data.trackingCode })).status, 200);
   const paketYolu = `/api/stores/${storeId}/orders/${ilk.data.orderNumber}`;
   assert.equal((await magazaci.patch(`${paketYolu}/status`, { status: "cancelled" })).status, 200);
   const simdi = await ikinciAlici.post(
