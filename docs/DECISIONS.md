@@ -1094,7 +1094,10 @@ harita ile vitrin ayrışamaz. Adresler `PUBLIC_URL`'den mutlak üretilir.
   genişletilmedi: hizmet seçilince tek adresle açılır (docs/SEO.md).
 - **404:** nginx üst düzey adres listesi dışına gerçek 404 döner (gövde yine uygulama). Yeni üst düzey rota listeye de eklenmeli.
   Veriye bağlı yanlış adres (olmayan ürün) 200 kalır; istemci `noindex` yazar. SSR kararı ayrı.
-- **Yasal metinler:** değiştirilmedi. Kurumsal bilgi gerektirdiği için istenenler docs/YASAL-BILGILER.md'de.
+- **Yasal metinler / proje durumu:** Donanex okul/portföy projesi olarak kalır, gerçek satış yok. Şirket alanları (unvan, MERSİS,
+  vergi no, adres, telefon, KVKK kanalı, ETBİS) `content/sirketBilgisi.js` içinde TEK kaynakta ve BOŞ; uydurma değer yok. Boşken yasal
+  sayfalarda "gerçek satışa geçilirken doldurulacak" notu çıkar. Gerçek satışa geçişte bu alanları doldurmak başlangıç için yeter;
+  kalan iş docs/YASAL-BILGILER.md kontrol listesinde.
 - **Migration yok.**
 
 ## 73. Yorum moderasyonu ve mağaza yanıtı

@@ -1,7 +1,8 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { BILGI_SAYFALARI, BILGI_ROTALARI, ILETISIM } from "../../content/bilgiSayfalari";
+import { BILGI_SAYFALARI, BILGI_ROTALARI } from "../../content/bilgiSayfalari";
+import { PROJE, BOS_NOT, SIRKET_SATIRLARI, sirketDegeri } from "../../content/sirketBilgisi";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { api } from "../../lib/api";
@@ -34,6 +35,8 @@ watch(
     try {
       const veri = await api.get(`/pages/${anahtar}`);
       if (anahtar !== props.anahtar) return;
+      // Yanıt gerçek bir sayfa değilse (başlık ve metin yok) varsayılan metne dön.
+      if (!veri || typeof veri.title !== "string" || !veri.title.trim() || typeof veri.body !== "string") return;
       yayinda.value = veri;
       sayfayiTanimla(veri.title, veri.description || undefined);
     } catch {
@@ -99,11 +102,8 @@ const digerleri = computed(() =>
         yazının gerçek sanılmaması, okunduktan sonra değil okunmadan önce
         belli olmalı.
       -->
-      <AlertBox v-if="sayfa.ornekMetin" tone="error" class="mb-6">
-        <strong>DEMO — GEÇERLİ BİR HUKUK METNİ DEĞİLDİR.</strong> Donanex bir okul/demo projesidir; gerçek bir şirket,
-        gerçek satış ya da gerçek ödeme yoktur. Bu sayfadaki yazı yapının nasıl durduğunu gösteren bir şablondur:
-        sizi bağlamaz, hukuki danışmanlık yerine geçmez. Sayfadaki unvan, adres, telefon ve e-posta da örnektir.
-        Bu metne dayanarak işlem yapmayın.
+      <AlertBox v-if="sayfa.ornekMetin" tone="warn" class="mb-6">
+        <strong>{{ PROJE.baslik }}.</strong> {{ PROJE.uyari }}
       </AlertBox>
 
       <div class="space-y-7">
@@ -129,18 +129,30 @@ const digerleri = computed(() =>
         </section>
       </div>
 
-      <div class="card mt-8">
-        <h2 class="text-base font-semibold text-ink-900">Bize ulaşın <span class="text-xs font-normal text-ink-400">(örnek bilgiler — demo)</span></h2>
+      <!-- Şirket bilgileri tek kaynaktan (content/sirketBilgisi.js); boş alan not gösterir, uydurma değer yok. -->
+      <div v-if="sayfa.ornekMetin" class="card mt-8">
+        <h2 class="text-base font-semibold text-ink-900">Şirket bilgileri</h2>
         <dl class="mt-3 space-y-1.5 text-sm text-ink-600">
-          <div class="flex flex-wrap gap-x-2">
-            <dt class="text-ink-500">Telefon:</dt>
-            <dd>{{ ILETISIM.telefon }} <span class="text-ink-400">({{ ILETISIM.calismaSaatleri }})</span></dd>
-          </div>
-          <div class="flex flex-wrap gap-x-2">
-            <dt class="text-ink-500">E-posta:</dt>
-            <dd>{{ ILETISIM.eposta }}</dd>
+          <div v-for="[etiket, alan] in SIRKET_SATIRLARI" :key="alan" class="flex flex-wrap gap-x-2">
+            <dt class="text-ink-500">{{ etiket }}:</dt>
+            <dd :class="sirketDegeri(alan) ? '' : 'text-ink-400'">{{ sirketDegeri(alan) || BOS_NOT }}</dd>
           </div>
         </dl>
+      </div>
+
+      <div class="card mt-8">
+        <h2 class="text-base font-semibold text-ink-900">Bize ulaşın</h2>
+        <dl v-if="sirketDegeri('telefon') || sirketDegeri('eposta')" class="mt-3 space-y-1.5 text-sm text-ink-600">
+          <div v-if="sirketDegeri('telefon')" class="flex flex-wrap gap-x-2">
+            <dt class="text-ink-500">Telefon:</dt>
+            <dd>{{ sirketDegeri("telefon") }} <span v-if="sirketDegeri('calismaSaatleri')" class="text-ink-400">({{ sirketDegeri("calismaSaatleri") }})</span></dd>
+          </div>
+          <div v-if="sirketDegeri('eposta')" class="flex flex-wrap gap-x-2">
+            <dt class="text-ink-500">E-posta:</dt>
+            <dd>{{ sirketDegeri("eposta") }}</dd>
+          </div>
+        </dl>
+        <p v-else class="mt-2 text-sm text-ink-500">Bize destek talebi üzerinden ulaşabilirsiniz.</p>
         <RouterLink :to="{ name: 'support' }" class="btn-primary mt-4 inline-flex">Destek talebi aç</RouterLink>
       </div>
     </article>

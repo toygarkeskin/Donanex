@@ -1,44 +1,37 @@
-# Yasal metin için gerekli bilgiler
+# Gerçek satışa geçiş kontrol listesi
 
-**Karar (2026-12-06): Donanex demo olarak kalır.** Bu yüzden aşağıdaki bilgiler şimdilik GEREKMEZ; yasal sayfalar kırmızı "DEMO — geçerli bir hukuk metni değildir" uyarısıyla, iletişim bilgileri "(örnek)" etiketiyle yayınlanır. Liste, ileride gerçek satışa çıkılırsa kullanılmak üzere durur.
+Donanex bir okul/portföy projesidir; gerçek bir şirketle satış yapılmaz. Bu yüzden şirkete ait hiçbir bilgi
+uydurma değerle doldurulmaz. Yasal sayfalarda şirket alanları boşken "Gerçek satışa geçilirken doldurulacak."
+notu görünür, KVKK veri sorumlusu cümlesi de durumu açıkça söyler.
 
-Gizlilik, KVKK aydınlatma, kullanım şartları, çerez ve mesafeli satış metinleri gerçek bir işletmenin bilgisini
-ister. Bu bilgiler **uydurulmadı**. Bugün sitede bu metinler "örnek metin" uyarısıyla duruyor ve
-`frontend/src/content/bilgiSayfalari.js` içindeki `ILETISIM` değerleri **örnek/demo** (telefon `0850 000 00 00`,
-adres "Örnek Mah. ...", e-posta `destek@donanex.test`). Yayından önce aşağıdakiler verilmeli; sonra metinler
-(tercihen panelden, `docs/ICERIK.md`) gerçek bilgiyle yayınlanmalı ve hukukçuya okutulmalı.
+**Tek kaynak:** `frontend/src/content/sirketBilgisi.js`
+- `SIRKET`: unvan, MERSİS, vergi dairesi, vergi no, adres, telefon, e-posta, KVKK başvuru kanalı, ETBİS,
+  çalışma saatleri. Şu an hepsi boş. Doldurulunca KVKK, gizlilik, çerez, mesafeli satış, iptal-iade sayfaları,
+  "Bize ulaşın" bloğu ve footer bu değerleri gösterir, not kaybolur.
+- `PROJE`: sayfalarda görünen "okul/portföy projesidir" açıklaması (yasal sayfaların üstü ve footer).
 
-## Veri sorumlusu / satıcı bilgileri (hepsi zorunlu)
+## Gerçek satışa geçerken
 
-- [ ] Ticaret unvanı (tam)
-- [ ] MERSİS numarası
-- [ ] Vergi dairesi ve vergi numarası
-- [ ] Tescilli adres (ve varsa şube adresi)
-- [ ] Müşteri iletişim telefonu
-- [ ] Müşteri iletişim e-postası (KEP adresi varsa o da)
-- [ ] KVKK başvuru kanalı (e-posta/KEP/posta adresi)
-- [ ] Çalışma saatleri (yazılacaksa)
+Yalnız `SIRKET` alanlarını doldurmak başlangıç için yeter; ardından aşağıdakiler tamamlanmalı.
 
-## Pazaryeri işlemi (karar gerekir)
+**Şirket bilgileri** (kaynak: ticaret sicil gazetesi, vergi levhası, KEP/ETBİS hesabı)
+- [ ] Ticaret unvanı, MERSİS no, vergi dairesi ve vergi no, tescilli adres
+- [ ] Müşteri telefonu, e-postası (KEP varsa), çalışma saatleri
+- [ ] KVKK başvuru kanalı
+- [ ] ETBİS kaydı ve numarası
 
-- [ ] Donanex satıcı mı, aracı hizmet sağlayıcı mı? (Mesafeli satış ve 6563 sayılı Kanun yükümlülükleri buna bağlı.)
-- [ ] ETBİS kaydı var mı / numarası
-- [ ] Ödeme kuruluşu (şu an iyzico planlı) ve komisyon/iade koşulları, cayma hakkı istisnaları
+**Hukuki metinler** (hukukçu onayı şart; `PROJE.uyari` ve sayfalardaki `ornekMetin` bayrağı bu aşamada kaldırılır)
+- [ ] KVKK aydınlatma, gizlilik ve çerez politikası: saklama süreleri, aktarılan taraflar, yurt dışı aktarım
+- [ ] Mesafeli satış sözleşmesi, iptal-iade ve cayma istisnaları
+- [ ] Kullanım şartları (ayrı sayfa şu an yok) ve uyuşmazlık/yetkili mahkeme bilgisi
+- [ ] Donanex satıcı mı aracı hizmet sağlayıcı mı, kararı ve metne yansıması
+- [ ] Metinleri panelden (`docs/ICERIK.md`) yayınlamak: yayınlanan metinde örnek uyarısı çıkmaz
 
-## Saklama ve paylaşım (işletme belirler, metne ben yazmadım)
+**Ödeme ve işletme**
+- [ ] Gerçek ödeme kuruluşu (iyzico sandbox doğrulaması sonrası canlı anahtar), komisyon ve iade koşulları
+- [ ] Footer notunun (`PROJE.altBilgi`) ve "Hakkımızda"daki proje bölümünün güncellenmesi
 
-- [ ] Kişisel veri türlerine göre saklama süreleri
-- [ ] Veri aktarılan taraflar (kargo, ödeme kuruluşu, e-posta/barındırma sağlayıcısı) ve yurt dışı aktarım var mı
-- [ ] Çerez envanteri: hangi çerezler, süreleri (şu an yalnız oturum yenileme çerezi)
-- [ ] Ölçüm aracı kullanılacaksa hangisi, hangi veri, nerede tutulur
-
-## Kullanım şartları
-
-- [ ] Üyelik/mağaza kuralları, yasaklı içerik/ürün politikası, sorumluluk sınırları (hukukçu metni)
-- [ ] Uyuşmazlık: yetkili mahkeme / tüketici hakem heyeti bilgisi
-
-## Teknik (yayın için)
-
-- [ ] Gerçek alan adı (`PUBLIC_URL`), sitemap ve canonical bundan üretilir
-- [ ] Paylaşım önizlemesi için 1200×630 marka görseli (PNG/JPG)
-- [ ] (İsteğe bağlı) ölçüm hizmeti alan adı: `ANALITIK_ALAN`
+**Teknik**
+- [ ] Gerçek alan adı (`PUBLIC_URL`): sitemap ve canonical bundan üretilir
+- [ ] Paylaşım önizlemesi için 1200×630 marka görseli
+- [ ] İsteğe bağlı ölçüm: `ANALITIK_ALAN`, nginx CSP'si ve çerez politikası metni (docs/SEO.md "Analitik açma")

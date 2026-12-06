@@ -10,7 +10,8 @@ import SiteSearch from "../components/SiteSearch.vue";
 import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
-import { BILGI_ROTALARI, BILGI_SAYFALARI, ILETISIM } from "../content/bilgiSayfalari";
+import { BILGI_ROTALARI, BILGI_SAYFALARI } from "../content/bilgiSayfalari";
+import { PROJE, sirketDegeri } from "../content/sirketBilgisi";
 
 /*
  * Footer bağlantıları içerik listesinden üretiliyor, elle yazılmıyor:
@@ -484,17 +485,18 @@ async function signOut() {
               Çok satıcılı teknoloji mağazası. Onlarca mağaza, tek sepet.
             </p>
 
-            <dl class="mt-3 space-y-0.5 text-sm sm:mt-4 sm:space-y-1">
-              <div class="flex gap-2">
-                <dt class="text-ink-400">Telefon (örnek)</dt>
-                <dd class="font-medium text-ink-700">{{ ILETISIM.telefon }}</dd>
+            <!-- Telefon ve e-posta yalnız şirket bilgisi tanımlıysa görünür (content/sirketBilgisi.js). -->
+            <dl v-if="sirketDegeri('telefon') || sirketDegeri('eposta')" class="mt-3 space-y-0.5 text-sm sm:mt-4 sm:space-y-1">
+              <div v-if="sirketDegeri('telefon')" class="flex gap-2">
+                <dt class="text-ink-400">Telefon</dt>
+                <dd class="font-medium text-ink-700">{{ sirketDegeri("telefon") }}</dd>
               </div>
-              <div class="flex flex-wrap gap-x-2">
-                <dt class="text-ink-400">E-posta (örnek)</dt>
-                <dd class="font-medium break-all text-ink-700">{{ ILETISIM.eposta }}</dd>
+              <div v-if="sirketDegeri('eposta')" class="flex flex-wrap gap-x-2">
+                <dt class="text-ink-400">E-posta</dt>
+                <dd class="font-medium break-all text-ink-700">{{ sirketDegeri("eposta") }}</dd>
               </div>
             </dl>
-            <p class="mt-1 text-xs text-ink-400">{{ ILETISIM.calismaSaatleri }}</p>
+            <p v-if="sirketDegeri('calismaSaatleri')" class="mt-1 text-xs text-ink-400">{{ sirketDegeri("calismaSaatleri") }}</p>
           </div>
 
           <!--
@@ -545,7 +547,7 @@ async function signOut() {
         </div>
       </div>
       <p class="border-t border-ink-200 px-4 py-3 text-center text-xs text-ink-400">
-        Donanex — demo ortamı. Ödemeler benzetimdir, gerçek para hareketi olmaz. Yasal metinler ve iletişim bilgileri örnektir.
+        {{ PROJE.altBilgi }}
       </p>
     </footer>
   </div>

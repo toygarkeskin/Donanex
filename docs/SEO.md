@@ -6,8 +6,8 @@ Yayın öncesi 20 kontrol. Durumlar: **Var** (çalışıyor), **Eklendi** (bu ç
 
 | # | Kontrol | Durum | Açıklama |
 |---|---------|-------|----------|
-| 1 | Gizlilik politikası | **Riskli** | `/gizlilik` var, ama metin ÖRNEKTİR ve sayfa bunu kendi üstünde yazıyor. Şirket bilgisi olmadan gerçek metne çevrilemez: bkz. [YASAL-BILGILER.md](YASAL-BILGILER.md). Metin uydurulmadı. |
-| 2 | Kullanım şartları | **Riskli** | Ayrı "kullanım şartları" sayfası yok; `/mesafeli-satis` ve `/iptal-iade` var, ikisi de örnek metin. Kullanım şartları metni yasal bilgi istediği için yazılmadı. |
+| 1 | Gizlilik politikası | **Var (demo)** | `/gizlilik` var; proje okul/portföy olduğu için metin örnektir ve sayfa bunu açıkça söyler. Şirket alanları tek kaynaktan (`sirketBilgisi.js`), boşken "gerçek satışa geçilirken doldurulacak" notu. Geçiş listesi: [YASAL-BILGILER.md](YASAL-BILGILER.md). |
+| 2 | Kullanım şartları | **Eksik (demo'da kabul)** | Ayrı sayfa yok; `/mesafeli-satis` ve `/iptal-iade` örnek metin. Gerçek satışa geçilirken hukukçu metniyle eklenir (kontrol listesinde). |
 | 3 | Çerez onayı ve yönetimi | **Eklendi** | `CerezBandi.vue` + `lib/cerezTercihi.js`. Zorunlu olmayan hiçbir şey kabul edilmeden yüklenmez; "Reddet" ve "Kabul et" eşit ağırlıkta; karardan sonra köşedeki "Çerez tercihleri" düğmesi. Ölçüm tanımlı değilse sorulacak bir şey olmadığından bant çıkmaz (şu an böyle). Tercih çerezde değil `localStorage`'da. |
 | 4 | Net CTA | **Var** | Ana sayfa, ürün (Sepete ekle), sepet (Siparişi tamamla) ve boş durumlarda tek net birincil düğme var; tasarıma dokunulmadı. |
 | 5 | Mobil uyum | **Var** | `viewport` etiketi, mobil menü, alt gezinme, telefonda tek kolon footer. Gerçek cihazda ayrıca denenmeli (`docs/TELEFONDA-DENEME.md`). |

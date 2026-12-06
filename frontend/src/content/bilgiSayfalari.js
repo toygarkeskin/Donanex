@@ -10,21 +10,17 @@
  * "/bilgi/:slug" deseni kullanılmadı: kullanıcı ve arama motoru için
  * "/kvkk" ile "/bilgi/kvkk" arasında okunabilirlik farkı var.
  *
- * YASAL METİNLER ÖRNEKTİR. Bu bir okul/demo projesi; buradaki KVKK,
+ * ŞİRKET BİLGİLERİ burada DEĞİL, content/sirketBilgisi.js içinde (tek kaynak,
+ * boş, uydurma değer yok).
+ *
+ * YASAL METİNLER ÖRNEKTİR. Bu bir okul/portföy projesi; buradaki KVKK,
  * gizlilik ve mesafeli satış metinleri gerçek bir hukuk metni değil,
  * yapının nasıl durduğunu gösteren şablonlardır. Sayfalar bunu kendi
  * üstünde de yazıyor (ornekMetin alanı), çünkü hukuki metin gibi görünen
  * bir sayfanın gerçek sanılması kullanıcıyı yanıltır.
  */
 
-/** Sayfalarda geçen tek kaynak: değişince her sayfada değişsin. */
-export const ILETISIM = {
-  telefon: "0850 000 00 00",
-  eposta: "destek@donanex.test",
-  calismaSaatleri: "Hafta içi 09:00 – 18:00",
-  unvan: "Donanex Teknoloji Pazaryeri (demo)",
-  adres: "Örnek Mah. Örnek Cad. No: 1, İstanbul"
-};
+import { veriSorumlusuMetni, iletisimYonlendirmesi } from "./sirketBilgisi";
 
 export const BILGI_SAYFALARI = {
   hakkimizda: {
@@ -49,7 +45,7 @@ export const BILGI_SAYFALARI = {
         ]
       },
       {
-        baslik: "Bu bir demo ortamıdır",
+        baslik: "Bu bir okul/portföy projesidir",
         paragraflar: [
           "Donanex bir bitirme/portföy projesidir. Ürünler, mağazalar ve müşteriler örnek veridir. Ödeme adımı benzetimdir: kart bilgisi istenmez, gerçek para hareketi olmaz. Giden e-postalar gerçek adreslere değil, geliştirme ortamındaki e-posta kutusuna düşer."
         ]
@@ -65,7 +61,7 @@ export const BILGI_SAYFALARI = {
       {
         baslik: "Veri sorumlusu",
         paragraflar: [
-          `${ILETISIM.unvan}, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında veri sorumlusudur. İletişim: ${ILETISIM.eposta}`
+          veriSorumlusuMetni()
         ]
       },
       {
@@ -303,7 +299,7 @@ export const BILGI_SAYFALARI = {
       {
         baslik: "Şüpheli bir şey görürseniz",
         paragraflar: [
-          `Hesabınızla ilgili beklemediğiniz bir e-posta aldıysanız parolanızı değiştirin ve ${ILETISIM.eposta} adresine yazın.`
+          `Hesabınızla ilgili beklemediğiniz bir e-posta aldıysanız parolanızı değiştirin ve ${iletisimYonlendirmesi()}.`
         ]
       }
     ]
