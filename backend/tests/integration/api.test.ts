@@ -5284,6 +5284,7 @@ test("ürün soru-cevap yorumdan ayrı: soru satın alma ister değil, puana gir
   const liste = (await anon.get(`/api/urunler/${deneme.urun.id}/sorular`)).data.items as Row[];
   assert.equal(liste[0].answers[0].authorName, yanit.data.authorName);
   assert.notEqual(liste[0].answers[0].authorName, "Soru Deneme", "yanıt kişi adıyla değil mağaza adıyla görünür");
+});
 
 const FOOTER_ORNEK = {
   tagline: "Panelden yazılan tanıtım.",
