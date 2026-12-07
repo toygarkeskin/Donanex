@@ -12,9 +12,9 @@ commitlerde Claude katkı satırı yok; .env, bootstrap-admin dosyası ve admin 
 - (tamamlandı) PDF: karar 90.
 
 ## Kalan (planlı)
-1. Güvenlik/bağımlılık denetimi (`npm audit`, gizli bilgi taraması, yetki kontrolü gözden geçirme).
-2. Yeni uçlar için yetki/izolasyon (başka mağaza) testlerinin gözden geçirilmesi.
-3. Erişilebilirlik/kullanılabilirlik gözden geçirme (yeni ekranlar).
+1. (tamamlandı) npm audit temiz (0 açık), gizli bilgi taraması temiz.
+2. (tamamlandı) Sipariş uçları için mağazalar arası izolasyon testi (c7288b6).
+3. (kısmen) Yeni formlarda etiketler var; tarayıcıda elle erişilebilirlik denemesi yapılmadı.
 
 ## Dış müdahale gerektiren (yapılamaz, kayıtlı)
 - e-Fatura (entegratör hesabı), gerçek kargo API'si (firma sözleşmesi), katalog pilotu (hak sorunu olmayan kaynak), çoklu para birimi
