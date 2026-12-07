@@ -5097,14 +5097,14 @@ test("içerik: mağaza, müşteri ve oturumsuz kullanıcı kategori yönetemez",
 
 test("içerik: bilgi sayfası panelden yazılır, yayınlanır, geçmişi tutulur; sürüm çakışması ve bilinmeyen adres reddedilir", opts, async () => {
   const admin = await adminGirisi();
-  const liste = (await admin.get("/api/admin/pages")).data.items;
-  assert.equal(liste.length, 9);
-  assert.ok(liste.every((p: Row) => p.slug));
+  const liste = (await admin.get("/api/admin/pages")).data.items as Row[];
+  assert.equal(liste.filter((p) => !p.custom).length, 9);
+  assert.ok(liste.every((p) => p.slug && p.path));
 
   // Yayında kayıt yokken vitrin 404 verir (istemci koddaki metne döner).
   assert.equal((await anon.get("/api/pages/garanti")).status, 404);
-  assert.equal((await anon.get("/api/pages/yeni-sayfa")).status, 400);
-  assert.equal((await admin.put("/api/admin/pages/yeni-sayfa", { title: "X", body: "Y" })).status, 400);
+  assert.equal((await anon.get("/api/pages/Kural_Disi")).status, 400);
+  assert.equal((await admin.put("/api/admin/pages/Kural_Disi", { title: "X", body: "Y" })).status, 400);
 
   // İlk kayıt taslak: vitrinde hâlâ görünmez.
   const taslak = await admin.put("/api/admin/pages/garanti", { title: "Garanti", description: "Kısa", body: "Birinci.\n\n- madde" });
@@ -5134,6 +5134,39 @@ test("içerik: bilgi sayfası panelden yazılır, yayınlanır, geçmişi tutulu
   const detay = (await admin.get("/api/admin/pages/garanti")).data;
   assert.deepEqual(detay.revisions.map((r: Row) => r.version), [3, 2, 1]);
   assert.equal(detay.page.status, "draft");
+});
+
+test("içerik: panelden ek sayfa açılır; yayınlanınca vitrinde, listede ve site haritasında görünür, taslakta görünmez", opts, async () => {
+  const admin = await adminGirisi();
+  const slug = `ek-${Date.now()}`;
+  // Kayıt yokken vitrin 404; yönetim boş form döner.
+  assert.equal((await anon.get(`/api/pages/${slug}`)).status, 404);
+  assert.equal((await admin.get(`/api/admin/pages/${slug}`)).data.page.version, 0);
+
+  const taslak = await admin.put(`/api/admin/pages/${slug}`, { title: "Kargo bilgisi", description: "Gönderim süreleri", body: "## Süre\n\nİki iş günü." });
+  assert.equal(taslak.status, 200, JSON.stringify(taslak.data));
+  const adminListe = (await admin.get("/api/admin/pages")).data.items as Row[];
+  const satir = adminListe.find((p) => p.slug === slug)!;
+  assert.equal(satir.custom, true);
+  assert.equal(satir.path, `/sayfa/${slug}`);
+  assert.equal((await anon.get(`/api/pages/${slug}`)).status, 404, "taslak vitrinde yok");
+  assert.ok(!((await anon.get("/api/pages")).data.items as Row[]).some((p) => p.slug === slug));
+
+  const yayin = await admin.put(`/api/admin/pages/${slug}`, { version: 1, title: "Kargo bilgisi", body: "İki iş günü.", status: "published" });
+  assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
+  assert.equal((await anon.get(`/api/pages/${slug}`)).data.title, "Kargo bilgisi");
+  const vitrinListe = (await anon.get("/api/pages")).data.items as Row[];
+  const vitrinde = vitrinListe.find((p) => p.slug === slug)!;
+  assert.equal(vitrinde.path, `/sayfa/${slug}`);
+  assert.equal(vitrinde.version, undefined, "yönetim alanı vitrine çıkmaz");
+  assert.ok(!vitrinListe.some((p) => p.slug === "garanti"), "sabit sayfalar bu listede yok");
+  const harita = await anon.get("/sitemap.xml");
+  assert.ok(String(harita.data).includes(`/sayfa/${slug}</loc>`), "site haritasında");
+
+  // Taslağa alınca her yerden düşer.
+  assert.equal((await admin.put(`/api/admin/pages/${slug}`, { version: 2, title: "Kargo bilgisi", body: "x", status: "draft" })).status, 200);
+  assert.equal((await anon.get(`/api/pages/${slug}`)).status, 404);
+  assert.ok(!((await anon.get("/api/pages")).data.items as Row[]).some((p) => p.slug === slug));
 });
 
 test("içerik: mağaza, müşteri ve oturumsuz kullanıcı bilgi sayfasını yönetemez", opts, async () => {

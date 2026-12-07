@@ -53,6 +53,15 @@ const routes = [
         props: { anahtar }
       })),
 
+      // Panelden açılan ek bilgi sayfaları (karar 95). Uygulama rotalarıyla
+      // çakışmasın diye /sayfa/ altında; yayında değilse "bulunamadı" görünür.
+      {
+        path: "sayfa/:anahtar([a-z0-9]+(?:-[a-z0-9]+)*)",
+        name: "info-custom",
+        component: () => import("../views/shop/BilgiView.vue"),
+        props: (to) => ({ anahtar: to.params.anahtar, ozel: true })
+      },
+
       // QR ile giriş onayı: QR okutulunca açılır; giriş gerekir (dönüşte "#t=" korunur).
       {
         path: "eslestir",
@@ -245,6 +254,7 @@ const SAYFA_BASLIKLARI = {
   payment: "Ödeme",
   track: "Sipariş takibi",
   support: "Destek",
+  "info-custom": "Bilgi",
 
   // Bilgilendirme sayfalarının başlık ve açıklamaları da içerikten geliyor.
   ...Object.fromEntries(BILGI_ROTALARI.map(({ ad, anahtar }) => [ad, BILGI_SAYFALARI[anahtar].baslik])),

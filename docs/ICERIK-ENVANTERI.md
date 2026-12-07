@@ -51,7 +51,7 @@ Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (
 |---|---|---|---|---|---|
 | 9 sayfanın başlığı, açıklaması, metni (hakkımızda, KVKK, gizlilik, çerez, mesafeli satış, iptal-iade, garanti, ödeme güvenliği, SSS) | Platform | `content:manage` | `site_pages`, yoksa `bilgiSayfalari.js` | `/kvkk` vb. | **Panelden** (düz yazı, sürüm kilidi, geçmiş). Yasal metinler örnektir; gerçek metni sorumlu kişi girmeli |
 | SSS soru-cevap listesi (soru, cevap, sıra) | Platform | `content:manage` | `sss` sayfası; panelde soru/cevap listesi, kayıtta `## soru` biçimine çevrilir | `/sss` | **Panelden** (liste düzenleyici; ayrı tablo yok) |
-| Yeni sayfa adresi açmak | Platform | — | `SITE_PAGE_SLUGS` + router | — | **Kodda** (adres listesi sabit; yeni sayfa = kod) |
+| Yeni sayfa adresi açmak | Platform | `content:manage` | `site_pages` (ek sayfa), router `/sayfa/:anahtar` | `/sayfa/<adres>`, kenar listesi, site haritası | **Panelden** (karar 95): Yönetim → Sayfalar → Yeni sayfa. En çok 50 ek sayfa; silme yok, taslağa almak vitrinden kaldırır. Dokuz sabit sayfanın adresi kodda kalır |
 | FAQPage yapılandırılmış verisi | — | — | `BilgiView.vue`, ekrandaki metinle aynı kaynak | Arama motoru | SEO işi; bu dilimde değiştirilmedi |
 
 ## Ürün, marka, kategori, mağaza
@@ -72,7 +72,7 @@ Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (
 2. Site logosu (Donanex işareti) ve favicon kodda; yüklenebilir site logosu yok.
 3. Banner alanı yalnız `home_hero`; kategori/ürün listesi banner'ı yok.
 4. Ana sayfa bölüm başlıkları ve blok sırası kodda.
-5. Yeni bilgi sayfası adresi açmak kodla yapılır.
+5. (Giderildi, karar 95) Yeni bilgi sayfası panelden açılır (`/sayfa/<adres>`); sabit dokuz sayfanın adresi kodda.
 6. Düzenleme ve yayın tek izinde (`content:manage`); "yazar yazar, yönetici yayınlar" akışı yok.
 7. Footer ve SSS yönetim ekranı tarayıcıda **denenmedi**: yönetici girişi gerekir, giriş SQL ile verilmedi. Sunucu uçları entegrasyon testiyle, ön yüz derleme ve mantık betiğiyle doğrulandı.
 8. Footer'daki dış bağlantı izin listesi koddadır (`ALLOWED_EXTERNAL_HOSTS`).

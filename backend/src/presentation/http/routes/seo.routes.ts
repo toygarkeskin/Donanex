@@ -5,6 +5,7 @@ import { Router } from "express";
 import type { RouteContext } from "../types";
 import { ListProductsQuery, ListCategoriesQuery, ListBrandsQuery } from "../../../application/catalog";
 import { ListStoresQuery } from "../../../application/stores";
+import { ListPublishedCustomPagesQuery } from "../../../application/content";
 import type { Row } from "../../../application/shared/contracts";
 
 /**
@@ -138,6 +139,10 @@ export function seoRoutes({ queries, config }: Pick<RouteContext, "queries" | "c
       { yol: "/destek" },
       ...BILGI_YOLLARI.map((yol) => ({ yol: `/${yol}` }))
     ];
+
+    // Panelden açılıp yayınlanan ek sayfalar (taslaklar haritaya girmez).
+    const ekSayfalar = (await queries.ask(new ListPublishedCustomPagesQuery())) as Row[];
+    for (const s of ekSayfalar) girisler.push({ yol: String(s.path), lastmod: (s.updatedAt as string | null) ?? null });
 
     const kategoriler = (await queries.ask(new ListCategoriesQuery())) as Row[];
     for (const k of kategoriler) girisler.push({ yol: `/urunler?kategori=${encodeURIComponent(String(k.slug))}` });

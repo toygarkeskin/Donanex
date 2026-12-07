@@ -131,12 +131,18 @@ test("kategori: ayrıntı doğrulaması (görsel, sıra, durum, SEO sınırları
   assert.throws(() => validateCategoryDetails({ name: "X", parentId: "uuid-degil" }), ValidationError);
 });
 
-import { validateSitePage, requireSitePageSlug } from "../../src/domain/content/SitePage";
+import { validateSitePage, requireSitePageSlug, isCustomSitePageSlug, sitePagePath } from "../../src/domain/content/SitePage";
 
-test("sayfa: adres yalnızca sabit listeden; metin ve durum doğrulanır", () => {
+test("sayfa: sabit adres ya da kurala uyan ek sayfa adresi; metin ve durum doğrulanır", () => {
   assert.equal(requireSitePageSlug("kvkk"), "kvkk");
-  assert.throws(() => requireSitePageSlug("yeni-sayfa"), ValidationError);
-  assert.throws(() => requireSitePageSlug(undefined), ValidationError);
+  assert.equal(requireSitePageSlug("kargo-bilgisi"), "kargo-bilgisi", "ek sayfa adresi (karar 95)");
+  for (const kotu of [undefined, "", "ab", "Buyuk", "çerez", "a--b", "-bas", "son-", "a b", "../x", "x/y", "a".repeat(41), 5]) {
+    assert.throws(() => requireSitePageSlug(kotu), ValidationError, String(kotu));
+  }
+  assert.equal(isCustomSitePageSlug("kvkk"), false, "sabit adres ek sayfa sayılmaz");
+  assert.equal(isCustomSitePageSlug("kargo-bilgisi"), true);
+  assert.equal(sitePagePath("kvkk"), "/kvkk");
+  assert.equal(sitePagePath("kargo-bilgisi"), "/sayfa/kargo-bilgisi");
 
   const d = validateSitePage({ title: " Başlık ", body: "a\r\n\r\nb", status: "published" });
   assert.equal(d.title, "Başlık");

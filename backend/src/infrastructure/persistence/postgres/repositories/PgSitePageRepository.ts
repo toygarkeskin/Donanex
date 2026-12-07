@@ -18,6 +18,11 @@ export class PgSitePageRepository implements SitePageRepository {
     return rows[0] || null;
   }
 
+  async listSlugs(): Promise<string[]> {
+    const { rows } = await this.db.query(`SELECT slug FROM site_pages`);
+    return rows.map((r: Row) => String(r.slug));
+  }
+
   /**
    * Kayıt yoksa 1. sürüm olarak açar (expectedVersion 0); varsa yalnızca
    * sürüm eşleşirse günceller. Eşleşmezse null: sessizce ezmez. Her başarılı

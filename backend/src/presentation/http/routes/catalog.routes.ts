@@ -13,7 +13,12 @@ import {
   ListRecommendationsQuery
 } from "../../../application/catalog";
 import { ListStoresQuery, GetStoreQuery } from "../../../application/stores";
-import { ListLiveBannersQuery, GetPublishedPageQuery, GetPublishedSiteSettingQuery } from "../../../application/content";
+import {
+  ListLiveBannersQuery,
+  GetPublishedPageQuery,
+  GetPublishedSiteSettingQuery,
+  ListPublishedCustomPagesQuery
+} from "../../../application/content";
 
 /**
  * Vitrin. Tamamı herkese açıktır: kayıtsız kullanıcı ürünleri görür,
@@ -59,6 +64,11 @@ export function catalogRoutes({ queries }: Pick<RouteContext, "queries">): Route
   // Vitrin banner'ları: yayında ve zaman penceresi içindekiler (?alan=home_hero).
   router.get("/banners", async (req, res) => {
     res.json({ items: await queries.ask(new ListLiveBannersQuery({ placement: req.query.alan })) });
+  });
+
+  // Panelden açılan ek sayfalar (yalnız yayındakiler; karar 95).
+  router.get("/pages", async (_req, res) => {
+    res.json({ items: await queries.ask(new ListPublishedCustomPagesQuery()) });
   });
 
   // Bilgilendirme sayfası: yayındaysa panelden girilen metin; yoksa 404 (istemci varsayılana döner).

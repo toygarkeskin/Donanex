@@ -308,6 +308,8 @@ export interface BannerRepository {
 
 export interface SitePageRepository {
   findForUpdate(slug: string): Promise<Row | null>;
+  /** Kayıtlı bütün sayfa adresleri (ek sayfa sınırı için). */
+  listSlugs(): Promise<string[]>;
   save(input: {
     slug: string;
     actorId: string | null;

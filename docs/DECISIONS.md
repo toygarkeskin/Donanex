@@ -1384,3 +1384,16 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
   ile mutlak yazılıyor (`vite.config.js`, `__SITE_KOKU__`). Kök verilmezse göreli kalır (yerel geliştirme). `twitter:card` artık
   `summary_large_image`. Sayfanın kendi görseli yoksa JS tarafı da bu görseli kullanıyor (ürün sayfası kendi görselini koymaya devam eder).
 - **Sınır:** Görsel "Inter" yerine sistemdeki Segoe UI ile çizildi (kurumsal kimlikte Inter dosyası paketlenmemiş).
+
+## 95. Panelden ek bilgi sayfası
+
+- Yeni bir bilgi sayfası (örneğin "Kargo bilgisi") açmak kod değişikliği istiyordu (`SITE_PAGE_SLUGS` sabit listesi). Artık
+  Yönetim → Sayfalar → **Yeni sayfa** ile adres verilip aynı düzenleyiciyle (sürüm kilidi, değişmez geçmiş, denetim kaydı) yazılıyor.
+- **Adres:** vitrinde `/sayfa/<adres>`; uygulama rotalarıyla (sepet, giriş, yönetim...) çakışamaz. 3–40 karakter, küçük harf/rakam/tire;
+  Türkçe karakter yok (paylaşılan bağlantı bozulmasın). Sabit dokuz adres ek sayfa olarak açılamaz. Adres sonradan değişmez.
+- **Sınır ve silme:** en çok 50 ek sayfa (kayıt anında, aynı işlem içinde sayılır). Silme yok: hukuki/kurumsal metinde "hangi sürüm ne
+  zaman yayındaydı" geçmişi kaybolmasın. Taslağa almak sayfayı vitrinden, site haritasından ve kenar listesinden hemen kaldırır.
+- **Vitrin:** yalnız yayındaki ek sayfalar `GET /api/pages` ile listelenir (yönetim alanları dışarı çıkmaz); site haritasına eklenir;
+  bilgi sayfalarının "Diğer sayfalar" listesinde görünür. Yayında olmayan adres "Sayfa bulunamadı" gösterir ve dizine kapalıdır.
+- **Sınır:** yönetim ekranı tarayıcıda denenmedi (yönetici girişi gerekir; giriş SQL ile verilmez). Sunucu uçları entegrasyon testiyle,
+  ekranlar derlemeyle doğrulandı; vitrin rotası ayrıca tarayıcıda denendi.

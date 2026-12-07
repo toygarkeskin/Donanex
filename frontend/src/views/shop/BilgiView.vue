@@ -6,6 +6,7 @@ import { PROJE, BOS_NOT, SIRKET_SATIRLARI, sirketDegeri } from "../../content/si
 import { footerAyari, footerYukle } from "../../lib/footerAyari";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
+import EmptyState from "../../components/EmptyState.vue";
 import { api } from "../../lib/api";
 import { sayfayiTanimla, yapilandirilmisVeri } from "../../lib/sayfaBilgisi";
 import { metniBolumlereCevir } from "../../lib/sayfaMetni";
@@ -20,7 +21,9 @@ import { metniBolumlereCevir } from "../../lib/sayfaMetni";
  * uzayınca satırlar 150 karaktere çıkıyor ve göz satır başını kaybediyor.
  */
 const props = defineProps({
-  anahtar: { type: String, required: true }
+  anahtar: { type: String, required: true },
+  // Panelden açılan ek sayfa (/sayfa/<adres>, karar 95): koddaki varsayılan metni yok.
+  ozel: { type: Boolean, default: false }
 });
 
 // İletişim bilgisi footer ile aynı kaynaktan (panelden yönetilir; panel boşsa şirket bilgisi, o da boşsa görünmez).
@@ -33,10 +36,12 @@ const iletisim = computed(() => footerAyari.value.contact);
  * kendi metnidir: "örnek metin" uyarısı yalnızca varsayılanda çıkar.
  */
 const yayinda = ref(null);
+const yuklendi = ref(false);
 watch(
   () => props.anahtar,
   async (anahtar) => {
     yayinda.value = null;
+    yuklendi.value = false;
     try {
       const veri = await api.get(`/pages/${anahtar}`);
       if (anahtar !== props.anahtar) return;
@@ -46,12 +51,19 @@ watch(
       sayfayiTanimla(veri.title, veri.description || undefined);
     } catch {
       yayinda.value = null;
+    } finally {
+      if (anahtar === props.anahtar) yuklendi.value = true;
     }
   },
   { immediate: true }
 );
 
-const varsayilan = computed(() => BILGI_SAYFALARI[props.anahtar]);
+const varsayilan = computed(() => (props.ozel ? null : BILGI_SAYFALARI[props.anahtar]));
+// Ek sayfa yayında değilse (ya da hiç yoksa) "bulunamadı" gösterilir.
+const bulunamadi = computed(() => props.ozel && yuklendi.value && !yayinda.value);
+watch(bulunamadi, (yok) => {
+  if (yok) sayfayiTanimla("Sayfa bulunamadı", undefined, { indeksle: false });
+});
 const sayfa = computed(() =>
   yayinda.value
     ? {
@@ -85,17 +97,38 @@ watch(
   { immediate: true }
 );
 
-/** Kenardaki "diğer sayfalar" listesi: bulunduğumuz sayfa hariç. */
-const digerleri = computed(() =>
-  BILGI_ROTALARI.filter((r) => r.anahtar !== props.anahtar).map((r) => ({
-    ad: r.ad,
+/*
+ * Kenardaki "diğer sayfalar" listesi: bulunduğumuz sayfa hariç. Sabit sayfalar
+ * ve panelden açılıp yayınlanan ek sayfalar (taslaklar sunucudan hiç gelmez).
+ */
+const ekSayfalar = ref([]);
+api
+  .get("/pages")
+  .then((veri) => (ekSayfalar.value = Array.isArray(veri?.items) ? veri.items : []))
+  .catch(() => (ekSayfalar.value = []));
+const digerleri = computed(() => [
+  ...BILGI_ROTALARI.filter((r) => r.anahtar !== props.anahtar).map((r) => ({
+    anahtar: r.anahtar,
+    to: { name: r.ad },
     baslik: BILGI_SAYFALARI[r.anahtar].baslik
-  }))
-);
+  })),
+  ...ekSayfalar.value
+    .filter((s) => s.slug !== props.anahtar)
+    .map((s) => ({ anahtar: s.slug, to: { name: "info-custom", params: { anahtar: s.slug } }, baslik: s.title }))
+]);
 </script>
 
 <template>
-  <div v-if="sayfa" class="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-10">
+  <EmptyState
+    v-if="bulunamadi"
+    icon="arama"
+    baslik-etiketi="h1"
+    title="Sayfa bulunamadı"
+    description="Bu sayfa kaldırılmış ya da henüz yayınlanmamış olabilir."
+  >
+    <RouterLink :to="{ name: 'home' }" class="btn-primary">Ana sayfaya dön</RouterLink>
+  </EmptyState>
+  <div v-else-if="sayfa" class="lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-10">
     <article class="min-w-0 max-w-3xl">
       <header class="mb-6">
         <h1 class="text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">{{ sayfa.baslik }}</h1>
@@ -172,9 +205,9 @@ const digerleri = computed(() =>
     >
       <p class="text-xs font-semibold uppercase tracking-wide text-ink-400">Diğer sayfalar</p>
       <ul class="mt-2 lg:mt-3 lg:space-y-1">
-        <li v-for="d in digerleri" :key="d.ad" class="border-t border-ink-200 first:border-t-0 lg:border-t-0">
+        <li v-for="d in digerleri" :key="d.anahtar" class="border-t border-ink-200 first:border-t-0 lg:border-t-0">
           <RouterLink
-            :to="{ name: d.ad }"
+            :to="d.to"
             class="block py-2.5 text-sm text-ink-600 hover:text-ink-900 lg:rounded-lg lg:px-2 lg:py-1.5 lg:hover:bg-ink-100"
           >
             {{ d.baslik }}

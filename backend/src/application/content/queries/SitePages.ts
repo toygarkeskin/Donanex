@@ -2,7 +2,7 @@
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
 import { NotFoundError } from "../../../domain/shared/errors";
-import { SITE_PAGE_SLUGS, requireSitePageSlug } from "../../../domain/content/SitePage";
+import { SITE_PAGE_SLUGS, isCustomSitePageSlug, requireSitePageSlug, sitePagePath } from "../../../domain/content/SitePage";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, ContentReadModel, Row } from "../../shared/contracts";
 
@@ -51,11 +51,19 @@ export class ListSitePagesAdminHandler implements Handler<ListSitePagesAdminQuer
 
   async handle(_query: ListSitePagesAdminQuery, context: UseCaseContext = {}): Promise<Row[]> {
     assertCan(context, "content:manage");
-    const kayitlar = new Map((await this.readModel.listPages()).map((p) => [String(p.slug), p]));
-    return SITE_PAGE_SLUGS.map((slug) => {
+    const tumu = await this.readModel.listPages();
+    const kayitlar = new Map(tumu.map((p) => [String(p.slug), p]));
+    const sabitler = SITE_PAGE_SLUGS.map((slug) => {
       const k = kayitlar.get(slug);
-      return k ? { ...k } : { slug, title: null, status: "default", version: 0, publishedAt: null, updatedAt: null };
+      const satir = k ? { ...k } : { slug, title: null, status: "default", version: 0, publishedAt: null, updatedAt: null };
+      return { ...satir, custom: false, path: sitePagePath(slug) };
     });
+    // Ek sayfalar (karar 95) sabitlerin ardından, adrese göre sıralı.
+    const ekler = tumu
+      .filter((p) => isCustomSitePageSlug(p.slug))
+      .sort((a, b) => String(a.slug).localeCompare(String(b.slug)))
+      .map((p) => ({ ...p, custom: true, path: sitePagePath(String(p.slug)) }));
+    return [...sabitler, ...ekler];
   }
 }
 
@@ -81,5 +89,33 @@ export class GetSitePageAdminHandler implements Handler<GetSitePageAdminQuery, R
     const sayfa = await this.readModel.getPage(slug);
     const gecmis = sayfa ? await this.readModel.listPageRevisions(slug) : [];
     return { page: sayfa ?? { slug, title: null, description: "", body: "", status: "default", version: 0 }, revisions: gecmis };
+  }
+}
+
+/**
+ * Vitrin: yayındaki EK sayfalar (karar 95). Site haritası ve "diğer sayfalar"
+ * listesi bunu kullanır; taslaktaki sayfa hiçbir yerde görünmez.
+ */
+export class ListPublishedCustomPagesQuery extends Query {}
+
+export class ListPublishedCustomPagesHandler implements Handler<ListPublishedCustomPagesQuery, Row[]> {
+  private readonly readModel: ContentReadModel;
+  private readonly cache: Cache;
+
+  constructor({ contentReadModel, cache }: { contentReadModel: ContentReadModel; cache: Cache }) {
+    this.readModel = contentReadModel;
+    this.cache = cache;
+  }
+
+  async handle(): Promise<Row[]> {
+    const key = "content:pages:custom";
+    const onbellekte = await this.cache.get<Row[]>(key);
+    if (onbellekte) return onbellekte;
+    const liste = (await this.readModel.listPages())
+      .filter((p) => p.status === "published" && isCustomSitePageSlug(p.slug))
+      .sort((a, b) => String(a.title).localeCompare(String(b.title), "tr"))
+      .map((p) => ({ slug: p.slug, title: p.title, path: sitePagePath(String(p.slug)), updatedAt: p.updatedAt }));
+    await this.cache.set(key, liste, 60);
+    return liste;
   }
 }

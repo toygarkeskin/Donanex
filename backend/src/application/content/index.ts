@@ -33,6 +33,7 @@ export = defineContext({
     GetPublishedPage: SitePageQueries,
     ListSitePagesAdmin: SitePageQueries,
     GetSitePageAdmin: SitePageQueries,
+    ListPublishedCustomPages: SitePageQueries,
     GetPublishedSiteSetting: SiteSettingQueries,
     GetSiteSettingAdmin: SiteSettingQueries
   }

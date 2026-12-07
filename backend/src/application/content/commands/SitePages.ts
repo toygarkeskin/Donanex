@@ -2,7 +2,13 @@
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ConflictError, ValidationError } from "../../../domain/shared/errors";
-import { requireSitePageSlug, validateSitePage, type SitePageInput } from "../../../domain/content/SitePage";
+import {
+  CUSTOM_PAGE_LIMIT,
+  isCustomSitePageSlug,
+  requireSitePageSlug,
+  validateSitePage,
+  type SitePageInput
+} from "../../../domain/content/SitePage";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -10,6 +16,10 @@ import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
  * Bilgilendirme sayfası kaydı (platform; content:manage). Kayıt yoksa ilk kayıt
  * "sürüm 0" ile açar; varsa sürüm eşleşmezse 409. Her kayıt değişmez geçmişe
  * ve denetim kaydına yazılır; vitrin önbelleği hemen temizlenir.
+ *
+ * Ek sayfa (karar 95): kurala uyan yeni bir adresle ilk kayıt sayfayı açar.
+ * En çok CUSTOM_PAGE_LIMIT ek sayfa; silme yok (geçmiş korunur), taslağa
+ * almak sayfayı vitrinden kaldırır.
  */
 export class SaveSitePageCommand extends Command {
   readonly slug: unknown;
@@ -45,6 +55,12 @@ export class SaveSitePageHandler implements Handler<SaveSitePageCommand, Row, Us
         throw new ConflictError("Sayfa siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       }
       if (!mevcut && expected !== 0) throw new ConflictError("Sayfa kaydı bulunamadı; sayfayı yenileyin.");
+      if (!mevcut && isCustomSitePageSlug(slug)) {
+        const ekler = (await sitePages.listSlugs()).filter((s) => isCustomSitePageSlug(s));
+        if (ekler.length >= CUSTOM_PAGE_LIMIT) {
+          throw new ValidationError(`En fazla ${CUSTOM_PAGE_LIMIT} ek sayfa açılabilir; kullanılmayanı taslağa alıp yeniden düzenleyin.`);
+        }
+      }
       const row = await sitePages.save({ slug, actorId: context.actorId ?? null, expectedVersion: expected, data: details });
       if (!row) throw new ConflictError("Sayfa siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({

@@ -11,7 +11,8 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
 /*
- * Bilgilendirme sayfaları (platform). Adresler sabit; metin düz yazı olarak
+ * Bilgilendirme sayfaları (platform). Dokuz sabit adres koddadır; "Yeni sayfa"
+ * ile /sayfa/<adres> altında ek sayfa açılır (karar 95). Metin düz yazı olarak
  * girilir (HTML değil). Kayıt yoksa ya da taslaksa vitrin koddaki varsayılan
  * metni gösterir. Her kayıt geçmişe düşer; eski sürüm forma geri yüklenip
  * yeni sürüm olarak kaydedilebilir.
@@ -40,7 +41,29 @@ const tasi = (i, yon) => {
 const DURUM = { default: "Varsayılan metin", draft: "Taslak", published: "Yayında" };
 
 function varsayilanBaslik(slug) {
-  return BILGI_SAYFALARI[slug]?.baslik ?? slug;
+  return BILGI_SAYFALARI[slug]?.baslik ?? items.value.find((s) => s.slug === slug)?.title ?? slug;
+}
+
+const ADRES_KURALI = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const yeniAdres = ref("");
+const yeniAcik = ref(false);
+const yeniHata = ref("");
+
+/** Ek sayfa: adres kurala uyuyorsa boş formla düzenleyici açılır; ilk kayıt sayfayı oluşturur. */
+async function yeniSayfa() {
+  const adres = yeniAdres.value.trim();
+  yeniHata.value = "";
+  if (adres.length < 3 || adres.length > 40 || !ADRES_KURALI.test(adres)) {
+    yeniHata.value = "Adres 3–40 karakter; küçük harf, rakam ve tire olmalı (Türkçe karakter yok). Örnek: kargo-bilgisi";
+    return;
+  }
+  if (items.value.some((s) => s.slug === adres)) {
+    yeniHata.value = "Bu adreste zaten bir sayfa var; listeden düzenleyin.";
+    return;
+  }
+  await duzenle(adres);
+  yeniAcik.value = false;
+  yeniAdres.value = "";
 }
 
 async function load() {
@@ -59,7 +82,7 @@ async function duzenle(slug) {
   if (page.version === 0) {
     // Kayıt yok: koddaki metin başlangıç olarak forma konur; yayınlanana kadar vitrin değişmez.
     Object.assign(form, {
-      title: varsayilan?.baslik ?? slug,
+      title: varsayilan?.baslik ?? "",
       description: varsayilan?.aciklama ?? "",
       body: bolumleriMetneCevir(varsayilan?.bolumler),
       status: "draft",
@@ -68,7 +91,7 @@ async function duzenle(slug) {
   } else {
     Object.assign(form, { title: page.title, description: page.description, body: page.body, status: page.status, version: page.version });
   }
-  editing.value = { slug, ornek: Boolean(varsayilan?.ornekMetin) };
+  editing.value = { slug, ornek: Boolean(varsayilan?.ornekMetin), ozel: !varsayilan };
   sssHazirla();
 }
 
@@ -113,11 +136,32 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Sayfalar" description="Hakkımızda, KVKK, SSS gibi bilgilendirme sayfalarının metni." />
+    <PageHeader title="Sayfalar" description="Hakkımızda, KVKK, SSS gibi bilgilendirme sayfalarının metni.">
+      <template #actions>
+        <button v-if="!editing" type="button" class="btn-primary" @click="yeniAcik = !yeniAcik">Yeni sayfa</button>
+      </template>
+    </PageHeader>
+
+    <form v-if="yeniAcik && !editing" class="card mt-4 flex max-w-3xl flex-wrap items-end gap-3 p-5" @submit.prevent="yeniSayfa">
+      <FormField
+        id="sy-yeni"
+        label="Sayfa adresi"
+        hint="Sayfa /sayfa/<adres> altında yayınlanır; adres sonradan değişmez. Footer ya da üst menüden bu adrese bağlantı verebilirsiniz."
+        :error="yeniHata"
+        class="min-w-64 flex-1"
+      >
+        <div class="flex items-center gap-1">
+          <span class="text-sm text-ink-500">/sayfa/</span>
+          <input id="sy-yeni" v-model="yeniAdres" class="field" maxlength="40" placeholder="kargo-bilgisi" autocomplete="off" />
+        </div>
+      </FormField>
+      <button type="submit" class="btn-primary">Oluştur</button>
+      <button type="button" class="btn-secondary" @click="yeniAcik = false">Vazgeç</button>
+    </form>
 
     <form v-if="editing" class="card mt-4 max-w-3xl space-y-4 p-5" @submit.prevent="kaydet">
       <h2 class="text-base font-semibold text-ink-900">{{ varsayilanBaslik(editing.slug) }}</h2>
-      <p class="text-xs text-ink-500">Adres: /{{ editing.slug }} (değişmez)</p>
+      <p class="text-xs text-ink-500">Adres: {{ editing.ozel ? "/sayfa/" : "/" }}{{ editing.slug }} (değişmez)</p>
       <AlertBox v-if="editing.ornek" tone="warn">
         Koddaki varsayılan metin örnektir. Hukuki sayfalarda (KVKK, gizlilik, çerez, mesafeli satış, iptal-iade) gerçek
         şirket bilgilerini ve hukuki metni sorumlu kişi girmelidir; yayınlamadan önce hukuk danışmanından geçirin.
@@ -154,7 +198,11 @@ onMounted(load);
       >
         <textarea id="sy-metin" v-model="form.body" class="field font-mono text-sm" rows="18" maxlength="30000" required />
       </FormField>
-      <FormField id="sy-durum" label="Durum" hint="Taslakta vitrin koddaki varsayılan metni göstermeye devam eder.">
+      <FormField
+        id="sy-durum"
+        label="Durum"
+        :hint="editing.ozel ? 'Taslaktaki ek sayfa vitrinde, site haritasında ve sayfa listesinde görünmez.' : 'Taslakta vitrin koddaki varsayılan metni göstermeye devam eder.'"
+      >
         <select id="sy-durum" v-model="form.status" class="field">
           <option value="draft">Taslak</option>
           <option value="published">Yayında</option>
@@ -193,7 +241,7 @@ onMounted(load);
           <tr v-for="s in items" :key="s.slug">
             <td>
               <p class="font-medium text-ink-900">{{ varsayilanBaslik(s.slug) }}</p>
-              <p class="text-xs text-ink-500">/{{ s.slug }}</p>
+              <p class="text-xs text-ink-500">{{ s.path ?? "/" + s.slug }}<span v-if="s.custom"> · ek sayfa</span></p>
             </td>
             <td>{{ DURUM[s.status] ?? s.status }}</td>
             <td class="text-ink-600">{{ s.updatedAt ? new Date(s.updatedAt).toLocaleString("tr-TR") : "—" }}</td>
