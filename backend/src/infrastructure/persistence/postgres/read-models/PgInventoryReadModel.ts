@@ -96,7 +96,11 @@ export class PgInventoryReadModel implements InventoryReadModel {
       `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.created_at AS "createdAt", o.ordered_at AS "orderedAt",
               s.id AS "supplierId", s.name AS supplier,
               (SELECT COUNT(*)::int FROM purchase_order_items i WHERE i.order_id = o.id) AS "lineCount",
-              ${money("(SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) FROM purchase_order_items i WHERE i.order_id = o.id)")} AS total
+              ${money(`(SELECT (t.ara - ROUND(t.ara * o.discount_percent / 100.0)::bigint)
+                              + ROUND((t.ara - ROUND(t.ara * o.discount_percent / 100.0)::bigint) * o.vat_percent / 100.0)::bigint
+                       FROM (SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0)::bigint AS ara
+                             FROM purchase_order_items i WHERE i.order_id = o.id) t)`)} AS total,
+              o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent"
        ${from}
        ORDER BY o.created_at DESC
        LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
@@ -108,7 +112,7 @@ export class PgInventoryReadModel implements InventoryReadModel {
   async getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null> {
     const { rows } = await this.db.query(
       `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.created_at AS "createdAt",
-              o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
+              o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent", o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
        FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id
        WHERE o.store_id = $1 AND (o.id = $2 OR o.reference = $3)`,
       [storeId, ref.id, ref.number]

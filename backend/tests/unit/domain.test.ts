@@ -10,6 +10,7 @@ import { isUuid, isEmail, isPhone, slugify, requireQuantity } from "../../src/do
 import { ValidationError, ConflictError, ForbiddenError } from "../../src/domain/shared/errors";
 
 import { MAX_GALLERY, Product, ProductStatus } from "../../src/domain/catalog/Product";
+import { purchaseOrderTotals, validatePurchaseOrder } from "../../src/domain/catalog/PurchaseOrder";
 import { Order } from "../../src/domain/ordering/Order";
 import {
   OrderStatus,
@@ -447,4 +448,15 @@ test("scope istemcinin izin verdiğiyle kesişir", () => {
   assert.equal(resolveScope(client, undefined), "openid shop", "boş istek istemcinin tamamını verir");
   assert.throws(() => resolveScope(client, "admin"), ValidationError);
   assert.throws(() => resolveScope(client, "uydurma"), /Bilinmeyen/);
+});
+
+test("Satın alma siparişi toplamı: iskonto sonra KDV, kuruşa yuvarlanır; geçersiz oran reddedilir", () => {
+  assert.deepEqual(purchaseOrderTotals(100000, 10, 20), { subtotalCents: 100000, discountCents: 10000, netCents: 90000, vatCents: 18000, totalCents: 108000 });
+  assert.equal(purchaseOrderTotals(100000, 0, 0).totalCents, 100000, "oransız: değişmez");
+  assert.equal(purchaseOrderTotals(1001, 10, 1).totalCents, 901 + 9, "yuvarlama kuruşa");
+  const kalem = { supplierId: "7b0a1c2e-1111-4222-8333-444455556666", items: [{ productId: "7b0a1c2e-1111-4222-8333-444455556667", quantity: 1, unitCost: "5" }] };
+  const simdi = new Date("2026-12-07T00:00:00Z");
+  assert.throws(() => validatePurchaseOrder({ ...kalem, vatPercent: 8 }, simdi), /KDV/);
+  assert.throws(() => validatePurchaseOrder({ ...kalem, discountPercent: 60 }, simdi), /İskonto/);
+  assert.equal(validatePurchaseOrder({ ...kalem, vatPercent: "20", discountPercent: 5 }, simdi).vatPercent, 20);
 });

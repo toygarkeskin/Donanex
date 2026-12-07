@@ -103,10 +103,10 @@ export class PgInventoryRepository implements InventoryRepository {
     input: PurchaseOrderInput & { id: string; storeId: string; reference: string; createdBy: string | null }
   ): Promise<Row> {
     const { rows } = await this.db.query(
-      `INSERT INTO purchase_orders (id, store_id, reference, supplier_id, expected_date, note, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO purchase_orders (id, store_id, reference, supplier_id, expected_date, note, created_by, discount_percent, vat_percent)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id, reference, status, created_at AS "createdAt"`,
-      [input.id, input.storeId, input.reference, input.supplierId, input.expectedDate, input.note, input.createdBy]
+      [input.id, input.storeId, input.reference, input.supplierId, input.expectedDate, input.note, input.createdBy, input.discountPercent, input.vatPercent]
     );
     await this.writePurchaseOrderItems(input.id, input);
     return rows[0];
@@ -132,8 +132,8 @@ export class PgInventoryRepository implements InventoryRepository {
 
   async replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void> {
     await this.db.query(
-      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, updated_at = NOW() WHERE id = $1`,
-      [id, input.supplierId, input.expectedDate, input.note]
+      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, discount_percent = $5, vat_percent = $6, updated_at = NOW() WHERE id = $1`,
+      [id, input.supplierId, input.expectedDate, input.note, input.discountPercent, input.vatPercent]
     );
     await this.db.query("DELETE FROM purchase_order_items WHERE order_id = $1", [id]);
     await this.writePurchaseOrderItems(id, input);

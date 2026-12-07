@@ -33,6 +33,27 @@ export interface PurchaseOrderInput {
   readonly note: string | null;
   readonly items: readonly ReceiptItemInput[];
   readonly totalCostCents: number;
+  /** İskonto yüzdesi (0–50) ve KDV oranı (0, 1, 10, 20). */
+  readonly discountPercent: number;
+  readonly vatPercent: number;
+}
+
+export const KDV_ORANLARI = [0, 1, 10, 20] as const;
+export const AZAMI_ISKONTO = 50;
+
+/** Ara toplam − iskonto + KDV (iskontolu tutar üzerinden); kuruşa yuvarlanır. */
+export function purchaseOrderTotals(subtotalCents: number, discountPercent: number, vatPercent: number) {
+  const discountCents = Math.round((subtotalCents * discountPercent) / 100);
+  const netCents = subtotalCents - discountCents;
+  const vatCents = Math.round((netCents * vatPercent) / 100);
+  return { subtotalCents, discountCents, netCents, vatCents, totalCents: netCents + vatCents };
+}
+
+function tamSayi(value: unknown, ad: string, izinli: (n: number) => boolean, mesaj: string): number {
+  if (value === undefined || value === null || value === "") return 0;
+  const n = Number(value);
+  if (!Number.isInteger(n) || !izinli(n)) throw new ValidationError(`${ad} ${mesaj}`);
+  return n;
 }
 
 /** "2026-12-24" biçimi; geçmiş tarih olmaz, en fazla bir yıl sonrası. */
@@ -58,7 +79,9 @@ export function validatePurchaseOrder(data: Record<string, unknown> | null | und
     expectedDate: beklenenTarih(d.expectedDate, now),
     note: optionalText(d.note, "Not", 500),
     items: kalemler.items,
-    totalCostCents: kalemler.totalCostCents
+    totalCostCents: kalemler.totalCostCents,
+    discountPercent: tamSayi(d.discountPercent, "İskonto", (n) => n >= 0 && n <= AZAMI_ISKONTO, `0 ile ${AZAMI_ISKONTO} arasında tam sayı olmalı.`),
+    vatPercent: tamSayi(d.vatPercent, "KDV oranı", (n) => (KDV_ORANLARI as readonly number[]).includes(n), `şunlardan biri olmalı: ${KDV_ORANLARI.join(", ")}.`)
   });
 }
 

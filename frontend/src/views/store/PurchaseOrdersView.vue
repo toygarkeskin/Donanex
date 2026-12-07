@@ -79,7 +79,15 @@ async function kalaniKabulEt() {
 const formAcik = ref(false);
 const duzenlenen = ref(null);
 const hata = ref("");
-const yeni = reactive({ supplierId: "", expectedDate: "", note: "" });
+const yeni = reactive({ supplierId: "", expectedDate: "", note: "", discountPercent: 0, vatPercent: 0 });
+const KDV = [0, 1, 10, 20];
+/** Ara toplam − iskonto + KDV (iskontolu tutar üzerinden); sunucudaki hesapla aynı. */
+function dokum(araCents, iskonto, kdv) {
+  const isk = Math.round((araCents * (Number(iskonto) || 0)) / 100);
+  const net = araCents - isk;
+  const vergi = Math.round((net * (Number(kdv) || 0)) / 100);
+  return { ara: araCents, isk, net, vergi, toplam: net + vergi };
+}
 const satirlar = ref([]);
 const arama = ref("");
 const adaylar = ref([]);
@@ -114,7 +122,7 @@ function satirEkle(p) {
 
 function yeniAc() {
   duzenlenen.value = null;
-  Object.assign(yeni, { supplierId: "", expectedDate: "", note: "" });
+  Object.assign(yeni, { supplierId: "", expectedDate: "", note: "", discountPercent: 0, vatPercent: 0 });
   satirlar.value = [];
   hata.value = "";
   formAcik.value = true;
@@ -123,7 +131,7 @@ function yeniAc() {
 function taslakDuzenle() {
   const o = secili.value;
   duzenlenen.value = o.id;
-  Object.assign(yeni, { supplierId: o.supplierId, expectedDate: o.expectedDate ?? "", note: o.note ?? "" });
+  Object.assign(yeni, { supplierId: o.supplierId, expectedDate: o.expectedDate ?? "", note: o.note ?? "", discountPercent: o.discountPercent ?? 0, vatPercent: o.vatPercent ?? 0 });
   satirlar.value = o.items.map((k) => ({ productId: k.productId, name: k.name, quantity: k.ordered, unitCost: String((k.unitCost.cents ?? 0) / 100) }));
   hata.value = "";
   formAcik.value = true;
@@ -139,6 +147,8 @@ async function kaydet() {
     supplierId: yeni.supplierId,
     expectedDate: yeni.expectedDate || undefined,
     note: yeni.note || undefined,
+    discountPercent: Number(yeni.discountPercent) || 0,
+    vatPercent: Number(yeni.vatPercent) || 0,
     items: satirlar.value.map((s) => ({ productId: s.productId, quantity: Number(s.quantity), unitCost: String(s.unitCost).replace(",", ".") }))
   };
   try {
@@ -197,7 +207,18 @@ watch([storeId, durum], yukle);
           </tr>
         </tbody>
       </table>
-      <p v-if="satirlar.length" class="text-sm text-ink-700">Toplam: <strong>{{ money(toplam) }}</strong></p>
+      <div class="grid gap-4 sm:grid-cols-3">
+        <FormField id="so-isk" label="İskonto (%)" hint="0–50, tam sayı">
+          <input id="so-isk" v-model.number="yeni.discountPercent" type="number" min="0" max="50" step="1" class="field" />
+        </FormField>
+        <FormField id="so-kdv" label="KDV oranı">
+          <select id="so-kdv" v-model.number="yeni.vatPercent" class="field"><option v-for="k in KDV" :key="k" :value="k">%{{ k }}</option></select>
+        </FormField>
+      </div>
+      <p v-if="satirlar.length" class="text-sm text-ink-700">
+        Ara toplam {{ money(toplam) }} · İskonto −{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).isk) }} · KDV +{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).vergi) }} ·
+        Toplam: <strong>{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).toplam) }}</strong>
+      </p>
       <div class="flex gap-2">
         <button type="submit" class="btn-primary">Taslağı kaydet</button>
         <button type="button" class="btn-secondary" @click="formAcik = false">Vazgeç</button>
@@ -238,6 +259,10 @@ watch([storeId, durum], yukle);
           <tr v-for="k in secili.items" :key="k.productId"><td class="py-2">{{ k.name }}</td><td class="py-2">{{ k.ordered }}</td><td class="py-2">{{ k.received }}</td><td class="py-2">{{ k.remaining }}</td><td class="py-2">{{ money(k.unitCost) }}</td></tr>
         </tbody>
       </table>
+      <p class="text-sm text-ink-700">
+        İskonto %{{ secili.discountPercent }} · KDV %{{ secili.vatPercent }} ·
+        Toplam <strong>{{ money(dokum(secili.items.reduce((t, k) => t + k.ordered * (k.unitCost.cents ?? 0), 0), secili.discountPercent, secili.vatPercent).toplam) }}</strong>
+      </p>
       <p v-if="secili.receipts.length" class="text-sm text-ink-600">Bağlı kabuller: {{ secili.receipts.map((r) => r.reference).join(", ") }}</p>
       <div class="flex flex-wrap gap-2">
         <template v-if="secili.status === 'draft'">

@@ -5662,6 +5662,38 @@ test("sadakat puanı ödemede kullanılır: platform karşılar (mağaza payı d
   assert.ok(son.items.some((x: Row) => x.reason === "restored" && x.points === 100));
 });
 
+test("satın alma siparişi: iskonto ve KDV toplamı belirler, taslakta güncellenir, geçersiz oran reddedilir", opts, async () => {
+  const a = await denemeUrunu("40.00", 0);
+  const { magazaci, storeId } = a;
+  const yol = `/api/stores/${storeId}`;
+  const ted = await magazaci.post(`${yol}/suppliers`, { name: `KDV Tedarikçi ${Date.now()}` });
+  const kalemler = [{ productId: a.urun.id, quantity: 10, unitCost: "100" }];
+  const gov = (ek: Row) => ({ supplierId: ted.data.id, items: kalemler, ...ek });
+
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, gov({ vatPercent: 18 }))).status, 400, "18 geçerli KDV oranı değil");
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, gov({ discountPercent: 51 }))).status, 400);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, gov({ discountPercent: 2.5 }))).status, 400);
+
+  // 1000 TL − %10 iskonto = 900; + %20 KDV = 1080.
+  const po = await magazaci.post(`${yol}/purchase-orders`, gov({ discountPercent: 10, vatPercent: 20 }));
+  assert.equal(po.status, 201, JSON.stringify(po.data));
+  const liste = (await magazaci.get(`${yol}/purchase-orders`)).data.items as Row[];
+  const satir = liste.find((x) => x.id === po.data.id)!;
+  assert.equal(satir.total.cents, 108000);
+  assert.equal(satir.discountPercent, 10);
+  assert.equal(satir.vatPercent, 20);
+  const detay = (await magazaci.get(`${yol}/purchase-orders/${po.data.id}`)).data;
+  assert.equal(detay.vatPercent, 20);
+
+  // Taslakta güncellenir; oransız eski sipariş toplamı değişmez (varsayılan 0).
+  const guncel = await magazaci.put(`${yol}/purchase-orders/${po.data.id}`, gov({ vatPercent: 10 }));
+  assert.equal(guncel.status, 200, JSON.stringify(guncel.data));
+  const yeniListe = (await magazaci.get(`${yol}/purchase-orders`)).data.items as Row[];
+  assert.equal(yeniListe.find((x) => x.id === po.data.id)!.total.cents, 110000, "iskonto sıfırlandı, KDV %10: 1000 + 100");
+  const sade = await magazaci.post(`${yol}/purchase-orders`, gov({}));
+  assert.equal((await magazaci.get(`${yol}/purchase-orders`)).data.items.find((x: Row) => x.id === sade.data.id).total.cents, 100000);
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
