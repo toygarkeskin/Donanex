@@ -4,7 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ConflictError, ValidationError } from "../../../domain/shared/errors";
 import { Order, type LockedProduct } from "../../../domain/ordering/Order";
 import type { CartLine } from "../../../domain/ordering/Cart";
-import type { MoneyView } from "../../../domain/shared/Money";
+import { Money, type MoneyView } from "../../../domain/shared/Money";
 import type { OrderStatusKind } from "../../../domain/ordering/OrderStatus";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { resolveCart } from "../services/resolveCart";
@@ -35,6 +35,9 @@ export interface PlacedOrderView {
   /** Kupon indirimi (yoksa sıfır). */
   readonly discount: MoneyView;
   readonly couponCode: string | null;
+  /** Ödemede kullanılan sadakat puanı ve karşılığı indirim (toplam bunu zaten düşmüş). */
+  readonly loyaltyPointsUsed: number;
+  readonly loyaltyDiscount: MoneyView;
   readonly status: OrderStatusKind;
   /** Takip kodu YALNIZCA bu yanıtta açık olarak döner; veritabanında özeti durur. */
   readonly trackingCode: string;
@@ -73,6 +76,7 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
   private readonly clock: Clock;
   private readonly cache: Cache;
   private readonly platformCommissionBps: number;
+  private readonly paymentsMode: string;
 
   constructor({
     unitOfWork,
@@ -80,7 +84,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     ids,
     clock,
     cache,
-    platformCommissionBps
+    platformCommissionBps,
+    paymentsMode
   }: {
     unitOfWork: UnitOfWork;
     opaqueTokens: OpaqueTokens;
@@ -88,8 +93,10 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     clock: Clock;
     cache: Cache;
     platformCommissionBps?: number;
+    paymentsMode?: string;
   }) {
     this.platformCommissionBps = platformCommissionBps ?? 0;
+    this.paymentsMode = paymentsMode ?? "simulated";
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
     this.ids = ids;
@@ -160,6 +167,27 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         const indirim = couponDiscountCents(kupon, paket!.subtotal.cents);
         draft = Order.applyCoupon(draft, { storeId: kupon.storeId, code: kupon.code, discountCents: indirim });
         if (indirim > 0) kullanilan = { couponId: kupon.id, storeId: kupon.storeId, discountCents: indirim };
+      }
+
+      /*
+       * Sadakat puanı (checkout.loyaltyPoints, isteğe bağlı tam sayı). Kupondan
+       * sonra uygulanır; indirimi platform karşılar. Kullanıcı satırı kilitli
+       * okunur: aynı puan iki siparişte harcanamaz (tetikleyici de denetler).
+       * Kartlı ödeme (iyzico) açıkken kapalı: sağlayıcıya bölünmüş tutar
+       * doğrulanmadan puan indirimi gönderilmez.
+       */
+      const puanGirdisi = (checkout as Row | undefined)?.loyaltyPoints;
+      if (puanGirdisi !== undefined && puanGirdisi !== null && puanGirdisi !== 0) {
+        if (typeof puanGirdisi !== "number") throw new ValidationError("Kullanılacak puan geçersiz.");
+        if (this.paymentsMode === "iyzico") {
+          throw new ConflictError("Kartlı ödeme açıkken puan kullanılamıyor.", { reason: "loyalty_unavailable" });
+        }
+        if (!userId) throw new ValidationError("Puan kullanmak için giriş yapmalısınız.");
+        const bakiye = await repos.orders.lockLoyaltyBalance(userId);
+        if (puanGirdisi > bakiye) {
+          throw new ValidationError(`Yeterli puanınız yok. Bakiyeniz: ${bakiye}.`);
+        }
+        draft = Order.applyLoyalty(draft, puanGirdisi);
       }
 
       /*
@@ -251,6 +279,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         total: draft.total.toJSON(),
         discount: draft.discount.toJSON(),
         couponCode: draft.packages.find((pkg) => pkg.couponCode)?.couponCode ?? null,
+        loyaltyPointsUsed: draft.loyaltyPoints ?? 0,
+        loyaltyDiscount: (draft.loyaltyDiscount ?? Money.zero()).toJSON(),
         status: draft.status,
         trackingCode,
         packages: draft.packages.map((pkg) => ({

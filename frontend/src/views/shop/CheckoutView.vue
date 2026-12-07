@@ -51,10 +51,19 @@ const kupon = ref(null);
 const kuponHata = ref("");
 const kuponSoruluyor = ref(false);
 
-const odenecek = computed(() => {
-  const ara = Number(cart.subtotal?.cents ?? 0);
-  return ara - Number(kupon.value?.discount?.cents ?? 0);
+/*
+ * Sadakat puanı: giriş yapmış müşteri bakiyesinden harcayabilir (1 puan = 0,50 TL,
+ * kupon sonrası tutarın en çok %50'si). Sunucu yine denetler; burası önizleme.
+ */
+const puanBilgisi = ref({ balance: 0, pointValueCents: 50, maxRedeemPercent: 50 });
+const puan = ref(0);
+const kuponluTutar = computed(() => Number(cart.subtotal?.cents ?? 0) - Number(kupon.value?.discount?.cents ?? 0));
+const azamiPuan = computed(() => {
+  const tavan = Math.floor((kuponluTutar.value * puanBilgisi.value.maxRedeemPercent) / 100 / puanBilgisi.value.pointValueCents);
+  return Math.max(0, Math.min(tavan, puanBilgisi.value.balance));
 });
+const puanIndirimi = computed(() => Math.min(Math.max(0, Math.trunc(Number(puan.value) || 0)), azamiPuan.value) * puanBilgisi.value.pointValueCents);
+const odenecek = computed(() => kuponluTutar.value - puanIndirimi.value);
 const tl = (cents) => money({ cents, amount: (cents / 100).toFixed(2), currency: "TRY" });
 
 async function kuponUygula(kod = kuponGirdisi.value) {
@@ -98,6 +107,7 @@ async function submit() {
       // Ekranda gösterilen toplam: sunucuda farklıysa sipariş açılmaz.
       expectedTotalCents: cart.subtotal ? odenecek.value : null,
       couponCode: kupon.value?.code ?? null,
+      loyaltyPoints: puanIndirimi.value ? puanIndirimi.value / puanBilgisi.value.pointValueCents : undefined,
       contact: { email: form.email, fullName: form.fullName, phone: form.phone },
       shippingAddress: {
         fullName: form.fullName,
@@ -152,6 +162,11 @@ onMounted(async () => {
     form.email = auth.user.email;
     form.fullName = auth.user.fullName;
     form.phone = auth.user.phone || "";
+    try {
+      puanBilgisi.value = await api.get("/me/loyalty");
+    } catch {
+      /* puan bilgisi alınamazsa puan kullanımı gizli kalır */
+    }
     try {
       const saved = await api.get("/me/addresses");
       addresses.value = saved.items;
@@ -282,12 +297,25 @@ onMounted(async () => {
           <button type="button" class="text-xs font-semibold underline" @click="kuponKaldir">Kaldır</button>
         </div>
 
-        <div v-if="kupon" class="mt-4 space-y-1 text-sm">
+        <div v-if="auth.isSignedIn && azamiPuan > 0" class="mt-4">
+          <label for="puan" class="text-sm font-medium text-ink-700">
+            Puan kullan <span class="font-normal text-ink-500">(bakiye {{ puanBilgisi.balance }}, en çok {{ azamiPuan }})</span>
+          </label>
+          <div class="mt-1 flex gap-2">
+            <input id="puan" v-model.number="puan" type="number" min="0" :max="azamiPuan" step="1" class="field min-w-0 flex-1" />
+            <button type="button" class="btn-secondary shrink-0" @click="puan = azamiPuan">En çok</button>
+          </div>
+        </div>
+
+        <div v-if="kupon || puanIndirimi" class="mt-4 space-y-1 text-sm">
           <div class="flex justify-between text-ink-500">
             <span>Ara toplam</span><span>{{ money(cart.subtotal) }}</span>
           </div>
-          <div class="flex justify-between text-emerald-700">
+          <div v-if="kupon" class="flex justify-between text-emerald-700">
             <span>Kupon indirimi</span><span>−{{ money(kupon.discount) }}</span>
+          </div>
+          <div v-if="puanIndirimi" class="flex justify-between text-emerald-700">
+            <span>Puan indirimi</span><span>−{{ tl(puanIndirimi) }}</span>
           </div>
         </div>
         <div class="mt-3 flex items-baseline justify-between">

@@ -5595,6 +5595,73 @@ test("sadakat puanı: teslimde kazanılır (10 TL = 1 puan), iadede geri alını
   assert.deepEqual(iade.items.map((x: Row) => [x.points, x.reason]), [[-25, "reversed"], [25, "earned"]]);
 });
 
+test("sadakat puanı ödemede kullanılır: platform karşılar (mağaza payı değişmez), bakiye aşılamaz, iadede puan geri verilir, mutabakat tutar", opts, async () => {
+  const deneme = await denemeUrunu("1000.00", 20);
+  const { musteri, email } = await teslimliMusteri(deneme, "Puan Harcayan", true);
+  assert.equal((await musteri.get("/api/me/loyalty")).data.balance, 100, "1000 TL teslim = 100 puan");
+  const kural = (await musteri.get("/api/me/loyalty")).data;
+  assert.equal(kural.pointValueCents, 50);
+  assert.equal(kural.maxRedeemPercent, 50);
+
+  const iletisim = { contact: { email, fullName: "Puan Harcayan", phone: "0555 000 11 22" } };
+  await musteri.post("/api/cart/items", { productId: deneme.urun.id, quantity: 1 });
+
+  // Bakiyeyi aşan, tavanı aşan, geçersiz ve misafir istekleri reddedilir; sipariş açılmaz.
+  assert.equal((await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: 101 }))).status, 400, "bakiye 100");
+  assert.equal((await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: -5 }))).status, 400);
+  assert.equal((await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: "50" }))).status, 400);
+  const misafir = new Client(app.base);
+  await misafir.post("/api/cart/items", { productId: deneme.urun.id, quantity: 1 });
+  assert.equal((await misafir.post("/api/orders", checkout({ loyaltyPoints: 10 }))).status, 400, "misafir puan kullanamaz");
+
+  // 100 puan = 50 TL indirim; beklenen toplam da puanlı hâl.
+  const siparis = await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: 100, expectedTotalCents: 95000 }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  assert.equal(siparis.data.total.cents, 95000);
+  assert.equal(siparis.data.loyaltyPointsUsed, 100);
+  assert.equal(siparis.data.loyaltyDiscount.cents, 5000);
+  const kayit = (
+    await app.pool.query(
+      `SELECT o.total_cents, o.loyalty_discount_cents, op.subtotal_cents, op.discount_cents, op.loyalty_discount_cents AS pk, op.loyalty_points_used AS pp
+         FROM orders o JOIN order_packages op ON op.order_id = o.id WHERE o.id = $1`,
+      [siparis.data.orderId]
+    )
+  ).rows[0];
+  assert.equal(Number(kayit.total_cents), 95000);
+  assert.equal(Number(kayit.subtotal_cents) - Number(kayit.discount_cents), 100000, "mağaza net tutarı değişmez");
+  assert.equal(Number(kayit.pk), 5000);
+  assert.equal(kayit.pp, 100);
+
+  // Harcanan puan hemen düşer; aynı puan ikinci siparişte kullanılamaz.
+  const harcandi = (await musteri.get("/api/me/loyalty")).data;
+  assert.equal(harcandi.balance, 0);
+  assert.deepEqual(harcandi.items.slice(0, 1).map((x: Row) => [x.points, x.reason]), [[-100, "spent"]]);
+  await musteri.post("/api/cart/items", { productId: deneme.urun.id, quantity: 1 });
+  assert.equal((await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: 1 }))).status, 400, "bakiye bitti");
+
+  // Mutabakat: paketlerin net toplamı = ödenen + platformun karşıladığı puan indirimi.
+  const uyumsuz = await app.pool.query(
+    `SELECT 1 FROM orders o JOIN order_packages op ON op.order_id = o.id WHERE o.id = $1
+     GROUP BY o.id HAVING SUM(op.subtotal_cents - op.discount_cents) <> o.total_cents + o.loyalty_discount_cents`,
+    [siparis.data.orderId]
+  );
+  assert.equal(uyumsuz.rowCount, 0);
+
+  // Ödeme, teslim: kazanılan puan ÖDENEN tutardan (950 TL → 95 puan).
+  assert.equal((await musteri.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" })).status, 200);
+  const paketYolu = `/api/stores/${deneme.storeId}/orders/${siparis.data.orderNumber}`;
+  for (const status of ["preparing", "shipped", "delivered"]) {
+    assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status })).status, 200);
+  }
+  assert.equal((await musteri.get("/api/me/loyalty")).data.balance, 95);
+
+  // Tam iade: kazanılan 95 geri alınır, harcanan 100 geri verilir.
+  assert.equal((await deneme.magazaci.patch(`${paketYolu}/status`, { status: "refunded" })).status, 200);
+  const son = (await musteri.get("/api/me/loyalty")).data;
+  assert.equal(son.balance, 100);
+  assert.ok(son.items.some((x: Row) => x.reason === "restored" && x.points === 100));
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

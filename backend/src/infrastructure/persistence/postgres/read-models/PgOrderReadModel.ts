@@ -72,7 +72,8 @@ const PACKAGES_PUBLIC = paketler(false);
 const SUMMARY = `
   o.id, o.order_number AS "orderNumber", o.status, o.placed_at AS "placedAt",
   ${money("o.total_cents")} AS total,
-  ${money("o.discount_cents")} AS discount`;
+  ${money("o.discount_cents")} AS discount,
+  ${money("o.loyalty_discount_cents")} AS "loyaltyDiscount", o.loyalty_points_used AS "loyaltyPointsUsed"`;
 
 /**
  * Referansla eşleşme koşulu: $1 kimlik (UUID), $2 sipariş numarası.

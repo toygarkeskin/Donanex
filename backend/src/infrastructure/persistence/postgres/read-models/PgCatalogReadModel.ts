@@ -3,6 +3,7 @@
 import type { Pool } from "pg";
 import { escapeLike, money, binder, paginate } from "./sql";
 import type { CatalogReadModel, ListFilters, Row } from "../../../../application/shared/contracts";
+import { MAX_REDEEM_PERCENT, POINT_VALUE_CENTS } from "../../../../domain/ordering/Loyalty";
 
 const CARD = `
   p.id, p.slug, p.name, p.image_url AS "imageUrl", p.stock, p.status,
@@ -115,7 +116,13 @@ export class PgCatalogReadModel implements CatalogReadModel {
        WHERE l.user_id = $1 ORDER BY l.id DESC LIMIT 50`,
       [userId]
     );
-    return { balance: bakiye[0].balance, items: rows };
+    return {
+      balance: bakiye[0].balance,
+      // Ödemede kullanım kuralı (ekran hesabı için): 1 puan = pointValueCents, sipariş tutarının en çok %maxRedeemPercent'i.
+      pointValueCents: POINT_VALUE_CENTS,
+      maxRedeemPercent: MAX_REDEEM_PERCENT,
+      items: rows
+    };
   }
 
   async listFavorites(userId: string): Promise<Row[]> {

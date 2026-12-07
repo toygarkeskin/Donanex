@@ -6,6 +6,7 @@ import { requireText, requireEmail, isPhone } from "../shared/guards";
 import { OrderStatus, PackageStatus, type OrderStatusKind, type PackageStatusKind } from "./OrderStatus";
 import type { CartLine } from "./Cart";
 import { allocateDiscount } from "./Coupon";
+import { POINT_VALUE_CENTS, maxRedeemablePoints } from "./Loyalty";
 
 export interface Contact {
   readonly email: string;
@@ -69,6 +70,9 @@ export interface OrderPackage {
   readonly discount: Money;
   readonly couponCode: string | null;
   readonly status: PackageStatusKind;
+  /** Pakete düşen, ödemede kullanılan sadakat puanı; indirimi platform karşılar (mağaza hakedişi değişmez). */
+  readonly loyaltyPoints?: number;
+  readonly loyaltyDiscount?: Money;
 }
 
 export interface PlacedOrder {
@@ -81,6 +85,9 @@ export interface PlacedOrder {
   /** Ödenecek tutar: paket ara toplamları eksi indirim. */
   readonly total: Money;
   readonly status: OrderStatusKind;
+  /** Ödemede kullanılan toplam puan ve karşılığı indirim (toplam bunu zaten düşmüş). */
+  readonly loyaltyPoints?: number;
+  readonly loyaltyDiscount?: Money;
 }
 
 /**
@@ -217,5 +224,34 @@ export class Order {
     const total = draft.total.subtract(discount);
     if (total.isZero()) throw new ValidationError("Sipariş tutarı sıfır olamaz.");
     return Object.freeze({ ...draft, packages, discount, total });
+  }
+
+  /**
+   * Sadakat puanını uygular (kupondan SONRA). Puan paketlere net tutarlarıyla
+   * orantılı dağıtılır; indirim platformundur, mağazanın hakedişi değişmez.
+   * Bakiye denetimi çağıranda (kilitli okuma) ve veritabanı tetikleyicisinde.
+   */
+  static applyLoyalty(draft: PlacedOrder, points: number): PlacedOrder {
+    if (!Number.isInteger(points) || points < 0) throw new ValidationError("Kullanılacak puan geçersiz.");
+    if (points === 0) return draft;
+    if (!draft.userId) throw new ValidationError("Puan kullanmak için giriş yapmalısınız.");
+    const azami = maxRedeemablePoints(draft.total.cents);
+    if (points > azami) {
+      throw new ValidationError(`Bu siparişte en fazla ${azami} puan kullanabilirsiniz.`);
+    }
+    const netler = draft.packages.map((pkg) => pkg.subtotal.cents - pkg.discount.cents);
+    const paylar = allocateDiscount(netler, points);
+    paylar.forEach((pay, i) => {
+      if (pay * POINT_VALUE_CENTS > netler[i]) throw new ValidationError("Puan bu siparişin paketlerine dağıtılamadı.");
+    });
+    const packages = draft.packages.map((pkg, i) => ({
+      ...pkg,
+      loyaltyPoints: paylar[i],
+      loyaltyDiscount: Money.fromCents(paylar[i] * POINT_VALUE_CENTS)
+    }));
+    const loyaltyDiscount = Money.fromCents(points * POINT_VALUE_CENTS);
+    const total = draft.total.subtract(loyaltyDiscount);
+    if (total.isZero()) throw new ValidationError("Sipariş tutarı sıfır olamaz.");
+    return Object.freeze({ ...draft, packages, total, loyaltyPoints: points, loyaltyDiscount });
   }
 }

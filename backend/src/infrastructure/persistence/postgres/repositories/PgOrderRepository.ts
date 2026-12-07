@@ -33,12 +33,22 @@ export class PgOrderRepository implements OrderRepository {
     return `PZ-${year}-${String(rows[0].value).padStart(6, "0")}`;
   }
 
+  async lockLoyaltyBalance(userId: string): Promise<number> {
+    await this.db.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
+    const { rows } = await this.db.query(
+      "SELECT COALESCE(SUM(points), 0)::int AS balance FROM loyalty_ledger WHERE user_id = $1",
+      [userId]
+    );
+    return Number(rows[0].balance);
+  }
+
   async create(order: Row): Promise<Row> {
     const { rows } = await this.db.query(
       `INSERT INTO orders
          (id, order_number, user_id, contact_email, contact_full_name, contact_phone,
-          shipping_address, note, total_cents, status, tracking_code_hash, placed_at, discount_cents)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+          shipping_address, note, total_cents, status, tracking_code_hash, placed_at, discount_cents,
+          loyalty_points_used, loyalty_discount_cents)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        RETURNING id, order_number AS "orderNumber", status, total_cents AS "totalCents"`,
       [
         order.id,
@@ -53,7 +63,9 @@ export class PgOrderRepository implements OrderRepository {
         order.status,
         order.trackingCodeHash,
         order.placedAt,
-        order.discount?.cents ?? 0
+        order.discount?.cents ?? 0,
+        order.loyaltyPoints ?? 0,
+        order.loyaltyDiscount?.cents ?? 0
       ]
     );
     const saved = rows[0];
@@ -61,10 +73,21 @@ export class PgOrderRepository implements OrderRepository {
 
     for (const pkg of order.packages) {
       const { rows: packageRows } = await this.db.query(
-        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status, discount_cents, coupon_code, commission_bps)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7)
+        `INSERT INTO order_packages (id, order_id, store_id, subtotal_cents, status, discount_cents, coupon_code, commission_bps,
+                                     loyalty_points_used, loyalty_discount_cents)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, $7, $8, $9)
          RETURNING id`,
-        [saved.id, pkg.storeId, pkg.subtotal.cents, pkg.status, pkg.discount?.cents ?? 0, pkg.couponCode ?? null, order.commissionBps ?? 0]
+        [
+          saved.id,
+          pkg.storeId,
+          pkg.subtotal.cents,
+          pkg.status,
+          pkg.discount?.cents ?? 0,
+          pkg.couponCode ?? null,
+          order.commissionBps ?? 0,
+          pkg.loyaltyPoints ?? 0,
+          pkg.loyaltyDiscount?.cents ?? 0
+        ]
       );
       paketler.push({ id: packageRows[0].id, storeId: pkg.storeId });
       for (const item of pkg.items) {

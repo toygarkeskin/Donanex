@@ -405,6 +405,8 @@ export interface CartRepository {
 
 export interface OrderRepository {
   nextOrderNumber(): Promise<string>;
+  /** Kullanıcı satırını kilitler ve sadakat puanı bakiyesini döndürür (puanla ödeme eşzamanlı harcanamaz). */
+  lockLoyaltyBalance(userId: string): Promise<number>;
   create(order: Row): Promise<Row>;
   findById(id: string): Promise<Row | null>;
   lockForUser(orderId: string, userId: string | null): Promise<Row | null>;

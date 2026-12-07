@@ -168,12 +168,12 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       FROM provider_refunds pr JOIN refunds r ON r.id = pr.refund_id JOIN orders o ON o.id = r.order_id
       WHERE pr.status IN ('failed', 'needs_review')
       UNION ALL
-      -- Sipariş toplamı paketlerin net toplamına eşit değil.
-      SELECT 'package_total_mismatch', o.order_number, NULL, o.total_cents,
+      -- Sipariş toplamı (ödenen) + platformun karşıladığı puan indirimi, paketlerin net toplamına eşit değil.
+      SELECT 'package_total_mismatch', o.order_number, NULL, o.total_cents + o.loyalty_discount_cents,
              SUM(op.subtotal_cents - op.discount_cents), o.placed_at
       FROM orders o JOIN order_packages op ON op.order_id = o.id
-      GROUP BY o.id, o.order_number, o.total_cents, o.placed_at
-      HAVING SUM(op.subtotal_cents - op.discount_cents) <> o.total_cents`;
+      GROUP BY o.id, o.order_number, o.total_cents, o.loyalty_discount_cents, o.placed_at
+      HAVING SUM(op.subtotal_cents - op.discount_cents) <> o.total_cents + o.loyalty_discount_cents`;
     const { rows } = await this.db.query(
       `SELECT * FROM (${paketDuzeyi}${storeId ? "" : siparisDuzeyi}) t ORDER BY "at" DESC NULLS LAST LIMIT ${SINIR}`,
       params

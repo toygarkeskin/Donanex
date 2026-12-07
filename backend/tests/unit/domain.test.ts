@@ -253,6 +253,44 @@ test("Order.place siparişi mağazalara böler ve tutarı sunucuda hesaplar", ()
   assert.equal(order.packages[0].status, PackageStatus.PENDING);
 });
 
+test("Order.applyLoyalty: puan paketlere orantılı dağılır, toplam düşer, mağaza payı (net) değişmez; sınırlar denetlenir", () => {
+  const products = new Map([
+    ["p1", orderProduct({})],
+    ["p2", orderProduct({ id: "p2", priceCents: 2500, storeId: "s2", storeName: "Mağaza B" })]
+  ]);
+  const taslak = (userId: string | null) =>
+    Order.place({
+      userId,
+      checkout: Order.validateCheckout(checkout()),
+      lines: [
+        { productId: "p1", quantity: 2 },
+        { productId: "p2", quantity: 1 }
+      ],
+      products
+    });
+
+  const sonuc = Order.applyLoyalty(taslak("u1"), 100);
+  assert.equal(sonuc.loyaltyPoints, 100);
+  assert.equal(sonuc.loyaltyDiscount!.cents, 5000, "1 puan = 0,50 TL");
+  assert.equal(sonuc.total.cents, 22500 - 5000);
+  assert.equal(
+    sonuc.packages.reduce((t, p) => t + (p.loyaltyPoints ?? 0), 0),
+    100,
+    "paylar toplamı kullanılan puana eşit"
+  );
+  for (const paket of sonuc.packages) {
+    assert.equal(paket.loyaltyDiscount!.cents, (paket.loyaltyPoints ?? 0) * 50, "paket indirimi = puan × değer");
+    assert.equal(paket.discount.cents, 0, "mağaza indirimi (kupon) değişmez: indirimi platform karşılar");
+  }
+
+  assert.equal(Order.applyLoyalty(taslak("u1"), 0).total.cents, 22500, "0 puan: değişiklik yok");
+  assert.equal(Order.applyLoyalty(taslak("u1"), 225).total.cents, 22500 - 11250, "tavan: tutarın yarısı");
+  assert.throws(() => Order.applyLoyalty(taslak("u1"), 226), /en fazla 225 puan/);
+  assert.throws(() => Order.applyLoyalty(taslak("u1"), -1), ValidationError);
+  assert.throws(() => Order.applyLoyalty(taslak("u1"), 1.5), ValidationError);
+  assert.throws(() => Order.applyLoyalty(taslak(null), 10), /giriş yapmalısınız/);
+});
+
 test("Order.place stok, satış durumu ve mağaza durumunu denetler", () => {
   const line = [{ productId: "p1", quantity: 2 }];
   const valid = Order.validateCheckout(checkout());
