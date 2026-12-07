@@ -104,7 +104,9 @@ export class PgInventoryReadModel implements InventoryReadModel {
        LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
       params
     );
-    return paginate(rows, count.rows[0].total, filters);
+    const esik = await this.db.query("SELECT po_approval_threshold_cents AS t FROM stores WHERE id = $1", [storeId]);
+    const t = esik.rows[0]?.t;
+    return { ...paginate(rows, count.rows[0].total, filters), approvalThresholdCents: t === null || t === undefined ? null : Number(t) };
   }
 
   async purchaseOrderForMail(storeId: string, id: string): Promise<Row | null> {

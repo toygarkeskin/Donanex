@@ -33,6 +33,7 @@ async function yukle() {
       api.get(`/stores/${storeId.value}/suppliers`)
     ]);
     liste.value = l.items;
+    esik.value = l.approvalThresholdCents ? String(l.approvalThresholdCents / 100) : "";
     tedarikciler.value = t.items.filter((x) => x.active);
   } catch (e) {
     toast.error(e.message);
@@ -68,6 +69,29 @@ async function onayla() {
     await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/approve`, {});
     toast.success("Sipariş onaylandı.");
     await ac(secili.value);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
+
+// Erişim jetonu bellekte: düz bağlantı 401 alır, dosya jetonla çekilir.
+async function pdfIndir() {
+  try {
+    await api.download(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/pdf`, `${secili.value.reference}.pdf`);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
+
+/* Onay eşiği: bu tutar ve üstü, siparişi oluşturandan farklı bir yetkilinin onayını ister. Boş = kapalı. */
+const esik = ref("");
+async function esikKaydet() {
+  try {
+    const metin = String(esik.value ?? "").trim().replace(",", ".");
+    const r = await api.put(`/stores/${storeId.value}/purchase-order-approval-threshold`, { threshold: metin || null });
+    esik.value = r.approvalThresholdCents ? String(r.approvalThresholdCents / 100) : "";
+    toast.success(r.approvalThresholdCents ? "Onay eşiği kaydedildi." : "Onay eşiği kapatıldı.");
+    if (secili.value) await ac(secili.value);
   } catch (e) {
     toast.error(e.message);
   }
@@ -131,10 +155,12 @@ const formDokum = computed(() => dokum(formSatirlari.value, yeni.discountPercent
 const satirlar = ref([]);
 const arama = ref("");
 const adaylar = ref([]);
+const aramaBos = ref(false);
 let aramaZamani = null;
 
 watch(arama, (q) => {
   clearTimeout(aramaZamani);
+  aramaBos.value = false;
   if (q.trim().length < 2) {
     adaylar.value = [];
     return;
@@ -144,6 +170,7 @@ watch(arama, (q) => {
       const r = await api.get(`/stores/${storeId.value}/products${query({ q: q.trim(), pageSize: 8 })}`);
       const var_ = new Set(satirlar.value.map((s) => s.productId));
       adaylar.value = r.items.filter((p) => !var_.has(p.id) && p.status !== "archived");
+      aramaBos.value = adaylar.value.length === 0;
     } catch {
       adaylar.value = [];
     }
@@ -229,6 +256,7 @@ watch([storeId, durum], yukle);
       <FormField id="so-ara" label="Ürün ekle (ad ya da SKU)">
         <input id="so-ara" v-model="arama" class="field" autocomplete="off" />
       </FormField>
+      <p v-if="aramaBos" class="text-sm text-ink-500" role="status">Bu aramayla eşleşen ürün bulunamadı.</p>
       <ul v-if="adaylar.length" class="divide-y divide-ink-200 rounded-lg border border-ink-200 text-sm">
         <li v-for="p in adaylar" :key="p.id"><button type="button" class="w-full px-3 py-2 text-left hover:bg-ink-50" @click="satirEkle(p)">{{ p.name }}</button></li>
       </ul>
@@ -239,7 +267,7 @@ watch([storeId, durum], yukle);
             <td class="py-1 pr-2">{{ s.name }}</td>
             <td class="py-1 pr-2"><input v-model.number="s.quantity" type="number" min="1" step="1" class="field w-24" :aria-label="`${s.name} adet`" /></td>
             <td class="py-1 pr-2"><input v-model="s.unitCost" inputmode="decimal" class="field w-28" :aria-label="`${s.name} alış fiyatı`" required /></td>
-            <td class="py-1 pr-2"><select v-model="s.vatPercent" class="field w-28" :aria-label="`${s.name} KDV`"><option value="">Sipariş oranı</option><option v-for="k in KDV" :key="k" :value="k">%{{ k }}</option></select></td>
+            <td class="py-1 pr-2"><select v-model="s.vatPercent" class="field w-40" :aria-label="`${s.name} KDV`"><option value="">Sipariş oranı</option><option v-for="k in KDV" :key="k" :value="k">%{{ k }}</option></select></td>
             <td class="py-1"><button type="button" class="btn-ghost" @click="satirlar.splice(i, 1)">Kaldır</button></td>
           </tr>
         </tbody>
@@ -260,6 +288,13 @@ watch([storeId, durum], yukle);
         <button type="submit" class="btn-primary">Taslağı kaydet</button>
         <button type="button" class="btn-secondary" @click="formAcik = false">Vazgeç</button>
       </div>
+    </form>
+
+    <form class="card mb-4 flex flex-wrap items-end gap-3 p-4" @submit.prevent="esikKaydet">
+      <FormField id="so-esik" label="Onay eşiği (₺)" hint="Bu tutar ve üstü sipariş, oluşturandan farklı bir yetkilinin onayını ister. Boş bırakılırsa onay istenmez.">
+        <input id="so-esik" v-model="esik" inputmode="decimal" class="field w-40" />
+      </FormField>
+      <button type="submit" class="btn-secondary">Eşiği kaydet</button>
     </form>
 
     <label class="text-sm text-ink-700" for="so-durum">Durum
@@ -309,7 +344,7 @@ watch([storeId, durum], yukle);
           <button v-if="gerekliOnay && !secili.approvedAt" type="button" class="btn-secondary" @click="onayla">Onayla</button>
           <button type="button" class="btn-primary" @click="durumVer('ordered')">Siparişi ver</button>
         </template>
-        <a v-if="secili.status !== 'draft'" class="btn-secondary" :href="`/api/stores/${storeId}/purchase-orders/${secili.id}/pdf`" target="_blank" rel="noopener">PDF indir</a>
+        <button v-if="secili.status !== 'draft'" type="button" class="btn-secondary" @click="pdfIndir">PDF indir</button>
         <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
         <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" @click="kalaniKabulEt">Kalanı mal kabul et</button>
         <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" @click="durumVer('cancelled')">İptal et</button>

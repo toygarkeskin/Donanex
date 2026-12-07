@@ -14,7 +14,7 @@ commitlerde Claude katkı satırı yok; .env, bootstrap-admin dosyası ve admin 
 ## Kalan (planlı)
 1. (tamamlandı) npm audit temiz (0 açık), gizli bilgi taraması temiz.
 2. (tamamlandı) Sipariş uçları için mağazalar arası izolasyon testi (c7288b6).
-3. (kısmen) Yeni formlarda etiketler var; tarayıcıda elle erişilebilirlik denemesi yapılmadı.
+3. (tamamlandı, karar 91) Yeni ekranlar tarayıcıda denendi, bulunan 6 hata düzeltildi.
 
 ## Dış müdahale gerektiren (yapılamaz, kayıtlı)
 - e-Fatura (entegratör hesabı), gerçek kargo API'si (firma sözleşmesi), katalog pilotu (hak sorunu olmayan kaynak), çoklu para birimi

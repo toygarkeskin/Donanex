@@ -5751,6 +5751,7 @@ test("satın alma siparişi: satır KDV'si, onay eşiği (farklı kişi), taslak
     assert.equal((await anon.put(`${yol}/purchase-order-approval-threshold`, { threshold: "500" })).status, 401);
     assert.equal((await magazaci.put(`${yol}/purchase-order-approval-threshold`, { threshold: "-5" })).status, 400);
     assert.equal((await magazaci.put(`${yol}/purchase-order-approval-threshold`, { threshold: "500" })).status, 200);
+    assert.equal((await magazaci.get(`${yol}/purchase-orders`)).data.approvalThresholdCents, 50000, "ekran eşiği listeden okur");
 
     const buyuk = await magazaci.post(`${yol}/purchase-orders`, gov({}));
     const ver = () => magazaci.post(`${yol}/purchase-orders/${buyuk.data.id}/status`, { status: "ordered" });

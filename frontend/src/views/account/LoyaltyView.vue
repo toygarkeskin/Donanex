@@ -11,7 +11,7 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
  * İade ya da iptalde ilgili puan geri alınır. Puan ödemede kullanılabilir
  * (1 puan = 0,50 TL, siparişin en çok %50'si); iptal/iadede harcanan puan geri verilir.
  */
-const ETIKET = { earned: "Kazanıldı", reversed: "Geri alındı", spent: "Harcandı", restored: "İade edildi" };
+const ETIKET = { earned: "Kazanıldı", reversed: "Geri alındı", spent: "Harcandı", restored: "Geri verildi" };
 const veri = ref({ balance: 0, items: [] });
 const loading = ref(true);
 
