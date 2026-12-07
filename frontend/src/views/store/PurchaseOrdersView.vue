@@ -4,6 +4,7 @@ import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, formatDate } from "../../lib/format";
 import { useToastStore } from "../../stores/toast";
+import { useAuthStore } from "../../stores/auth";
 import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
@@ -15,8 +16,9 @@ import EmptyState from "../../components/EmptyState.vue";
  * "Kalanı kabul et" sipariş kalemlerinin kalan adedini tek kabul olarak kaydeder
  * (kısmi teslimat için mal kabul sayfasından siparişsiz kabul de yapılabilir).
  */
-const { id: storeId } = useMagaza();
+const { id: storeId, params } = useMagaza();
 const toast = useToastStore();
+const auth = useAuthStore();
 
 const DURUM = { draft: "Taslak", ordered: "Verildi", received: "Alındı", cancelled: "İptal" };
 const liste = ref([]);
@@ -63,6 +65,10 @@ async function durumVer(hedef) {
 const gerekliOnay = computed(
   () => secili.value?.status === "draft" && secili.value.approvalThresholdCents != null && secili.value.total.cents >= secili.value.approvalThresholdCents
 );
+
+// Oluşturan kendi siparişini onaylayamaz (sunucu da reddeder): düğme yerine açıklama gösterilir.
+const kendiSiparisim = computed(() => Boolean(secili.value && auth.user?.id && secili.value.createdBy === auth.user.id));
+const onayBekliyor = computed(() => gerekliOnay.value && !secili.value.approvedAt);
 
 async function onayla() {
   try {
@@ -245,6 +251,11 @@ watch([storeId, durum], yukle);
             <option value="" disabled>Seçin</option>
             <option v-for="t in tedarikciler" :key="t.id" :value="t.id">{{ t.name }}</option>
           </select>
+          <p v-if="!tedarikciler.length" class="mt-1 text-xs text-ink-500">
+            Henüz tedarikçi yok.
+            <RouterLink :to="{ name: 'store-goods-receipts', params }" class="font-medium text-brand-700 underline">Mal kabul → Tedarikçiler</RouterLink>
+            bölümünden ekleyin.
+          </p>
         </FormField>
         <FormField id="so-tarih" label="Beklenen teslim">
           <input id="so-tarih" v-model="yeni.expectedDate" type="date" class="field" />
@@ -260,7 +271,8 @@ watch([storeId, durum], yukle);
       <ul v-if="adaylar.length" class="divide-y divide-ink-200 rounded-lg border border-ink-200 text-sm">
         <li v-for="p in adaylar" :key="p.id"><button type="button" class="w-full px-3 py-2 text-left hover:bg-ink-50" @click="satirEkle(p)">{{ p.name }}</button></li>
       </ul>
-      <table v-if="satirlar.length" class="w-full text-left text-sm">
+      <div v-if="satirlar.length" class="overflow-x-auto">
+      <table class="w-full min-w-[36rem] text-left text-sm">
         <thead class="text-xs uppercase text-ink-500"><tr><th class="py-2">Ürün</th><th class="py-2">Adet</th><th class="py-2">Alış fiyatı (₺)</th><th class="py-2">KDV</th><th /></tr></thead>
         <tbody>
           <tr v-for="(s, i) in satirlar" :key="s.productId">
@@ -272,6 +284,7 @@ watch([storeId, durum], yukle);
           </tr>
         </tbody>
       </table>
+      </div>
       <div class="grid gap-4 sm:grid-cols-3">
         <FormField id="so-isk" label="İskonto (%)" hint="0–50, tam sayı">
           <input id="so-isk" v-model.number="yeni.discountPercent" type="number" min="0" max="50" step="1" class="field" />
@@ -291,7 +304,7 @@ watch([storeId, durum], yukle);
     </form>
 
     <form class="card mb-4 flex flex-wrap items-end gap-3 p-4" @submit.prevent="esikKaydet">
-      <FormField id="so-esik" label="Onay eşiği (₺)" hint="Bu tutar ve üstü sipariş, oluşturandan farklı bir yetkilinin onayını ister. Boş bırakılırsa onay istenmez.">
+      <FormField id="so-esik" label="Onay eşiği (₺)" hint="Bu tutar ve üstü sipariş, oluşturandan farklı bir yetkilinin (mağaza sahibi) onayını ister; tek sahipli mağazada önce Çalışanlar'dan ikinci bir sahip ekleyin. Boş bırakılırsa onay istenmez.">
         <input id="so-esik" v-model="esik" inputmode="decimal" class="field w-40" />
       </FormField>
       <button type="submit" class="btn-secondary">Eşiği kaydet</button>
@@ -325,24 +338,30 @@ watch([storeId, durum], yukle);
     <section v-if="secili" class="card mt-6 space-y-3 p-5" aria-labelledby="so-detay">
       <h2 id="so-detay" class="text-base font-semibold text-ink-900">{{ secili.reference }} · {{ secili.supplier }} · {{ DURUM[secili.status] }}</h2>
       <p v-if="secili.note" class="text-sm text-ink-600">{{ secili.note }}</p>
-      <table class="w-full text-left text-sm">
-        <thead class="text-xs uppercase text-ink-500"><tr><th class="py-2">Ürün</th><th class="py-2">Sipariş</th><th class="py-2">Alınan</th><th class="py-2">Kalan</th><th class="py-2">Alış</th></tr></thead>
-        <tbody class="divide-y divide-ink-200">
-          <tr v-for="k in secili.items" :key="k.productId"><td class="py-2">{{ k.name }}</td><td class="py-2">{{ k.ordered }}</td><td class="py-2">{{ k.received }}</td><td class="py-2">{{ k.remaining }}</td><td class="py-2">{{ money(k.unitCost) }}</td></tr>
-        </tbody>
-      </table>
+      <!-- Dar ekranda sütunlar birbirine yapışmasın: yatay kaydırma ve sütun arası boşluk. -->
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[28rem] text-left text-sm">
+          <thead class="text-xs uppercase text-ink-500"><tr><th class="py-2 pr-3">Ürün</th><th class="py-2 pr-3">Sipariş</th><th class="py-2 pr-3">Alınan</th><th class="py-2 pr-3">Kalan</th><th class="py-2">Alış</th></tr></thead>
+          <tbody class="divide-y divide-ink-200">
+            <tr v-for="k in secili.items" :key="k.productId"><td class="py-2 pr-3">{{ k.name }}</td><td class="py-2 pr-3">{{ k.ordered }}</td><td class="py-2 pr-3">{{ k.received }}</td><td class="py-2 pr-3">{{ k.remaining }}</td><td class="whitespace-nowrap py-2">{{ money(k.unitCost) }}</td></tr>
+          </tbody>
+        </table>
+      </div>
       <p class="text-sm text-ink-700">
         İskonto %{{ secili.discountPercent }} · Varsayılan KDV %{{ secili.vatPercent }} · Toplam <strong>{{ money(secili.total) }}</strong>
         <template v-if="secili.approvedAt"> · Onaylandı {{ formatDate(secili.approvedAt) }}</template>
         <template v-if="secili.emailedAt"> · Tedarikçiye gönderildi {{ formatDate(secili.emailedAt) }}</template>
       </p>
-      <p v-if="gerekliOnay" class="text-sm text-amber-700">Bu tutar onay eşiğini ({{ money(secili.approvalThresholdCents) }}) aşıyor: siparişi oluşturandan başka bir yetkili onaylamadan verilemez.</p>
+      <p v-if="onayBekliyor" class="text-sm text-amber-700">
+        Bu tutar onay eşiğini ({{ money(secili.approvalThresholdCents) }}) aşıyor: siparişi oluşturandan başka bir yetkili onaylamadan verilemez.
+        <template v-if="kendiSiparisim"> Bu siparişi siz oluşturdunuz; onay için mağazanın başka bir yetkilisinin bu sayfadan onaylaması gerekir.</template>
+      </p>
       <p v-if="secili.receipts.length" class="text-sm text-ink-600">Bağlı kabuller: {{ secili.receipts.map((r) => r.reference).join(", ") }}</p>
       <div class="flex flex-wrap gap-2">
         <template v-if="secili.status === 'draft'">
           <button type="button" class="btn-secondary" @click="taslakDuzenle">Düzenle</button>
-          <button v-if="gerekliOnay && !secili.approvedAt" type="button" class="btn-secondary" @click="onayla">Onayla</button>
-          <button type="button" class="btn-primary" @click="durumVer('ordered')">Siparişi ver</button>
+          <button v-if="onayBekliyor && !kendiSiparisim" type="button" class="btn-secondary" @click="onayla">Onayla</button>
+          <button type="button" class="btn-primary" :disabled="onayBekliyor" :title="onayBekliyor ? 'Önce başka bir yetkili onaylamalı' : undefined" @click="durumVer('ordered')">Siparişi ver</button>
         </template>
         <button v-if="secili.status !== 'draft'" type="button" class="btn-secondary" @click="pdfIndir">PDF indir</button>
         <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
