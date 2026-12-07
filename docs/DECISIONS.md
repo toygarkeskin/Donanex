@@ -1400,5 +1400,6 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
   adres listesinde `sayfa` yoktu (her ek sayfa 404 durum koduyla gidiyordu). İkisi düzeltildi; tekrarlanmasın diye CI'a
   `npm run rota-denetimi` eklendi: her rota vue-router eşleyicisiyle derlenir, vitrinin üst düzey adresleri nginx listesiyle
   karşılaştırılır. Düzeltme sonrası denendi: sayfa çiziliyor, kenar listesinde ve site haritasında var, olmayan adres "bulunamadı" + noindex.
-- **Sınır:** yönetim ekranı tarayıcıda denenmedi (yönetici girişi gerekir; giriş SQL ile verilmez). Sunucu uçları entegrasyon testiyle,
-  ekran derlemeyle doğrulandı.
+- **Yönetim ekranı denemesi (sonradan, atılacak kopyada test yöneticisiyle):** geçersiz adres reddi, yeni sayfa yayınlama, footer ve üst
+  menüden `/sayfa/...` bağlantısı, SSS'ye soru ekleyip vitrinde ve FAQ verisinde görme çalıştı. Tek kusur: telefonda sayfa listesinin
+  "Düzenle" düğmesi ekran dışında kalıyordu; "Son değişiklik" sütunu dar ekranda gizlendi.

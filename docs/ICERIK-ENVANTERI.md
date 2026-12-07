@@ -74,5 +74,5 @@ Bağlantı kuralı (sunucuda, `domain/content/SiteSettings.ts`): site içi yol (
 4. Ana sayfa bölüm başlıkları ve blok sırası kodda.
 5. (Giderildi, karar 95) Yeni bilgi sayfası panelden açılır (`/sayfa/<adres>`); sabit dokuz sayfanın adresi kodda.
 6. Düzenleme ve yayın tek izinde (`content:manage`); "yazar yazar, yönetici yayınlar" akışı yok.
-7. Footer ve SSS yönetim ekranı tarayıcıda **denenmedi**: yönetici girişi gerekir, giriş SQL ile verilmedi. Sunucu uçları entegrasyon testiyle, ön yüz derleme ve mantık betiğiyle doğrulandı.
+7. (Giderildi) Sayfalar (yeni sayfa dahil), SSS, footer ve üst menü yönetim ekranları atılacak bir kopyada tarayıcıda denendi (test yöneticisi `BOOTSTRAP_ADMIN_*` ile kuruldu, SQL ile yetki verilmedi). Banner ve bakım modu ekranları yalnız açılıp görüldü.
 8. Footer'daki dış bağlantı izin listesi koddadır (`ALLOWED_EXTERNAL_HOSTS`).

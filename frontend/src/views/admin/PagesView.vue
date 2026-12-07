@@ -233,7 +233,7 @@ onMounted(load);
           <tr>
             <th>Sayfa</th>
             <th>Durum</th>
-            <th>Son değişiklik</th>
+            <th class="hidden sm:table-cell">Son değişiklik</th>
             <th><span class="sr-only">İşlem</span></th>
           </tr>
         </thead>
@@ -244,7 +244,7 @@ onMounted(load);
               <p class="text-xs text-ink-500">{{ s.path ?? "/" + s.slug }}<span v-if="s.custom"> · ek sayfa</span></p>
             </td>
             <td>{{ DURUM[s.status] ?? s.status }}</td>
-            <td class="text-ink-600">{{ s.updatedAt ? new Date(s.updatedAt).toLocaleString("tr-TR") : "—" }}</td>
+            <td class="hidden text-ink-600 sm:table-cell">{{ s.updatedAt ? new Date(s.updatedAt).toLocaleString("tr-TR") : "—" }}</td>
             <td class="text-right">
               <button type="button" class="btn-secondary" @click="duzenle(s.slug)">Düzenle</button>
             </td>
