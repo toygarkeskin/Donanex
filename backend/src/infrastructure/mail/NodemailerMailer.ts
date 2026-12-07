@@ -26,6 +26,7 @@ export interface MailMessage {
   readonly subject: string;
   readonly text?: string;
   readonly html?: string;
+  readonly attachments?: readonly { filename: string; content: Buffer; contentType?: string }[];
 }
 
 export class NodemailerMailer implements Mailer {
@@ -47,9 +48,9 @@ export class NodemailerMailer implements Mailer {
   }
 
   /** Gönderim başarısızsa FIRLATMAZ: false döner, çağıran akışı sürdürür. */
-  async send({ to, subject, text, html }: MailMessage): Promise<boolean> {
+  async send({ to, subject, text, html, attachments }: MailMessage): Promise<boolean> {
     try {
-      const info = await this.transporter.sendMail({ from: this.from, to, subject, text, html });
+      const info = await this.transporter.sendMail({ from: this.from, to, subject, text, html, attachments: attachments ? [...attachments] : undefined });
       this.logger.info?.("E-posta gönderildi: {Subject} -> {Recipient}", {
         Subject: subject,
         Recipient: to,

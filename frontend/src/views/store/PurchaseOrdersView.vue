@@ -309,6 +309,7 @@ watch([storeId, durum], yukle);
           <button v-if="gerekliOnay && !secili.approvedAt" type="button" class="btn-secondary" @click="onayla">Onayla</button>
           <button type="button" class="btn-primary" @click="durumVer('ordered')">Siparişi ver</button>
         </template>
+        <a v-if="secili.status !== 'draft'" class="btn-secondary" :href="`/api/stores/${storeId}/purchase-orders/${secili.id}/pdf`" target="_blank" rel="noopener">PDF indir</a>
         <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
         <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" @click="kalaniKabulEt">Kalanı mal kabul et</button>
         <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" @click="durumVer('cancelled')">İptal et</button>

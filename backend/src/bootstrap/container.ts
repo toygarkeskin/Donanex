@@ -69,6 +69,7 @@ import { ScryptPasswordHasher } from "../infrastructure/security/ScryptPasswordH
 import { OpaqueTokenService } from "../infrastructure/security/OpaqueTokenService";
 import { Pkce } from "../infrastructure/security/Pkce";
 import { safeEqual } from "../infrastructure/security/safeEqual";
+import { PdfKitPurchaseOrderPdf } from "../infrastructure/pdf/PurchaseOrderPdf";
 import { createMailer } from "../infrastructure/mail/NodemailerMailer";
 import { LocalFileStorage } from "../infrastructure/storage/LocalFileStorage";
 import { SharpImageOptimizer } from "../infrastructure/storage/SharpImageOptimizer";
@@ -165,6 +166,7 @@ export function buildContainer(
     mailer: createMailer(config.smtp, logger),
     fileStorage: new LocalFileStorage({ directory: config.uploadDir }),
     imageOptimizer: new SharpImageOptimizer(),
+    purchaseOrderPdf: new PdfKitPurchaseOrderPdf(),
     // Ekler yükleme klasörünün ALT klasöründe: "/yuklenen" herkese açık
     // sunuyor ve onun ad kalıbı "/" içeremediği için buraya ulaşamıyor.
     attachmentStorage: new LocalAttachmentStorage({ directory: path.join(config.uploadDir, "ekler") }),

@@ -1072,6 +1072,7 @@ export interface InventoryReadModel {
   reorderSuggestions(storeId: string, threshold: number): Promise<Row[]>;
   listPurchaseOrders(storeId: string, filters: ListFilters): Promise<Row>;
   getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null>;
+  purchaseOrderForMail(storeId: string, id: string): Promise<Row | null>;
   /** Tedarikçi başına kabul sayısı, adet, tutar, ürün çeşidi, son kabul ve ortalama kabul aralığı. */
   supplierPerformance(storeId: string): Promise<Row[]>;
 }
@@ -1203,6 +1204,11 @@ export interface Cache {
  */
 export interface Mailer {
   send(message: Row): Promise<boolean>;
+}
+
+/** Satın alma siparişini PDF'e çevirir (Türkçe karakterli yazı tipi gömülü). */
+export interface PurchaseOrderPdf {
+  render(order: import("../../domain/catalog/PurchaseOrder").PurchaseOrderMailInput): Promise<Buffer>;
 }
 
 /** Vitrin görselini yüklemeden önce hafifletir (WebP, azami genişlik, üst veri temizliği). */
@@ -1351,6 +1357,7 @@ export interface Services {
   /* altyapı */
   readonly cache: Cache;
   readonly mailer: Mailer;
+  readonly purchaseOrderPdf: PurchaseOrderPdf;
   readonly fileStorage: FileStorage;
   readonly imageOptimizer: ImageOptimizer;
   readonly attachmentStorage: AttachmentStorage;

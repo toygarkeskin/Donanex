@@ -5728,6 +5728,14 @@ test("satın alma siparişi: satır KDV'si, onay eşiği (farklı kişi), taslak
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, {})).status, 409, "taslak gönderilmez");
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/status`, { status: "ordered" })).status, 200);
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, { email: "bozuk" })).status, 400);
+  // PDF: indirilir, PDF başlığı taşır; girişsiz erişilemez, başka mağaza göremez.
+  const pdf = await magazaci.get(`${yol}/purchase-orders/${po1.data.id}/pdf`);
+  assert.equal(pdf.status, 200);
+  assert.ok((pdf.headers.get("content-type") ?? "").includes("application/pdf"));
+  assert.ok((pdf.headers.get("content-disposition") ?? "").includes(".pdf"));
+  assert.ok(String(pdf.data.raw).startsWith("%PDF-"), "PDF başlığı");
+  assert.equal((await anon.get(`${yol}/purchase-orders/${po1.data.id}/pdf`)).status, 401);
+  assert.equal((await magazaci.get(`${yol}/purchase-orders/00000000-0000-4000-8000-000000000000/pdf`)).status, 404);
   assert.equal((await magazaci.get(`${yol}/purchase-orders/${po1.data.id}`)).data.emailedAt, null, "henüz gönderilmedi");
   const gonder = await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, {});
   assert.equal(gonder.status, 200, JSON.stringify(gonder.data));

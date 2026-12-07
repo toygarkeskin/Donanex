@@ -89,6 +89,7 @@ export = defineContext({
     GetSupplierPerformance: InventoryQueries,
     ListPurchaseOrders: InventoryQueries,
     GetPurchaseOrder: InventoryQueries,
+    GetPurchaseOrderPdf: InventoryQueries,
     ListProducts,
     GetProduct,
     ListCategories,

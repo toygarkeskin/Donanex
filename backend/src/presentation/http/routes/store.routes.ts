@@ -28,6 +28,7 @@ import {
   GetSupplierPerformanceQuery,
   ListPurchaseOrdersQuery,
   GetPurchaseOrderQuery,
+  GetPurchaseOrderPdfQuery,
   CreatePurchaseOrderCommand,
   ApprovePurchaseOrderCommand,
   SetPurchaseOrderApprovalThresholdCommand,
@@ -406,6 +407,16 @@ export function storePanelRoutes({
 
   router.get("/:storeId/purchase-orders/:orderRef", may("catalog:product:write"), async (req, res) => {
     res.json(await queries.ask(new GetPurchaseOrderQuery({ storeId: yol(req, "storeId"), orderRef: yol(req, "orderRef") }), req.context()));
+  });
+
+  router.get("/:storeId/purchase-orders/:orderId/pdf", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await queries.ask<{ reference: string; pdf: Buffer }>(
+      new GetPurchaseOrderPdfQuery({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId") }),
+      req.context()
+    );
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${sonuc.reference}.pdf"`);
+    res.send(sonuc.pdf);
   });
 
   router.put("/:storeId/purchase-orders/:orderId", may("catalog:product:write"), async (req, res) => {

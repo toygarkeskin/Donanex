@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
+import { loadPurchaseOrderForMail } from "./purchaseOrderMail";
 import { binder, escapeLike, money, paginate, PURCHASE_ORDER_TOTAL_SQL } from "./sql";
 import type { InventoryReadModel, ListFilters, Row } from "../../../../application/shared/contracts";
 
@@ -104,6 +105,10 @@ export class PgInventoryReadModel implements InventoryReadModel {
       params
     );
     return paginate(rows, count.rows[0].total, filters);
+  }
+
+  async purchaseOrderForMail(storeId: string, id: string): Promise<Row | null> {
+    return loadPurchaseOrderForMail(this.db, storeId, id);
   }
 
   async getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null> {

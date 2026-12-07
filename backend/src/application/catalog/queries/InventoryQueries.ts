@@ -6,7 +6,7 @@ import { requireUuid } from "../../../domain/shared/guards";
 import { receiptReference } from "../../../domain/catalog/GoodsReceipt";
 import { PURCHASE_ORDER_STATUSES, purchaseOrderReference } from "../../../domain/catalog/PurchaseOrder";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { InventoryReadModel, Row } from "../../shared/contracts";
+import type { InventoryReadModel, PurchaseOrderPdf, Row } from "../../shared/contracts";
 
 /*
  * Tedarik sorguları. Alış fiyatı ticari bilgi: ürünü düzenleyebilenler
@@ -194,6 +194,33 @@ export class GetPurchaseOrderQuery extends Query {
     super();
     this.storeId = input?.storeId as string;
     this.orderRef = input?.orderRef;
+  }
+}
+
+export class GetPurchaseOrderPdfQuery extends Query {
+  readonly storeId: string;
+  readonly orderId: unknown;
+  constructor(input?: { storeId?: string; orderId?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.orderId = input?.orderId;
+  }
+}
+
+/** Siparişin PDF'i (indirme). Gönderilen e-postadaki ekle aynı çıktı. */
+export class GetPurchaseOrderPdfHandler extends InventoryHandler implements Handler<GetPurchaseOrderPdfQuery, { reference: string; pdf: Buffer }, UseCaseContext> {
+  private readonly pdf: PurchaseOrderPdf;
+  constructor(deps: { inventoryReadModel: InventoryReadModel; purchaseOrderPdf: PurchaseOrderPdf }) {
+    super(deps);
+    this.pdf = deps.purchaseOrderPdf;
+  }
+
+  async handle({ storeId, orderId }: GetPurchaseOrderPdfQuery, context: UseCaseContext = {}) {
+    this.yetki(storeId, context);
+    const id = requireUuid(String(orderId ?? ""), "Sipariş numarası");
+    const siparis = await this.readModel.purchaseOrderForMail(storeId, id);
+    if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
+    return { reference: siparis.reference as string, pdf: await this.pdf.render(siparis as never) };
   }
 }
 

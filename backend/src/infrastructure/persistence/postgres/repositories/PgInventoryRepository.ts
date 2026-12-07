@@ -4,6 +4,7 @@ import type { Db } from "../pool";
 import type { InventoryRepository, Row } from "../../../../application/shared/contracts";
 import { formatReceiptNumber, type ReceiptInput, type SupplierInput } from "../../../../domain/catalog/GoodsReceipt";
 import { PURCHASE_ORDER_TOTAL_SQL } from "../read-models/sql";
+import { loadPurchaseOrderForMail } from "../read-models/purchaseOrderMail";
 import { formatPurchaseOrderNumber, type PurchaseOrderInput, type PurchaseOrderStatus } from "../../../../domain/catalog/PurchaseOrder";
 
 /** Tedarikçi ve mal kabul yazma tarafı. Her sorguda mağaza kimliği var. */
@@ -147,20 +148,7 @@ export class PgInventoryRepository implements InventoryRepository {
 
   /** Tedarikçiye gidecek e-posta için sipariş, kalemler, mağaza ve tedarikçi bilgisi. */
   async purchaseOrderForMail(storeId: string, id: string): Promise<Row | null> {
-    const { rows } = await this.db.query(
-      `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.discount_percent AS "discountPercent",
-              o.vat_percent AS "vatPercent", st.name AS "storeName", s.name AS "supplierName", s.email AS "supplierEmail"
-       FROM purchase_orders o JOIN stores st ON st.id = o.store_id JOIN suppliers s ON s.id = o.supplier_id
-       WHERE o.id = $1 AND o.store_id = $2`,
-      [id, storeId]
-    );
-    if (!rows[0]) return null;
-    const { rows: kalemler } = await this.db.query(
-      `SELECT p.name, p.sku, i.quantity, i.unit_cost_cents::bigint AS "unitCostCents", i.vat_percent AS "vatPercent"
-       FROM purchase_order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = $1 ORDER BY lower(p.name)`,
-      [id]
-    );
-    return { ...rows[0], items: kalemler.map((k) => ({ ...k, quantity: Number(k.quantity), unitCostCents: Number(k.unitCostCents) })) };
+    return loadPurchaseOrderForMail(this.db, storeId, id);
   }
 
   async lockPurchaseOrder(storeId: string, id: string) {

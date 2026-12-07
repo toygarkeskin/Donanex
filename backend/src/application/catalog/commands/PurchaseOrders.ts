@@ -12,7 +12,7 @@ import {
 } from "../../../domain/catalog/PurchaseOrder";
 import { Money } from "../../../domain/shared/Money";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { Clock, IdGenerator, Mailer, Row, UnitOfWork } from "../../shared/contracts";
+import type { Clock, IdGenerator, Mailer, PurchaseOrderPdf, Row, UnitOfWork } from "../../shared/contracts";
 
 /*
  * Satın alma siparişi (mağaza, `catalog:product:write`). Taslak serbestçe düzenlenir; "verildi"
@@ -262,9 +262,11 @@ export class SendPurchaseOrderCommand extends Command {
  */
 export class SendPurchaseOrderHandler extends SiparisHandler implements Handler<SendPurchaseOrderCommand, Row, UseCaseContext> {
   private readonly mailer: Mailer;
-  constructor(deps: { unitOfWork: UnitOfWork; mailer: Mailer }) {
+  private readonly pdf: PurchaseOrderPdf;
+  constructor(deps: { unitOfWork: UnitOfWork; mailer: Mailer; purchaseOrderPdf: PurchaseOrderPdf }) {
     super(deps);
     this.mailer = deps.mailer;
+    this.pdf = deps.purchaseOrderPdf;
   }
 
   async handle({ storeId, orderId, email }: SendPurchaseOrderCommand, context: UseCaseContext = {}): Promise<Row> {
@@ -278,7 +280,7 @@ export class SendPurchaseOrderHandler extends SiparisHandler implements Handler<
     }
     const adres = email !== undefined && email !== null && String(email).trim() !== "" ? requireEmail(email, "E-posta") : (siparis.supplierEmail as string | null);
     if (!adres) throw new ValidationError("Tedarikçinin e-postası kayıtlı değil; bir adres girin.");
-    const { subject, text } = purchaseOrderMail({
+    const girdi = {
       reference: siparis.reference,
       storeName: siparis.storeName,
       supplierName: siparis.supplierName,
@@ -287,8 +289,10 @@ export class SendPurchaseOrderHandler extends SiparisHandler implements Handler<
       discountPercent: siparis.discountPercent,
       vatPercent: siparis.vatPercent,
       items: siparis.items
-    });
-    const gitti = await this.mailer.send({ to: adres, subject, text });
+    };
+    const { subject, text } = purchaseOrderMail(girdi);
+    const ek = await this.pdf.render(girdi);
+    const gitti = await this.mailer.send({ to: adres, subject, text, attachments: [{ filename: `${siparis.reference}.pdf`, content: ek, contentType: "application/pdf" }] });
     if (!gitti) throw new ConflictError("E-posta gönderilemedi; posta ayarlarını denetleyin.", { reason: "mail_failed" });
     await this.unitOfWork.run(async (repos) => {
       await repos.inventory.markPurchaseOrderEmailed(orderId);

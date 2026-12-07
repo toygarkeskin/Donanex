@@ -489,3 +489,19 @@ test("Satın alma siparişi: satır KDV'si oran grubuna göre, e-posta metni ve 
   assert.match(mail.text, /Beklenen teslim tarihi: 2026-12-24/);
   assert.ok(mail.text.includes("Toplam: 1.080,00 TL"));
 });
+
+test("Satın alma siparişi PDF'i: geçerli PDF üretir, Türkçe karakterli ve çok satırlı sipariş çökmez", async () => {
+  const { PdfKitPurchaseOrderPdf } = await import("../../src/infrastructure/pdf/PurchaseOrderPdf.js");
+  const pdf = await new PdfKitPurchaseOrderPdf().render({
+    reference: "SA-2026-001001",
+    storeName: "Şişli Ğüzel Mağaza",
+    supplierName: "İğdır Tedarik",
+    expectedDate: "2026-12-24",
+    note: "Çok acil — ışık",
+    discountPercent: 10,
+    vatPercent: 20,
+    items: Array.from({ length: 60 }, (_, i) => ({ name: `Ürün ${i} çğışöü`, sku: `S-${i}`, quantity: i + 1, unitCostCents: 1250, vatPercent: i % 2 ? 10 : null }))
+  });
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+  assert.ok(pdf.length > 2000, "içerik var");
+});
