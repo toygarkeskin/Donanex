@@ -1395,5 +1395,10 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
   zaman yayındaydı" geçmişi kaybolmasın. Taslağa almak sayfayı vitrinden, site haritasından ve kenar listesinden hemen kaldırır.
 - **Vitrin:** yalnız yayındaki ek sayfalar `GET /api/pages` ile listelenir (yönetim alanları dışarı çıkmaz); site haritasına eklenir;
   bilgi sayfalarının "Diğer sayfalar" listesinde görünür. Yayında olmayan adres "Sayfa bulunamadı" gösterir ve dizine kapalıdır.
+- **Tarayıcı denemesi (atılacak kopya, sayfa veritabanına elle eklendi):** ilk sürümde rota kalıbı `(?:...)` grubu içeriyordu;
+  vue-router bunu reddediyor ve **bütün uygulama boş sayfa** açılıyordu (derleme ve sunucu testleri yakalamadı). Ayrıca nginx'in bilinen
+  adres listesinde `sayfa` yoktu (her ek sayfa 404 durum koduyla gidiyordu). İkisi düzeltildi; tekrarlanmasın diye CI'a
+  `npm run rota-denetimi` eklendi: her rota vue-router eşleyicisiyle derlenir, vitrinin üst düzey adresleri nginx listesiyle
+  karşılaştırılır. Düzeltme sonrası denendi: sayfa çiziliyor, kenar listesinde ve site haritasında var, olmayan adres "bulunamadı" + noindex.
 - **Sınır:** yönetim ekranı tarayıcıda denenmedi (yönetici girişi gerekir; giriş SQL ile verilmez). Sunucu uçları entegrasyon testiyle,
-  ekranlar derlemeyle doğrulandı; vitrin rotası ayrıca tarayıcıda denendi.
+  ekran derlemeyle doğrulandı.

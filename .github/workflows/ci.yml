@@ -80,3 +80,9 @@ jobs:
       - name: Derleme
         working-directory: frontend
         run: npm run build
+
+      # Geçersiz rota kalıbı derlemeden geçer ama uygulamayı tarayıcıda çökertir;
+      # yeni üst düzey adres nginx listesinde yoksa sayfa 404 durumuyla gider.
+      - name: Rota denetimi
+        working-directory: frontend
+        run: npm run rota-denetimi
