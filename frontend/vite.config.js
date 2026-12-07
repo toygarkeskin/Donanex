@@ -9,8 +9,22 @@ import tailwindcss from "@tailwindcss/vite";
  */
 const BACKEND = process.env.DEV_API_ORIGIN || "http://127.0.0.1:8095";
 
+/**
+ * Paylaşım önizlemesindeki görsel adresi MUTLAK olmalı (WhatsApp, LinkedIn,
+ * Facebook göreli adresi çözmüyor) ve bu robotlar JS çalıştırmıyor; adres
+ * index.html'e derlemede yazılıyor. VITE_SITE_URL (= PUBLIC_URL) yoksa
+ * göreli adres kalır (yerel geliştirme).
+ */
+function siteKokuEkle() {
+  const kok = String(process.env.VITE_SITE_URL || "").replace(/\/+$/, "");
+  return {
+    name: "donanex-site-koku",
+    transformIndexHtml: (html) => html.replaceAll("__SITE_KOKU__", kok)
+  };
+}
+
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), siteKokuEkle()],
   server: {
     port: 5173,
     proxy: {

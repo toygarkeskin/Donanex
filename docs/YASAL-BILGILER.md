@@ -33,5 +33,5 @@ Yalnız `SIRKET` alanlarını doldurmak başlangıç için yeter; ardından aşa
 
 **Teknik**
 - [ ] Gerçek alan adı (`PUBLIC_URL`): sitemap ve canonical bundan üretilir
-- [ ] Paylaşım önizlemesi için 1200×630 marka görseli
+- [x] Paylaşım önizlemesi için 1200×630 marka görseli (karar 94; kurumsal kimlik v1.0)
 - [ ] İsteğe bağlı ölçüm: `ANALITIK_ALAN`, nginx CSP'si ve çerez politikası metni (docs/SEO.md "Analitik açma")

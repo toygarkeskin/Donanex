@@ -152,7 +152,8 @@ export function sayfaKimliginiYaz({ gorsel = null, tur = "website", indeksle = d
 
   const baslik = document.title;
   const aciklama = document.head.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
-  const resim = mutlakAdres(gorsel);
+  // Sayfanın kendi görseli yoksa marka görseli (kurumsal kimlik, 1200×630).
+  const resim = mutlakAdres(gorsel || "/images/paylasim.png");
 
   metaYaz("property", "og:title", baslik);
   metaYaz("property", "og:description", aciklama);
