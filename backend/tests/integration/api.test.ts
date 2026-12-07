@@ -5160,8 +5160,8 @@ test("içerik: panelden ek sayfa açılır; yayınlanınca vitrinde, listede ve 
   assert.equal(vitrinde.path, `/sayfa/${slug}`);
   assert.equal(vitrinde.version, undefined, "yönetim alanı vitrine çıkmaz");
   assert.ok(!vitrinListe.some((p) => p.slug === "garanti"), "sabit sayfalar bu listede yok");
-  const harita = await anon.get("/sitemap.xml");
-  assert.ok(String(harita.data).includes(`/sayfa/${slug}</loc>`), "site haritasında");
+  const harita = await (await fetch(`${app.base}/sitemap.xml`)).text();
+  assert.ok(harita.includes(`/sayfa/${slug}</loc>`), "site haritasında");
 
   // Taslağa alınca her yerden düşer.
   assert.equal((await admin.put(`/api/admin/pages/${slug}`, { version: 2, title: "Kargo bilgisi", body: "x", status: "draft" })).status, 200);
