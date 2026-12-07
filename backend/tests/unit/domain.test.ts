@@ -10,7 +10,7 @@ import { isUuid, isEmail, isPhone, slugify, requireQuantity } from "../../src/do
 import { ValidationError, ConflictError, ForbiddenError } from "../../src/domain/shared/errors";
 
 import { MAX_GALLERY, Product, ProductStatus } from "../../src/domain/catalog/Product";
-import { purchaseOrderTotals, validatePurchaseOrder } from "../../src/domain/catalog/PurchaseOrder";
+import { purchaseOrderMail, purchaseOrderTotals, purchaseOrderTotalsByLines, validatePurchaseOrder } from "../../src/domain/catalog/PurchaseOrder";
 import { Order } from "../../src/domain/ordering/Order";
 import {
   OrderStatus,
@@ -459,4 +459,33 @@ test("Satın alma siparişi toplamı: iskonto sonra KDV, kuruşa yuvarlanır; ge
   assert.throws(() => validatePurchaseOrder({ ...kalem, vatPercent: 8 }, simdi), /KDV/);
   assert.throws(() => validatePurchaseOrder({ ...kalem, discountPercent: 60 }, simdi), /İskonto/);
   assert.equal(validatePurchaseOrder({ ...kalem, vatPercent: "20", discountPercent: 5 }, simdi).vatPercent, 20);
+});
+
+test("Satın alma siparişi: satır KDV'si oran grubuna göre, e-posta metni ve satır oranı doğrulaması", () => {
+  // 1000 TL %20 + 500 TL %10, iskonto yok: 200 + 50.
+  assert.equal(purchaseOrderTotalsByLines([{ amountCents: 100000, vatPercent: 20 }, { amountCents: 50000, vatPercent: 10 }], 0).totalCents, 175000);
+  // %10 iskonto: 1350 + 180 + 45.
+  assert.equal(purchaseOrderTotalsByLines([{ amountCents: 100000, vatPercent: 20 }, { amountCents: 50000, vatPercent: 10 }], 10).totalCents, 157500);
+
+  const kalem = { supplierId: "7b0a1c2e-1111-4222-8333-444455556666" };
+  const urun = "7b0a1c2e-1111-4222-8333-444455556667";
+  const simdi = new Date("2026-12-07T00:00:00Z");
+  assert.throws(() => validatePurchaseOrder({ ...kalem, items: [{ productId: urun, quantity: 1, unitCost: "5", vatPercent: 8 }] }, simdi), /KDV oranı/);
+  assert.equal(validatePurchaseOrder({ ...kalem, items: [{ productId: urun, quantity: 1, unitCost: "5" }] }, simdi).items[0].vatPercent, null, "boş: sipariş oranı");
+
+  const mail = purchaseOrderMail({
+    reference: "SA-2026-001001",
+    storeName: "Deneme Mağaza",
+    supplierName: "Tedarikçi A",
+    expectedDate: "2026-12-24",
+    note: "Acil",
+    discountPercent: 10,
+    vatPercent: 20,
+    items: [{ name: "SSD 1TB", sku: "SSD-1", quantity: 10, unitCostCents: 10000, vatPercent: null }]
+  });
+  assert.match(mail.subject, /SA-2026-001001/);
+  assert.ok(mail.text.includes("SSD 1TB (SSD-1) — 10 adet"));
+  assert.ok(mail.text.includes("İskonto (%10)"));
+  assert.match(mail.text, /Beklenen teslim tarihi: 2026-12-24/);
+  assert.ok(mail.text.includes("Toplam: 1.080,00 TL"));
 });

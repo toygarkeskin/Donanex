@@ -2,7 +2,7 @@
 
 import { ValidationError } from "../shared/errors";
 import { Money } from "../shared/Money";
-import { isPositiveInteger, optionalText, requireText, requireUuid } from "../shared/guards";
+import { isPositiveInteger, optionalText, requireEmail, requireText, requireUuid } from "../shared/guards";
 
 /**
  * Mal kabul (tedarikçiden gelen ürünün stoğa girişi).
@@ -19,6 +19,8 @@ export interface SupplierInput {
   readonly name: string;
   readonly taxNumber: string | null;
   readonly note: string | null;
+  /** Siparişleri göndermek için isteğe bağlı e-posta. */
+  readonly email: string | null;
 }
 
 export interface ReceiptItemInput {
@@ -49,7 +51,8 @@ export function validateSupplier(data: Record<string, unknown> | null | undefine
   return Object.freeze({
     name: requireText(d.name, "Tedarikçi adı", 150),
     taxNumber: vergiNo(d.taxNumber),
-    note: optionalText(d.note, "Not", 500)
+    note: optionalText(d.note, "Not", 500),
+    email: d.email === undefined || d.email === null || String(d.email).trim() === "" ? null : requireEmail(d.email, "Tedarikçi e-postası")
   });
 }
 

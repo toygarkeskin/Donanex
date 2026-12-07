@@ -59,6 +59,30 @@ async function durumVer(hedef) {
   }
 }
 
+const gerekliOnay = computed(
+  () => secili.value?.status === "draft" && secili.value.approvalThresholdCents != null && secili.value.total.cents >= secili.value.approvalThresholdCents
+);
+
+async function onayla() {
+  try {
+    await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/approve`, {});
+    toast.success("Sipariş onaylandı.");
+    await ac(secili.value);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
+
+async function tedarikciyeGonder() {
+  try {
+    await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/send`, {});
+    toast.success("Sipariş tedarikçiye gönderildi.");
+    await ac(secili.value);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
+
 async function kalaniKabulEt() {
   const kalemler = secili.value.items.filter((k) => k.remaining > 0);
   try {
@@ -81,21 +105,33 @@ const duzenlenen = ref(null);
 const hata = ref("");
 const yeni = reactive({ supplierId: "", expectedDate: "", note: "", discountPercent: 0, vatPercent: 0 });
 const KDV = [0, 1, 10, 20];
-/** Ara toplam − iskonto + KDV (iskontolu tutar üzerinden); sunucudaki hesapla aynı. */
-function dokum(araCents, iskonto, kdv) {
-  const isk = Math.round((araCents * (Number(iskonto) || 0)) / 100);
-  const net = araCents - isk;
-  const vergi = Math.round((net * (Number(kdv) || 0)) / 100);
-  return { ara: araCents, isk, net, vergi, toplam: net + vergi };
+/** Ara toplam − iskonto + KDV (oran grubuna göre, iskontolu tutar üzerinden); sunucudaki formülle aynı. */
+function dokum(satirlarListe, iskonto, siparisKdv) {
+  const d = Number(iskonto) || 0;
+  const gruplar = new Map();
+  let ara = 0;
+  for (const s of satirlarListe) {
+    const tutar = s.cents;
+    const oran = s.vatPercent === "" || s.vatPercent === null || s.vatPercent === undefined ? Number(siparisKdv) || 0 : Number(s.vatPercent);
+    ara += tutar;
+    gruplar.set(oran, (gruplar.get(oran) ?? 0) + tutar);
+  }
+  const isk = Math.round((ara * d) / 100);
+  let vergi = 0;
+  for (const [oran, tutar] of gruplar) vergi += Math.round((tutar * (100 - d) * oran) / 10000);
+  return { ara, isk, vergi, toplam: ara - isk + vergi };
 }
+const formSatirlari = computed(() =>
+  satirlar.value.map((s) => ({
+    cents: Math.round((Number(String(s.unitCost).replace(",", ".")) || 0) * 100) * (Number(s.quantity) || 0),
+    vatPercent: s.vatPercent
+  }))
+);
+const formDokum = computed(() => dokum(formSatirlari.value, yeni.discountPercent, yeni.vatPercent));
 const satirlar = ref([]);
 const arama = ref("");
 const adaylar = ref([]);
 let aramaZamani = null;
-
-const toplam = computed(() =>
-  satirlar.value.reduce((t, s) => t + Math.round((Number(String(s.unitCost).replace(",", ".")) || 0) * 100) * (Number(s.quantity) || 0), 0)
-);
 
 watch(arama, (q) => {
   clearTimeout(aramaZamani);
@@ -115,7 +151,7 @@ watch(arama, (q) => {
 });
 
 function satirEkle(p) {
-  satirlar.value.push({ productId: p.id, name: p.name, quantity: 1, unitCost: "" });
+  satirlar.value.push({ productId: p.id, name: p.name, quantity: 1, unitCost: "", vatPercent: "" });
   arama.value = "";
   adaylar.value = [];
 }
@@ -132,7 +168,7 @@ function taslakDuzenle() {
   const o = secili.value;
   duzenlenen.value = o.id;
   Object.assign(yeni, { supplierId: o.supplierId, expectedDate: o.expectedDate ?? "", note: o.note ?? "", discountPercent: o.discountPercent ?? 0, vatPercent: o.vatPercent ?? 0 });
-  satirlar.value = o.items.map((k) => ({ productId: k.productId, name: k.name, quantity: k.ordered, unitCost: String((k.unitCost.cents ?? 0) / 100) }));
+  satirlar.value = o.items.map((k) => ({ productId: k.productId, name: k.name, quantity: k.ordered, unitCost: String((k.unitCost.cents ?? 0) / 100), vatPercent: k.vatPercent ?? "" }));
   hata.value = "";
   formAcik.value = true;
 }
@@ -149,7 +185,7 @@ async function kaydet() {
     note: yeni.note || undefined,
     discountPercent: Number(yeni.discountPercent) || 0,
     vatPercent: Number(yeni.vatPercent) || 0,
-    items: satirlar.value.map((s) => ({ productId: s.productId, quantity: Number(s.quantity), unitCost: String(s.unitCost).replace(",", ".") }))
+    items: satirlar.value.map((s) => ({ productId: s.productId, quantity: Number(s.quantity), unitCost: String(s.unitCost).replace(",", "."), vatPercent: s.vatPercent === "" ? undefined : Number(s.vatPercent) }))
   };
   try {
     const yol = `/stores/${storeId.value}/purchase-orders`;
@@ -197,12 +233,13 @@ watch([storeId, durum], yukle);
         <li v-for="p in adaylar" :key="p.id"><button type="button" class="w-full px-3 py-2 text-left hover:bg-ink-50" @click="satirEkle(p)">{{ p.name }}</button></li>
       </ul>
       <table v-if="satirlar.length" class="w-full text-left text-sm">
-        <thead class="text-xs uppercase text-ink-500"><tr><th class="py-2">Ürün</th><th class="py-2">Adet</th><th class="py-2">Alış fiyatı (₺)</th><th /></tr></thead>
+        <thead class="text-xs uppercase text-ink-500"><tr><th class="py-2">Ürün</th><th class="py-2">Adet</th><th class="py-2">Alış fiyatı (₺)</th><th class="py-2">KDV</th><th /></tr></thead>
         <tbody>
           <tr v-for="(s, i) in satirlar" :key="s.productId">
             <td class="py-1 pr-2">{{ s.name }}</td>
             <td class="py-1 pr-2"><input v-model.number="s.quantity" type="number" min="1" step="1" class="field w-24" :aria-label="`${s.name} adet`" /></td>
             <td class="py-1 pr-2"><input v-model="s.unitCost" inputmode="decimal" class="field w-28" :aria-label="`${s.name} alış fiyatı`" required /></td>
+            <td class="py-1 pr-2"><select v-model="s.vatPercent" class="field w-28" :aria-label="`${s.name} KDV`"><option value="">Sipariş oranı</option><option v-for="k in KDV" :key="k" :value="k">%{{ k }}</option></select></td>
             <td class="py-1"><button type="button" class="btn-ghost" @click="satirlar.splice(i, 1)">Kaldır</button></td>
           </tr>
         </tbody>
@@ -216,8 +253,8 @@ watch([storeId, durum], yukle);
         </FormField>
       </div>
       <p v-if="satirlar.length" class="text-sm text-ink-700">
-        Ara toplam {{ money(toplam) }} · İskonto −{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).isk) }} · KDV +{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).vergi) }} ·
-        Toplam: <strong>{{ money(dokum(toplam, yeni.discountPercent, yeni.vatPercent).toplam) }}</strong>
+        Ara toplam {{ money(formDokum.ara) }} · İskonto −{{ money(formDokum.isk) }} · KDV +{{ money(formDokum.vergi) }} ·
+        Toplam: <strong>{{ money(formDokum.toplam) }}</strong>
       </p>
       <div class="flex gap-2">
         <button type="submit" class="btn-primary">Taslağı kaydet</button>
@@ -260,15 +297,19 @@ watch([storeId, durum], yukle);
         </tbody>
       </table>
       <p class="text-sm text-ink-700">
-        İskonto %{{ secili.discountPercent }} · KDV %{{ secili.vatPercent }} ·
-        Toplam <strong>{{ money(dokum(secili.items.reduce((t, k) => t + k.ordered * (k.unitCost.cents ?? 0), 0), secili.discountPercent, secili.vatPercent).toplam) }}</strong>
+        İskonto %{{ secili.discountPercent }} · Varsayılan KDV %{{ secili.vatPercent }} · Toplam <strong>{{ money(secili.total) }}</strong>
+        <template v-if="secili.approvedAt"> · Onaylandı {{ formatDate(secili.approvedAt) }}</template>
+        <template v-if="secili.emailedAt"> · Tedarikçiye gönderildi {{ formatDate(secili.emailedAt) }}</template>
       </p>
+      <p v-if="gerekliOnay" class="text-sm text-amber-700">Bu tutar onay eşiğini ({{ money(secili.approvalThresholdCents) }}) aşıyor: siparişi oluşturandan başka bir yetkili onaylamadan verilemez.</p>
       <p v-if="secili.receipts.length" class="text-sm text-ink-600">Bağlı kabuller: {{ secili.receipts.map((r) => r.reference).join(", ") }}</p>
       <div class="flex flex-wrap gap-2">
         <template v-if="secili.status === 'draft'">
           <button type="button" class="btn-secondary" @click="taslakDuzenle">Düzenle</button>
+          <button v-if="gerekliOnay && !secili.approvedAt" type="button" class="btn-secondary" @click="onayla">Onayla</button>
           <button type="button" class="btn-primary" @click="durumVer('ordered')">Siparişi ver</button>
         </template>
+        <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
         <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" @click="kalaniKabulEt">Kalanı mal kabul et</button>
         <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" @click="durumVer('cancelled')">İptal et</button>
       </div>

@@ -1,16 +1,18 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { ConflictError, NotFoundError, ValidationError } from "../../../domain/shared/errors";
-import { requireUuid } from "../../../domain/shared/guards";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../../domain/shared/errors";
+import { requireEmail, requireUuid } from "../../../domain/shared/guards";
 import {
   PURCHASE_ORDER_STATUSES,
   assertPurchaseOrderTransition,
+  purchaseOrderMail,
   validatePurchaseOrder,
   type PurchaseOrderStatus
 } from "../../../domain/catalog/PurchaseOrder";
+import { Money } from "../../../domain/shared/Money";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { Clock, IdGenerator, Row, UnitOfWork } from "../../shared/contracts";
+import type { Clock, IdGenerator, Mailer, Row, UnitOfWork } from "../../shared/contracts";
 
 /*
  * Satın alma siparişi (mağaza, `catalog:product:write`). Taslak serbestçe düzenlenir; "verildi"
@@ -146,6 +148,13 @@ export class SetPurchaseOrderStatusHandler extends SiparisHandler implements Han
       const siparis = await repos.inventory.lockPurchaseOrder(storeId, orderId);
       if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
       assertPurchaseOrderTransition(siparis.status, status);
+      if (status === "ordered") {
+        // Onay eşiği: tutar eşiğe ulaşıyorsa, oluşturandan farklı yetkili birinin onayı olmadan sipariş verilmez.
+        const esik = await repos.inventory.approvalThreshold(storeId);
+        if (esik !== null && !siparis.approvedBy && (await repos.inventory.purchaseOrderTotalCents(orderId)) >= esik) {
+          throw new ConflictError("Bu tutardaki sipariş, verilmeden önce başka bir yetkilinin onayını ister.", { reason: "approval_required" });
+        }
+      }
       if (status === "cancelled") {
         const bakiye = await repos.inventory.purchaseOrderBalance(orderId);
         if (bakiye.some((k) => k.received > 0)) throw new ConflictError("Mal kabul görmüş sipariş iptal edilemez.");
@@ -161,5 +170,137 @@ export class SetPurchaseOrderStatusHandler extends SiparisHandler implements Han
       });
       return sonuc;
     });
+  }
+}
+
+export class ApprovePurchaseOrderCommand extends Command {
+  readonly storeId: string;
+  readonly orderId: string;
+  constructor(input?: { storeId?: string; orderId?: string }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.orderId = input?.orderId as string;
+  }
+}
+
+/** Taslağı onaylar. Onaylayan, siparişi oluşturandan farklı olmalı ve mağazayı yönetme yetkisi taşımalı. */
+export class ApprovePurchaseOrderHandler extends SiparisHandler implements Handler<ApprovePurchaseOrderCommand, Row, UseCaseContext> {
+  async handle({ storeId, orderId }: ApprovePurchaseOrderCommand, context: UseCaseContext = {}): Promise<Row> {
+    requireUuid(storeId, "Mağaza numarası");
+    requireUuid(orderId, "Sipariş numarası");
+    assertCan(context, "store:write", { storeId });
+    const onaylayan = context.actorId;
+    if (!onaylayan) throw new ForbiddenError("Onay için oturum gerekir.");
+    return this.unitOfWork.run(async (repos) => {
+      const siparis = await repos.inventory.lockPurchaseOrder(storeId, orderId);
+      if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
+      if (siparis.status !== "draft") throw new ConflictError("Yalnız taslak sipariş onaylanır.");
+      if (siparis.createdBy === onaylayan) throw new ForbiddenError("Kendi oluşturduğunuz siparişi onaylayamazsınız.");
+      await repos.inventory.approvePurchaseOrder(orderId, onaylayan);
+      await repos.audit.record({
+        actorId: onaylayan,
+        action: "purchase_order.approved",
+        resourceType: "purchase_order",
+        resourceId: orderId,
+        context
+      });
+      return { id: orderId, reference: siparis.reference, approved: true };
+    });
+  }
+}
+
+export class SetPurchaseOrderApprovalThresholdCommand extends Command {
+  readonly storeId: string;
+  readonly threshold: unknown;
+  constructor(input?: { storeId?: string; threshold?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.threshold = input?.threshold;
+  }
+}
+
+/** Onay eşiğini (TL) belirler; null ya da boş: onay istenmez. Yalnız mağazayı yönetme yetkisi. */
+export class SetPurchaseOrderApprovalThresholdHandler extends SiparisHandler implements Handler<SetPurchaseOrderApprovalThresholdCommand, Row, UseCaseContext> {
+  async handle({ storeId, threshold }: SetPurchaseOrderApprovalThresholdCommand, context: UseCaseContext = {}): Promise<Row> {
+    requireUuid(storeId, "Mağaza numarası");
+    assertCan(context, "store:write", { storeId });
+    let cents: number | null = null;
+    if (threshold !== undefined && threshold !== null && threshold !== "") {
+      cents = Money.fromAmount(threshold as string | number, "Onay eşiği").cents;
+      if (cents <= 0) throw new ValidationError("Onay eşiği sıfırdan büyük olmalı.");
+    }
+    return this.unitOfWork.run(async (repos) => {
+      await repos.inventory.setApprovalThreshold(storeId, cents);
+      await repos.audit.record({
+        actorId: context.actorId ?? null,
+        action: "purchase_order.approval_threshold_set",
+        resourceType: "store",
+        resourceId: storeId,
+        metadata: { thresholdCents: cents },
+        context
+      });
+      return { approvalThresholdCents: cents };
+    });
+  }
+}
+
+export class SendPurchaseOrderCommand extends Command {
+  readonly storeId: string;
+  readonly orderId: string;
+  readonly email: unknown;
+  constructor(input?: { storeId?: string; orderId?: string; email?: unknown }) {
+    super();
+    this.storeId = input?.storeId as string;
+    this.orderId = input?.orderId as string;
+    this.email = input?.email;
+  }
+}
+
+/**
+ * Verilmiş siparişi tedarikçiye e-postayla gönderir (düz metin). Adres istekte verilmezse tedarikçi kaydındakiyle gider.
+ * Gönderim başarısızsa (SMTP yok/ulaşılamıyor) 409; "gönderildi" işareti yalnız başarıda yazılır.
+ */
+export class SendPurchaseOrderHandler extends SiparisHandler implements Handler<SendPurchaseOrderCommand, Row, UseCaseContext> {
+  private readonly mailer: Mailer;
+  constructor(deps: { unitOfWork: UnitOfWork; mailer: Mailer }) {
+    super(deps);
+    this.mailer = deps.mailer;
+  }
+
+  async handle({ storeId, orderId, email }: SendPurchaseOrderCommand, context: UseCaseContext = {}): Promise<Row> {
+    requireUuid(storeId, "Mağaza numarası");
+    requireUuid(orderId, "Sipariş numarası");
+    assertCan(context, "catalog:product:write", { storeId });
+    const siparis = await this.unitOfWork.run((repos) => repos.inventory.purchaseOrderForMail(storeId, orderId));
+    if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
+    if (siparis.status !== "ordered" && siparis.status !== "received") {
+      throw new ConflictError("Yalnız verilmiş sipariş tedarikçiye gönderilir.");
+    }
+    const adres = email !== undefined && email !== null && String(email).trim() !== "" ? requireEmail(email, "E-posta") : (siparis.supplierEmail as string | null);
+    if (!adres) throw new ValidationError("Tedarikçinin e-postası kayıtlı değil; bir adres girin.");
+    const { subject, text } = purchaseOrderMail({
+      reference: siparis.reference,
+      storeName: siparis.storeName,
+      supplierName: siparis.supplierName,
+      expectedDate: siparis.expectedDate,
+      note: siparis.note,
+      discountPercent: siparis.discountPercent,
+      vatPercent: siparis.vatPercent,
+      items: siparis.items
+    });
+    const gitti = await this.mailer.send({ to: adres, subject, text });
+    if (!gitti) throw new ConflictError("E-posta gönderilemedi; posta ayarlarını denetleyin.", { reason: "mail_failed" });
+    await this.unitOfWork.run(async (repos) => {
+      await repos.inventory.markPurchaseOrderEmailed(orderId);
+      await repos.audit.record({
+        actorId: context.actorId ?? null,
+        action: "purchase_order.emailed",
+        resourceType: "purchase_order",
+        resourceId: orderId,
+        metadata: { reference: siparis.reference },
+        context
+      });
+    });
+    return { id: orderId, reference: siparis.reference, emailed: true };
   }
 }

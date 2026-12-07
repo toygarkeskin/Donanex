@@ -5694,6 +5694,84 @@ test("satın alma siparişi: iskonto ve KDV toplamı belirler, taslakta güncell
   assert.equal((await magazaci.get(`${yol}/purchase-orders`)).data.items.find((x: Row) => x.id === sade.data.id).total.cents, 100000);
 });
 
+test("satın alma siparişi: satır KDV'si, onay eşiği (farklı kişi), taslak değişince onay düşer, tedarikçiye e-posta kuralları", opts, async () => {
+  const a = await denemeUrunu("40.00", 0);
+  const b = await denemeUrunu("40.00", 0);
+  const { magazaci, storeId } = a;
+  const yol = `/api/stores/${storeId}`;
+  const admin = await adminGirisi();
+  const ted = await magazaci.post(`${yol}/suppliers`, { name: `Akış Tedarikçi ${Date.now()}`, email: "tedarik@example.com" });
+  assert.equal(ted.status, 201, JSON.stringify(ted.data));
+  assert.equal((await magazaci.post(`${yol}/suppliers`, { name: `Hatalı ${Date.now()}`, email: "yok" })).status, 400);
+  const bos = await magazaci.post(`${yol}/suppliers`, { name: `Epostasız ${Date.now()}` });
+  assert.equal(bos.status, 201);
+  const gov = (ek: Row, tedarikci = ted.data.id) => ({
+    supplierId: tedarikci,
+    items: [
+      { productId: a.urun.id, quantity: 10, unitCost: "100", vatPercent: 20 },
+      { productId: b.urun.id, quantity: 5, unitCost: "100", vatPercent: 10 }
+    ],
+    ...ek
+  });
+  const toplamOku = async (id: string) =>
+    ((await magazaci.get(`${yol}/purchase-orders`)).data.items as Row[]).find((x) => x.id === id)!.total.cents as number;
+
+  // Satır bazlı KDV: 1500 TL, KDV 200 + 50 = 250 → 1750 TL; %10 iskontoda 1350 + 180 + 45 = 1575 TL.
+  assert.equal((await magazaci.post(`${yol}/purchase-orders`, gov({ items: [{ productId: a.urun.id, quantity: 1, unitCost: "1", vatPercent: 18 }] }))).status, 400);
+  const po1 = await magazaci.post(`${yol}/purchase-orders`, gov({}));
+  assert.equal(po1.status, 201, JSON.stringify(po1.data));
+  assert.equal(await toplamOku(po1.data.id), 175000);
+  const po2 = await magazaci.post(`${yol}/purchase-orders`, gov({ discountPercent: 10 }));
+  assert.equal(await toplamOku(po2.data.id), 157500);
+
+  // E-posta: taslak gönderilmez; verilmişte geçersiz/eksik adres 400; geçerliyse gider ve zamanı yazılır.
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, {})).status, 409, "taslak gönderilmez");
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/status`, { status: "ordered" })).status, 200);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, { email: "bozuk" })).status, 400);
+  assert.equal((await magazaci.get(`${yol}/purchase-orders/${po1.data.id}`)).data.emailedAt, null, "henüz gönderilmedi");
+  const gonder = await magazaci.post(`${yol}/purchase-orders/${po1.data.id}/send`, {});
+  assert.equal(gonder.status, 200, JSON.stringify(gonder.data));
+  assert.equal(gonder.data.emailed, true);
+  assert.ok((await magazaci.get(`${yol}/purchase-orders/${po1.data.id}`)).data.emailedAt, "gönderim zamanı yazıldı");
+  const po3 = await magazaci.post(`${yol}/purchase-orders`, gov({}, bos.data.id));
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${po3.data.id}/status`, { status: "ordered" })).status, 200);
+  assert.equal((await magazaci.post(`${yol}/purchase-orders/${po3.data.id}/send`, {})).status, 400, "tedarikçide e-posta yok, istekte de yok");
+  assert.equal((await anon.post(`${yol}/purchase-orders/${po1.data.id}/send`, {})).status, 401);
+
+  // Onay eşiği: 500 TL ve üstü, oluşturandan farklı yetkilinin onayını ister.
+  try {
+    assert.equal((await anon.put(`${yol}/purchase-order-approval-threshold`, { threshold: "500" })).status, 401);
+    assert.equal((await magazaci.put(`${yol}/purchase-order-approval-threshold`, { threshold: "-5" })).status, 400);
+    assert.equal((await magazaci.put(`${yol}/purchase-order-approval-threshold`, { threshold: "500" })).status, 200);
+
+    const buyuk = await magazaci.post(`${yol}/purchase-orders`, gov({}));
+    const ver = () => magazaci.post(`${yol}/purchase-orders/${buyuk.data.id}/status`, { status: "ordered" });
+    const reddet = await ver();
+    assert.equal(reddet.status, 409, JSON.stringify(reddet.data));
+    assert.equal(reddet.data.details?.reason, "approval_required");
+    assert.equal((await magazaci.post(`${yol}/purchase-orders/${buyuk.data.id}/approve`, {})).status, 403, "kendi siparişini onaylayamaz");
+    await assert.rejects(
+      app.pool.query("UPDATE purchase_orders SET approved_by = created_by WHERE id = $1", [buyuk.data.id]),
+      /onay_farkli_kisi/
+    );
+
+    // Taslak değişince onay düşer; yeniden onay gerekir.
+    assert.equal((await admin.post(`${yol}/purchase-orders/${buyuk.data.id}/approve`, {})).status, 200);
+    assert.ok((await magazaci.get(`${yol}/purchase-orders/${buyuk.data.id}`)).data.approvedAt, "onay yazıldı");
+    assert.equal((await magazaci.put(`${yol}/purchase-orders/${buyuk.data.id}`, gov({ note: "değişti" }))).status, 200);
+    assert.equal((await magazaci.get(`${yol}/purchase-orders/${buyuk.data.id}`)).data.approvedAt, null, "düzenleme onayı düşürür");
+    assert.equal((await ver()).status, 409);
+    assert.equal((await admin.post(`${yol}/purchase-orders/${buyuk.data.id}/approve`, {})).status, 200);
+    assert.equal((await ver()).status, 200, "onaylı sipariş verilir");
+
+    // Eşiğin altı onaysız verilir.
+    const kucuk = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [{ productId: a.urun.id, quantity: 1, unitCost: "10" }] });
+    assert.equal((await magazaci.post(`${yol}/purchase-orders/${kucuk.data.id}/status`, { status: "ordered" })).status, 200);
+  } finally {
+    assert.equal((await magazaci.put(`${yol}/purchase-order-approval-threshold`, { threshold: null })).status, 200);
+  }
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");

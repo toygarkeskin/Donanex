@@ -3,6 +3,7 @@
 import type { Db } from "../pool";
 import type { InventoryRepository, Row } from "../../../../application/shared/contracts";
 import { formatReceiptNumber, type ReceiptInput, type SupplierInput } from "../../../../domain/catalog/GoodsReceipt";
+import { PURCHASE_ORDER_TOTAL_SQL } from "../read-models/sql";
 import { formatPurchaseOrderNumber, type PurchaseOrderInput, type PurchaseOrderStatus } from "../../../../domain/catalog/PurchaseOrder";
 
 /** Tedarikçi ve mal kabul yazma tarafı. Her sorguda mağaza kimliği var. */
@@ -16,11 +17,11 @@ export class PgInventoryRepository implements InventoryRepository {
   /** Aynı adlı tedarikçi varsa null (benzersiz dizin). */
   async createSupplier(input: SupplierInput & { id: string; storeId: string }): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `INSERT INTO suppliers (id, store_id, name, tax_number, note)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO suppliers (id, store_id, name, tax_number, note, email)
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT DO NOTHING
-       RETURNING id, name, tax_number AS "taxNumber", note, active`,
-      [input.id, input.storeId, input.name, input.taxNumber, input.note]
+       RETURNING id, name, tax_number AS "taxNumber", note, active, email`,
+      [input.id, input.storeId, input.name, input.taxNumber, input.note, input.email]
     );
     return rows[0] || null;
   }
@@ -115,15 +116,56 @@ export class PgInventoryRepository implements InventoryRepository {
   private async writePurchaseOrderItems(id: string, input: PurchaseOrderInput): Promise<void> {
     for (const item of input.items) {
       await this.db.query(
-        `INSERT INTO purchase_order_items (order_id, product_id, quantity, unit_cost_cents) VALUES ($1, $2, $3, $4)`,
-        [id, item.productId, item.quantity, item.unitCostCents]
+        `INSERT INTO purchase_order_items (order_id, product_id, quantity, unit_cost_cents, vat_percent) VALUES ($1, $2, $3, $4, $5)`,
+        [id, item.productId, item.quantity, item.unitCostCents, item.vatPercent]
       );
     }
   }
 
+  /** Siparişin ödenecek toplamı (kuruş); okuma tarafıyla aynı SQL formülü. */
+  async purchaseOrderTotalCents(id: string): Promise<number> {
+    const { rows } = await this.db.query(`SELECT ${PURCHASE_ORDER_TOTAL_SQL} AS total FROM purchase_orders o WHERE o.id = $1`, [id]);
+    return Number(rows[0]?.total ?? 0);
+  }
+
+  async approvalThreshold(storeId: string): Promise<number | null> {
+    const { rows } = await this.db.query("SELECT po_approval_threshold_cents AS t FROM stores WHERE id = $1", [storeId]);
+    return rows[0]?.t === null || rows[0]?.t === undefined ? null : Number(rows[0].t);
+  }
+
+  async setApprovalThreshold(storeId: string, cents: number | null): Promise<void> {
+    await this.db.query("UPDATE stores SET po_approval_threshold_cents = $2 WHERE id = $1", [storeId, cents]);
+  }
+
+  async approvePurchaseOrder(id: string, userId: string): Promise<void> {
+    await this.db.query("UPDATE purchase_orders SET approved_by = $2, approved_at = NOW(), updated_at = NOW() WHERE id = $1", [id, userId]);
+  }
+
+  async markPurchaseOrderEmailed(id: string): Promise<void> {
+    await this.db.query("UPDATE purchase_orders SET emailed_at = NOW() WHERE id = $1", [id]);
+  }
+
+  /** Tedarikçiye gidecek e-posta için sipariş, kalemler, mağaza ve tedarikçi bilgisi. */
+  async purchaseOrderForMail(storeId: string, id: string): Promise<Row | null> {
+    const { rows } = await this.db.query(
+      `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.discount_percent AS "discountPercent",
+              o.vat_percent AS "vatPercent", st.name AS "storeName", s.name AS "supplierName", s.email AS "supplierEmail"
+       FROM purchase_orders o JOIN stores st ON st.id = o.store_id JOIN suppliers s ON s.id = o.supplier_id
+       WHERE o.id = $1 AND o.store_id = $2`,
+      [id, storeId]
+    );
+    if (!rows[0]) return null;
+    const { rows: kalemler } = await this.db.query(
+      `SELECT p.name, p.sku, i.quantity, i.unit_cost_cents::bigint AS "unitCostCents", i.vat_percent AS "vatPercent"
+       FROM purchase_order_items i JOIN products p ON p.id = i.product_id WHERE i.order_id = $1 ORDER BY lower(p.name)`,
+      [id]
+    );
+    return { ...rows[0], items: kalemler.map((k) => ({ ...k, quantity: Number(k.quantity), unitCostCents: Number(k.unitCostCents) })) };
+  }
+
   async lockPurchaseOrder(storeId: string, id: string) {
     const { rows } = await this.db.query(
-      `SELECT id, reference, status, supplier_id AS "supplierId" FROM purchase_orders
+      `SELECT id, reference, status, supplier_id AS "supplierId", created_by AS "createdBy", approved_by AS "approvedBy" FROM purchase_orders
        WHERE id = $1 AND store_id = $2 FOR UPDATE`,
       [id, storeId]
     );
@@ -132,7 +174,7 @@ export class PgInventoryRepository implements InventoryRepository {
 
   async replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void> {
     await this.db.query(
-      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, discount_percent = $5, vat_percent = $6, updated_at = NOW() WHERE id = $1`,
+      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, discount_percent = $5, vat_percent = $6, approved_by = NULL, approved_at = NULL, updated_at = NOW() WHERE id = $1`,
       [id, input.supplierId, input.expectedDate, input.note, input.discountPercent, input.vatPercent]
     );
     await this.db.query("DELETE FROM purchase_order_items WHERE order_id = $1", [id]);

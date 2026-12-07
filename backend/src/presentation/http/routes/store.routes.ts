@@ -29,6 +29,9 @@ import {
   ListPurchaseOrdersQuery,
   GetPurchaseOrderQuery,
   CreatePurchaseOrderCommand,
+  ApprovePurchaseOrderCommand,
+  SetPurchaseOrderApprovalThresholdCommand,
+  SendPurchaseOrderCommand,
   UpdatePurchaseOrderCommand,
   SetPurchaseOrderStatusCommand,
   GetProductVariantsQuery,
@@ -419,6 +422,28 @@ export function storePanelRoutes({
       req.context()
     );
     res.json({ ...sonuc, message: sonuc.status === "ordered" ? "Sipariş tedarikçiye verildi olarak işaretlendi." : "Sipariş iptal edildi." });
+  });
+
+  router.post("/:storeId/purchase-orders/:orderId/approve", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new ApprovePurchaseOrderCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId") }), req.context());
+    res.json({ ...sonuc, message: "Sipariş onaylandı." });
+  });
+
+  router.post("/:storeId/purchase-orders/:orderId/send", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SendPurchaseOrderCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId"), email: req.body?.email }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Sipariş tedarikçiye e-postayla gönderildi." });
+  });
+
+  router.put("/:storeId/purchase-order-approval-threshold", may("store:write"), async (req, res) => {
+    res.json(
+      await commands.execute<Sonuc>(
+        new SetPurchaseOrderApprovalThresholdCommand({ storeId: yol(req, "storeId"), threshold: req.body?.threshold }),
+        req.context()
+      )
+    );
   });
 
   router.get("/:storeId/reorder-suggestions", may("catalog:product:write"), async (req, res) => {

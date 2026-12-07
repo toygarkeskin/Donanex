@@ -54,3 +54,15 @@ export const paginate = <T>(
   pageSize,
   pages: Math.max(1, Math.ceil(total / pageSize))
 });
+
+/**
+ * Satın alma siparişi toplamı (kuruş): ara toplam − iskonto + KDV. KDV oran grubuna göre iskontolu tutar üzerinden
+ * hesaplanır; satırın KDV'si boşsa siparişinki geçerlidir. Alan adı `o` siparişi gösterir.
+ * Domain'deki purchaseOrderTotals ile birebir aynı formül.
+ */
+export const PURCHASE_ORDER_TOTAL_SQL = `COALESCE((
+  SELECT (SUM(l.ara) - ROUND(SUM(l.ara) * o.discount_percent / 100.0)
+          + SUM(ROUND(l.ara * (100 - o.discount_percent) * l.kdv / 10000.0)))::bigint
+  FROM (SELECT COALESCE(i.vat_percent, o.vat_percent) AS kdv, SUM(i.quantity * i.unit_cost_cents) AS ara
+        FROM purchase_order_items i WHERE i.order_id = o.id GROUP BY 1) l
+), 0)`;

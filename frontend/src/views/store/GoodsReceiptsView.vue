@@ -123,7 +123,7 @@ async function kaydet() {
 
 /* ---------------- tedarikçiler ---------------- */
 
-const yeniTedarikci = reactive({ name: "", taxNumber: "", note: "" });
+const yeniTedarikci = reactive({ name: "", taxNumber: "", note: "", email: "" });
 const tedarikciHata = ref("");
 
 async function tedarikciEkle() {
@@ -132,10 +132,11 @@ async function tedarikciEkle() {
     const t = await api.post(`/stores/${storeId.value}/suppliers`, {
       name: yeniTedarikci.name,
       taxNumber: yeniTedarikci.taxNumber || undefined,
-      note: yeniTedarikci.note || undefined
+      note: yeniTedarikci.note || undefined,
+      email: yeniTedarikci.email || undefined
     });
     toast.success(`${t.name} eklendi.`);
-    Object.assign(yeniTedarikci, { name: "", taxNumber: "", note: "" });
+    Object.assign(yeniTedarikci, { name: "", taxNumber: "", note: "", email: "" });
     await tedarikcileriYukle();
     if (!kabul.supplierId) kabul.supplierId = t.id;
   } catch (e) {
@@ -327,6 +328,9 @@ onMounted(() => Promise.all([kabulleriYukle(), tedarikcileriYukle()]));
           </FormField>
           <FormField id="tVkn" label="Vergi numarası" hint="10 ya da 11 hane, isteğe bağlı.">
             <input id="tVkn" v-model="yeniTedarikci.taxNumber" type="text" inputmode="numeric" class="field" maxlength="13" />
+          </FormField>
+          <FormField id="tEposta" label="E-posta" hint="Siparişleri göndermek için, isteğe bağlı.">
+            <input id="tEposta" v-model="yeniTedarikci.email" type="email" class="field" maxlength="254" />
           </FormField>
           <FormField id="tNot" label="Not">
             <input id="tNot" v-model="yeniTedarikci.note" type="text" class="field" maxlength="500" />

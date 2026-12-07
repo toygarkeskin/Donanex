@@ -1047,7 +1047,13 @@ export interface InventoryRepository {
   nextPurchaseOrderReference(): Promise<string>;
   createPurchaseOrder(input: PurchaseOrderInput & { id: string; storeId: string; reference: string; createdBy: string | null }): Promise<Row>;
   /** Siparişi kilitler (yalnız bu mağazanınkini döndürür). */
-  lockPurchaseOrder(storeId: string, id: string): Promise<{ id: string; reference: string; status: PurchaseOrderStatus; supplierId: string } | null>;
+  lockPurchaseOrder(storeId: string, id: string): Promise<{ id: string; reference: string; status: PurchaseOrderStatus; supplierId: string; createdBy: string | null; approvedBy: string | null } | null>;
+  purchaseOrderTotalCents(id: string): Promise<number>;
+  approvalThreshold(storeId: string): Promise<number | null>;
+  setApprovalThreshold(storeId: string, cents: number | null): Promise<void>;
+  approvePurchaseOrder(id: string, userId: string): Promise<void>;
+  markPurchaseOrderEmailed(id: string): Promise<void>;
+  purchaseOrderForMail(storeId: string, id: string): Promise<Row | null>;
   /** Taslak siparişin tedarikçi, tarih, not ve kalemlerini baştan yazar. */
   replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void>;
   setPurchaseOrderStatus(id: string, status: PurchaseOrderStatus): Promise<Row>;

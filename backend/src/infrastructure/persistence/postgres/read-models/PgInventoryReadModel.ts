@@ -1,7 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
-import { binder, escapeLike, money, paginate } from "./sql";
+import { binder, escapeLike, money, paginate, PURCHASE_ORDER_TOTAL_SQL } from "./sql";
 import type { InventoryReadModel, ListFilters, Row } from "../../../../application/shared/contracts";
 
 /** Tedarikçiler, mal kabuller ve alış fiyatı geçmişi. Her sorgu mağazaya bağlı. */
@@ -14,7 +14,7 @@ export class PgInventoryReadModel implements InventoryReadModel {
 
   async listSuppliers(storeId: string): Promise<Row[]> {
     const { rows } = await this.db.query(
-      `SELECT s.id, s.name, s.tax_number AS "taxNumber", s.note, s.active,
+      `SELECT s.id, s.name, s.tax_number AS "taxNumber", s.email, s.note, s.active,
               COUNT(r.id)::int AS receipts,
               ${money("COALESCE(SUM(r.total_cost_cents), 0)")} AS "totalCost",
               MAX(r.created_at) AS "lastReceiptAt"
@@ -96,10 +96,7 @@ export class PgInventoryReadModel implements InventoryReadModel {
       `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.created_at AS "createdAt", o.ordered_at AS "orderedAt",
               s.id AS "supplierId", s.name AS supplier,
               (SELECT COUNT(*)::int FROM purchase_order_items i WHERE i.order_id = o.id) AS "lineCount",
-              ${money(`(SELECT (t.ara - ROUND(t.ara * o.discount_percent / 100.0)::bigint)
-                              + ROUND((t.ara - ROUND(t.ara * o.discount_percent / 100.0)::bigint) * o.vat_percent / 100.0)::bigint
-                       FROM (SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0)::bigint AS ara
-                             FROM purchase_order_items i WHERE i.order_id = o.id) t)`)} AS total,
+              ${money(PURCHASE_ORDER_TOTAL_SQL)} AS total,
               o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent"
        ${from}
        ORDER BY o.created_at DESC
@@ -112,8 +109,11 @@ export class PgInventoryReadModel implements InventoryReadModel {
   async getPurchaseOrder(storeId: string, ref: { id: string | null; number: string | null }): Promise<Row | null> {
     const { rows } = await this.db.query(
       `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.created_at AS "createdAt",
-              o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent", o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
-       FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id
+              o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent", o.approved_at AS "approvedAt", o.emailed_at AS "emailedAt",
+              o.created_by AS "createdBy", o.approved_by AS "approvedBy", st.po_approval_threshold_cents AS "approvalThresholdCents",
+              ${money(PURCHASE_ORDER_TOTAL_SQL)} AS total,
+              o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
+       FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id JOIN stores st ON st.id = o.store_id
        WHERE o.store_id = $1 AND (o.id = $2 OR o.reference = $3)`,
       [storeId, ref.id, ref.number]
     );
@@ -121,7 +121,7 @@ export class PgInventoryReadModel implements InventoryReadModel {
     if (!siparis) return null;
     const { rows: kalemler } = await this.db.query(
       `SELECT i.product_id AS "productId", p.name, p.sku, i.quantity AS ordered,
-              ${money("i.unit_cost_cents")} AS "unitCost",
+              ${money("i.unit_cost_cents")} AS "unitCost", i.vat_percent AS "vatPercent",
               COALESCE((SELECT SUM(gi.quantity) FROM goods_receipt_items gi JOIN goods_receipts g ON g.id = gi.receipt_id
                         WHERE g.purchase_order_id = i.order_id AND gi.product_id = i.product_id), 0)::int AS received
        FROM purchase_order_items i JOIN products p ON p.id = i.product_id

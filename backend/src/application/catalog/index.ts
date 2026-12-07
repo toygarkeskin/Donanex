@@ -62,6 +62,9 @@ export = defineContext({
     CreatePurchaseOrder: PurchaseOrders,
     UpdatePurchaseOrder: PurchaseOrders,
     SetPurchaseOrderStatus: PurchaseOrders,
+    ApprovePurchaseOrder: PurchaseOrders,
+    SetPurchaseOrderApprovalThreshold: PurchaseOrders,
+    SendPurchaseOrder: PurchaseOrders,
     // Varyant komutları tek dosyada (Variants).
     CreateVariantGroup: Variants,
     AddVariant: Variants,
