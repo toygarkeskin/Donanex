@@ -5780,6 +5780,44 @@ test("satın alma siparişi: satır KDV'si, onay eşiği (farklı kişi), taslak
   }
 });
 
+test("satın alma siparişi: başka mağaza ne görür ne değiştirir (liste, detay, PDF, onay, gönderim, durum, eşik)", opts, async () => {
+  const a = await denemeUrunu("40.00", 0);
+  const { magazaci, storeId } = a;
+  const yol = `/api/stores/${storeId}`;
+  const ted = await magazaci.post(`${yol}/suppliers`, { name: `İzolasyon ${Date.now()}`, email: "izole@example.com" });
+  const po = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [{ productId: a.urun.id, quantity: 1, unitCost: "10" }] });
+  assert.equal(po.status, 201, JSON.stringify(po.data));
+  const id = po.data.id as string;
+
+  const baska = new Client(app.base);
+  assert.ok((await baska.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const kendi = (await baska.get("/api/me")).data.stores?.[0]?.id as string;
+  assert.ok(kendi && kendi !== storeId);
+
+  // Başkasının mağaza yolu: yetki yok.
+  for (const [yontem, sonek, govde] of [
+    ["get", "purchase-orders", undefined],
+    ["get", `purchase-orders/${id}`, undefined],
+    ["get", `purchase-orders/${id}/pdf`, undefined],
+    ["post", `purchase-orders/${id}/approve`, {}],
+    ["post", `purchase-orders/${id}/send`, { email: "x@example.com" }],
+    ["post", `purchase-orders/${id}/status`, { status: "cancelled" }],
+    ["put", "purchase-order-approval-threshold", { threshold: "1" }]
+  ] as const) {
+    const r = yontem === "get" ? await baska.get(`${yol}/${sonek}`) : yontem === "post" ? await baska.post(`${yol}/${sonek}`, govde) : await baska.put(`${yol}/${sonek}`, govde);
+    assert.equal(r.status, 403, `${yontem} ${sonek}`);
+  }
+
+  // Kendi mağaza yolunda başkasının sipariş kimliği: bulunamaz.
+  const k = `/api/stores/${kendi}`;
+  assert.equal((await baska.get(`${k}/purchase-orders/${id}`)).status, 404);
+  assert.equal((await baska.get(`${k}/purchase-orders/${id}/pdf`)).status, 404);
+  assert.equal((await baska.post(`${k}/purchase-orders/${id}/approve`, {})).status, 404);
+  assert.equal((await baska.post(`${k}/purchase-orders/${id}/send`, { email: "x@example.com" })).status, 404);
+  assert.equal((await baska.post(`${k}/purchase-orders/${id}/status`, { status: "cancelled" })).status, 404);
+  assert.equal((await magazaci.get(`${yol}/purchase-orders/${id}`)).data.status, "draft", "sipariş dokunulmadı");
+});
+
 test("banner sürüm geçmişi: her kayıt ve durum değişimi tetikleyiciyle yazılır, eski hâl okunur, geçmiş değiştirilemez, yetki ister", opts, async () => {
   const admin = await adminGirisi();
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
