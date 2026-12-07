@@ -25,6 +25,9 @@ export class FinishPasskeySignInCommand extends Command {
 }
 
 const GECERSIZ = "Passkey ile giriş yapılamadı. Lütfen yeniden deneyin ya da parolanızla giriş yapın.";
+const KAYITSIZ =
+  "Seçtiğiniz passkey bu sitede kayıtlı değil (silinmiş ya da başka bir Donanex kurulumunda oluşturulmuş olabilir). " +
+  "Başka bir passkey seçin ya da parolanızla girip Hesap bilgilerim sayfasından yeni passkey ekleyin.";
 
 /**
  * Passkey ile girişin ikinci adımı.
@@ -32,8 +35,10 @@ const GECERSIZ = "Passkey ile giriş yapılamadı. Lütfen yeniden deneyin ya da
  * Passkey kendi başına iki etkenli: cihaz (sahip olunan) + parmak izi/yüz/PIN
  * (userVerification "required"). Bu yüzden e-posta kodu SORULMUYOR.
  *
- * Bütün başarısızlıklar aynı mesajı veriyor: hangi adımın tuttuğu (passkey
- * kayıtlı mı, imza mı yanlış) dışarı sızmıyor. Tören durumu tek kullanımlık
+ * Tek ayrım: sitede kayıtlı olmayan passkey ayrı mesaj veriyor (karar 92).
+ * Kimlik bilgisi rastgele ve hiçbir hesaba bağlı değil; mesaj kullanıcı ya da
+ * e-posta söylemiyor, yalnızca cihazdaki eski bir passkey'in seçildiğini anlatıyor.
+ * Diğer bütün başarısızlıklar (imza, sayaç, tören) aynı genel mesajı veriyor. Tören durumu tek kullanımlık
  * (atomik alınıp siliniyor): aynı yanıt ikinci kez kullanılamaz. İmza sayacı
  * geri giderse anahtar kopyalanmış olabilir, giriş reddediliyor.
  */
@@ -67,7 +72,7 @@ export class FinishPasskeySignInHandler implements Handler<FinishPasskeySignInCo
     if (!credentialId) throw new UnauthorizedError(GECERSIZ);
 
     const kayit = await this.unitOfWork.run((repos) => repos.passkeys.findByCredentialId(credentialId));
-    if (!kayit || kayit.rpId !== durum.rpId) throw new UnauthorizedError(GECERSIZ);
+    if (!kayit || kayit.rpId !== durum.rpId) throw new UnauthorizedError(KAYITSIZ);
 
     const dogrulanan = await this.passkeyCeremony.verifyAuthentication({
       response,

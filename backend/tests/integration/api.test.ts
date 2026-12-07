@@ -1357,7 +1357,14 @@ test("passkey güvenliği: yanlış site, sayaç geri gidişi, doğrulamasız ci
   // Silinen passkey'le giriş olmaz; sahibine e-posta gider.
   assert.equal((await istemci.delete(`/api/me/passkeys/${passkeyId}`)).status, 200);
   assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject.includes("passkey silindi")));
-  assert.equal((await passkeyIleGir(cihaz, { sayac: 30 })).sonuc.status, 401);
+  const silinmis = (await passkeyIleGir(cihaz, { sayac: 30 })).sonuc;
+  assert.equal(silinmis.status, 401);
+  assert.ok(JSON.stringify(silinmis.data).includes("bu sitede kayıtlı değil"), JSON.stringify(silinmis.data));
+
+  // Hiç kaydedilmemiş cihaz da aynı açık mesajı alır.
+  const yabanci = (await passkeyIleGir(new SanalPasskeyCihazi())).sonuc;
+  assert.equal(yabanci.status, 401);
+  assert.ok(JSON.stringify(yabanci.data).includes("bu sitede kayıtlı değil"), JSON.stringify(yabanci.data));
 });
 
 /* ---------------------------------------------------- güvenlik merkezi */
