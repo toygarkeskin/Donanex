@@ -170,7 +170,12 @@ export class PgPersonalDataReadModel implements PersonalDataReadModel {
        WHERE l.user_id = $1 ORDER BY l.id DESC LIMIT ${SINIR}`
     );
 
+    const kapatilanBildirimler = await q(
+      `SELECT topic, channel FROM notification_mutes WHERE user_id = $1 ORDER BY topic, channel`
+    );
+
     return {
+      notificationMutes: kapatilanBildirimler,
       loyalty: sadakat,
       account: { ...hesap, phone: this.cipher.decrypt(hesap.phone, ALAN.USER_PHONE), roles: roller },
       addresses: adresler,

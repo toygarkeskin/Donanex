@@ -1438,3 +1438,10 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - Üst arama kutusu iki harften sonra en çok 3 marka ve 5 ürün önerir; yeni uç ya da tablo yok (var olan ürün araması ve marka listesi).
 - Ok tuşları, Enter ve Esc çalışır; seçim yokken Enter eskisi gibi ürün listesine gider. Öneri alınamazsa kutu sessizce eski davranır.
 - Ana istek metninin madde madde durumu: [ISTEK-KARSILIK.md](ISTEK-KARSILIK.md).
+
+## 100. Bildirim tercihleri
+
+- Hesap ayarlarından üç konu e-posta ve site içi için ayrı ayrı kapatılabilir: kargo adımları, destek yanıtları, soru ve yorum yanıtları.
+- Güvenlik, giriş kodu, sipariş ve ödeme, iptal, iade ve garanti bildirimleri kapatılamaz: kişi parasını ya da hesabını ilgilendiren gelişmeyi kaçırmamalı.
+- Yalnızca kapatılanlar saklanır (`notification_mutes`, migration 046); kayıt yoksa her şey açıktır, mevcut kullanıcılar etkilenmez.
+- Tercihler KVKK veri dökümünde yer alır, hesap silinince silinir. Mağaza ve yönetim kutuları bu tercihlerden etkilenmez.

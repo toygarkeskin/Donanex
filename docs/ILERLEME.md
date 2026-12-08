@@ -13,6 +13,7 @@ commitlerde Claude katkı satırı yok; .env, bootstrap-admin dosyası ve admin 
 - Karar 97: marka logoları kurulumla geliyor; mobilde marka şeridi.
 - Karar 98: baştan sona denetim (giriş gerektiren sayfalar dahil), tablo taşması, abartılı mağaza ifadeleri, güncel ekran görüntüleri.
 - Karar 99: arama önerileri; ana istek metninin madde madde karşılığı (ISTEK-KARSILIK.md).
+- Karar 100: bildirim tercihleri (kargo, destek, soru/yorum; e-posta ve site içi).
 
 ## Sürüyor
 - Yok.

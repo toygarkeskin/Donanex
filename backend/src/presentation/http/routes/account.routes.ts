@@ -52,7 +52,9 @@ import {
   ListNotificationsQuery,
   CountUnreadNotificationsQuery,
   MarkNotificationReadCommand,
-  MarkAllNotificationsReadCommand
+  MarkAllNotificationsReadCommand,
+  GetNotificationPreferencesQuery,
+  SetNotificationPreferencesCommand
 } from "../../../application/notifications";
 import { requireAuth } from "../middleware/authenticate";
 import { COOKIES, buildCookie, appendCookie, clearCookie } from "../support/cookies";
@@ -466,6 +468,18 @@ export function accountRoutes({
         req.context()
       )
     );
+  });
+
+  router.get("/notification-preferences", async (req, res) => {
+    res.json(await queries.ask(new GetNotificationPreferencesQuery({ userId: kullanici(req) })));
+  });
+
+  router.put("/notification-preferences", async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SetNotificationPreferencesCommand({ userId: kullanici(req), topics: req.body?.topics }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Bildirim tercihleriniz kaydedildi." });
   });
 
   /* ----- mağaza başvurusu ----- */

@@ -3050,6 +3050,55 @@ test("soru-cevap: müşteri sorar, yalnızca satıcı yanıtlar, soran haber al�
   assert.ok(await app.outbox.waitFor((m) => m.subject.startsWith("Sorunuz yanıtlandı")), "e-posta da gider");
 });
 
+test("bildirim tercihleri: kapatılan konu ne e-posta ne site içi gider, zorunlu bildirim gelir, dökümde yer alır", opts, async () => {
+  const { magazaci, urun } = await denemeUrunu("100.00", 10);
+  const yol = "/api/me/notification-preferences";
+  assert.equal((await anon.get(yol)).status, 401);
+  assert.equal((await anon.put(yol, { topics: [] })).status, 401);
+
+  const email = `tercih${Date.now()}@example.com`;
+  const musteri = new Client(app.base);
+  assert.equal((await musteri.post("/api/auth/register", { fullName: "Tercih Deneme", email, password: "TercihTest2026" })).status, 201);
+  assert.ok((await musteri.signIn(email, "TercihTest2026")).ok);
+
+  // Başlangıçta her şey açık.
+  const ilk = (await musteri.get(yol)).data.topics as Row[];
+  assert.equal(ilk.length, 3);
+  assert.ok(ilk.every((t) => t.email && t.inApp));
+  assert.equal((await musteri.put(yol, { topics: [{ topic: "feedback", email: false, inApp: false }] })).status, 400);
+
+  const secim = ilk.map((t) => (t.topic === "feedback" ? { ...t, email: false, inApp: false } : t));
+  const kayit = await musteri.put(yol, { topics: secim });
+  assert.equal(kayit.status, 200, JSON.stringify(kayit.data));
+  assert.deepEqual((await musteri.get(yol)).data.topics, secim);
+
+  const soruYolu = `/api/urunler/${urun.id}/sorular`;
+  const soru = await musteri.post(soruYolu, { body: `Kutu içeriğinde kablo var mı? ${Date.now()}` });
+  assert.equal(soru.status, 201, JSON.stringify(soru.data));
+  assert.equal((await magazaci.post(`${soruYolu}/${soru.data.id}/yanit`, { body: "Evet, kutuda kablo var." })).status, 201);
+
+  // Sipariş bildirimi kapatılamaz. Olaylar sırayla işlendiği için bu geldiğinde
+  // yukarıdaki yanıt olayı da işlenmiştir.
+  await musteri.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await musteri.post("/api/orders", checkout({ contact: { email, fullName: "Tercih Deneme", phone: "0555 000 11 22" } }));
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  const zorunlu = await bildirimBekle(musteri, "/api/me/notifications", (b) => b.kind === "order.placed");
+  assert.ok(zorunlu.bildirim, "zorunlu bildirim gelir");
+
+  const kutu = (await musteri.get("/api/me/notifications")).data.items as Row[];
+  assert.ok(!kutu.some((b) => b.kind === "product.question_answered"), "kapatılan konu kutuya düşmez");
+  assert.ok(
+    !app.outbox.messages.some((m) => m.to === email && m.subject.startsWith("Sorunuz yanıtlandı")),
+    "kapatılan konunun e-postası gitmez"
+  );
+
+  const dokum = (await musteri.get("/api/me/data-export")).data;
+  assert.deepEqual(dokum.notificationMutes, [
+    { topic: "feedback", channel: "email" },
+    { topic: "feedback", channel: "in_app" }
+  ]);
+});
+
 /* ================================================= iade (cayma) akışı */
 
 test("iade: teslimden sonra talep, ret, onay, kalem kalem stoğa kabul, para iadesi, paket iade edildi", opts, async () => {

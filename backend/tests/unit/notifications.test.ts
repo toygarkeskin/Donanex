@@ -17,6 +17,7 @@ import { renderNotifications } from "../../src/infrastructure/notifications/temp
 import { bildirimAlicisi } from "../../src/application/notifications/alici";
 import { AccessPolicy } from "../../src/domain/identity/AccessPolicy";
 import { displayFileName } from "../../src/domain/support/Attachment";
+import { PREFERENCE_TOPICS, toMutes, toPreferences, topicOf } from "../../src/domain/notifications/Preferences";
 
 const SIPARIS = "11111111-1111-4111-8111-111111111111";
 const MUSTERI = "22222222-2222-4222-8222-222222222222";
@@ -215,4 +216,38 @@ test("Ek adı yol parçalarından ve kontrol karakterlerinden arınır", () => {
   assert.equal(displayFileName("/"), "ek");
   assert.equal(displayFileName(undefined), "ek");
   assert.equal(displayFileName("a".repeat(500)).length, 120);
+});
+
+/* -------------------------------------------------------- bildirim tercihleri */
+
+const HEPSI_ACIK = PREFERENCE_TOPICS.map((topic) => ({ topic, email: true, inApp: true }));
+
+test("Güvenlik, ödeme, iptal ve iade bildirimleri hiçbir konuya girmez: kapatılamaz", () => {
+  for (const kind of [
+    "user.password_changed",
+    "order.placed",
+    "order.paid",
+    "order.package_cancelled",
+    "order.package_refunded",
+    "return.requested"
+  ]) {
+    assert.equal(topicOf(kind), null, kind);
+  }
+  assert.equal(topicOf("order.package_shipped"), "shipping");
+  assert.equal(topicOf("support.ticket_answered"), "support");
+  assert.equal(topicOf("product.review_replied"), "feedback");
+});
+
+test("Tercihler yalnızca kapatılanlar olarak saklanır ve geri aynı okunur", () => {
+  assert.deepEqual(toMutes(HEPSI_ACIK), []);
+
+  const secim = HEPSI_ACIK.map((t) => (t.topic === "shipping" ? { ...t, email: false } : t));
+  assert.deepEqual(toMutes(secim), [{ topic: "shipping", channel: "email" }]);
+  assert.deepEqual(toPreferences(toMutes(secim)), secim);
+});
+
+test("Eksik ya da bozuk tercih listesi reddedilir", () => {
+  assert.throws(() => toMutes(undefined));
+  assert.throws(() => toMutes(HEPSI_ACIK.slice(1)));
+  assert.throws(() => toMutes(HEPSI_ACIK.map((t) => ({ ...t, email: "hayır" }))));
 });

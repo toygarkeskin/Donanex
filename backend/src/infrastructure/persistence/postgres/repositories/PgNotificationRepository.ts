@@ -7,6 +7,7 @@ import type {
   NotificationTarget,
   Row
 } from "../../../../application/shared/contracts";
+import type { NotificationMute, PreferenceChannel, PreferenceTopic } from "../../../../domain/notifications/Preferences";
 
 const BILDIRIM = `
   id, scope, scope_id AS "scopeId", kind, title, body, url,
@@ -65,6 +66,25 @@ export class PgNotificationRepository implements NotificationRepository {
       params
     );
     return rows;
+  }
+
+  /** Tercih bütün olarak yazılır: önce silinir, sonra kapatılanlar eklenir. */
+  async replaceMutes(userId: string, mutes: readonly NotificationMute[]): Promise<void> {
+    await this.db.query("DELETE FROM notification_mutes WHERE user_id = $1", [userId]);
+    for (const { topic, channel } of mutes) {
+      await this.db.query(
+        "INSERT INTO notification_mutes (user_id, topic, channel) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+        [userId, topic, channel]
+      );
+    }
+  }
+
+  async isMuted(userId: string, topic: PreferenceTopic, channel: PreferenceChannel): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      "SELECT 1 FROM notification_mutes WHERE user_id = $1 AND topic = $2 AND channel = $3",
+      [userId, topic, channel]
+    );
+    return (rowCount ?? 0) > 0;
   }
 
   /**

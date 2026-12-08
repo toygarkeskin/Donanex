@@ -1,5 +1,6 @@
 "use strict";
 
+import type { NotificationMute, PreferenceChannel, PreferenceTopic } from "../../domain/notifications/Preferences";
 import type { ReviewCandidate } from "../../domain/feedback/ReviewEligibility";
 
 /**
@@ -542,6 +543,8 @@ export interface NotificationRepository {
   /** Alıcı sorgunun parçası: başkasının bildirimi okundu işaretlenemez. */
   markRead(target: NotificationTarget, notificationId: string): Promise<boolean>;
   markAllRead(target: NotificationTarget): Promise<number>;
+  replaceMutes(userId: string, mutes: readonly NotificationMute[]): Promise<void>;
+  isMuted(userId: string, topic: PreferenceTopic, channel: PreferenceChannel): Promise<boolean>;
 }
 
 /** Ürün yorumları ve soru-cevap — yazma tarafı. */
@@ -831,6 +834,8 @@ export interface NotificationReadModel {
   list(target: NotificationTarget, paging: ListFilters): Promise<Row>;
   /** Zilin yanındaki sayı; her sayfada çalışır, bu yüzden tek COUNT. */
   countUnread(target: NotificationTarget): Promise<number>;
+  mutes(userId: string): Promise<NotificationMute[]>;
+  emailMuted(email: string, topic: PreferenceTopic): Promise<boolean>;
 }
 
 export interface DashboardReadModel {

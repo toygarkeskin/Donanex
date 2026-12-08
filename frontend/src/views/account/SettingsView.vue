@@ -12,6 +12,7 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
+import BildirimTercihleri from "../../components/BildirimTercihleri.vue";
 
 /*
  * Kişisel ayarlar: yalnızca kullanıcının DEĞİŞTİREBİLDİĞİ şeyler.
@@ -28,6 +29,7 @@ const rotalar = useHesapRotalari();
 const BOLUMLER = [
   { id: "hesap", ad: "Hesap bilgileri" },
   { id: "eposta", ad: "E-posta" },
+  { id: "bildirim", ad: "Bildirimler" },
   { id: "parola", ad: "Parola" },
   { id: "iki-adim", ad: "İki adımlı doğrulama" },
   { id: "kurtarma", ad: "Kurtarma kodları" }
@@ -212,7 +214,7 @@ async function cihazlariUnut() {
 
 <template>
   <div class="space-y-6">
-    <PageHeader title="Ayarlar" description="Hesap bilgileriniz, e-posta doğrulama, parola ve iki adımlı doğrulama." />
+    <PageHeader title="Ayarlar" description="Hesap bilgileriniz, bildirim tercihleri, parola ve iki adımlı doğrulama." />
 
     <!-- Bölümlere atlama: telefonda uzun sayfada aranan ayarı bulmak için. -->
     <nav
@@ -282,6 +284,8 @@ async function cihazlariUnut() {
         talebi açın.
       </p>
     </section>
+
+    <BildirimTercihleri />
 
     <!-- Parola -->
     <section id="parola" class="card scroll-mt-24 p-5" aria-labelledby="parola-baslik">

@@ -21,7 +21,7 @@ import { syncOAuthClients } from "../../src/bootstrap/syncOAuthClients";
 import { seedDemoData, DEMO_PASSWORD } from "../../src/bootstrap/demoSeed";
 import { createApp } from "../../src/presentation/http/app";
 import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
-import { renderEmail } from "../../src/infrastructure/mail/templates";
+import { sendEventEmail } from "../../src/bootstrap/emailConsumer";
 import { renderNotifications } from "../../src/infrastructure/notifications/templates";
 import { RecordNotificationsCommand } from "../../src/application/notifications";
 
@@ -197,10 +197,7 @@ async function startHarness() {
    */
   const directBroker = {
     async publish(type: string, message: Row) {
-      const email = renderEmail(type, message.payload, { publicUrl: config.publicUrl });
-      if (email && message.payload.email) {
-        await outbox.mailer.send({ to: message.payload.email, ...email });
-      }
+      await sendEventEmail(type, message.payload, { mailer: outbox.mailer, queries, publicUrl: config.publicUrl });
 
       const drafts = renderNotifications(type, {
         aggregateId: (message.aggregateId ?? null) as string | null,

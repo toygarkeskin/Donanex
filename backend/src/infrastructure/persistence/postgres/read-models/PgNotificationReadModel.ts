@@ -8,6 +8,7 @@ import type {
   NotificationTarget,
   Row
 } from "../../../../application/shared/contracts";
+import type { NotificationMute, PreferenceTopic } from "../../../../domain/notifications/Preferences";
 
 const BILDIRIM = `
   n.id, n.kind, n.title, n.body, n.url,
@@ -69,6 +70,20 @@ export class PgNotificationReadModel implements NotificationReadModel {
       .filter((satir) => satir.id !== null)
       .map(({ __total, __unread, ...bildirim }) => bildirim);
     return { ...paginate(bildirimler, total, paging), unread };
+  }
+
+  async mutes(userId: string): Promise<NotificationMute[]> {
+    const { rows } = await this.db.query("SELECT topic, channel FROM notification_mutes WHERE user_id = $1", [userId]);
+    return rows as NotificationMute[];
+  }
+
+  async emailMuted(email: string, topic: PreferenceTopic): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `SELECT 1 FROM notification_mutes m JOIN users u ON u.id = m.user_id
+        WHERE LOWER(u.email) = LOWER($1) AND m.topic = $2 AND m.channel = 'email'`,
+      [email, topic]
+    );
+    return (rowCount ?? 0) > 0;
   }
 
   async countUnread(target: NotificationTarget): Promise<number> {

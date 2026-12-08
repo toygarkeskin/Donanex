@@ -3,6 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { IdGenerator, NotificationScope, Row, UnitOfWork } from "../../shared/contracts";
+import { topicOf } from "../../../domain/notifications/Preferences";
 
 /** Yazılacak bildirim; numarasını handler üretir. */
 export interface NotificationDraft {
@@ -58,6 +59,17 @@ export class RecordNotificationsHandler
     if (!drafts.length) return { items: [] };
 
     const items = drafts.map((draft) => ({ ...draft, id: this.ids.uuid() }));
-    return { items: await this.unitOfWork.run((repos) => repos.notifications.addMany({ sourceEventId, items })) };
+    return {
+      items: await this.unitOfWork.run(async (repos) => {
+        // Kişinin site içinde kapattığı konudaki bildirim hiç yazılmaz.
+        const acik = [];
+        for (const item of items) {
+          const topic = item.scope === "user" ? topicOf(item.kind) : null;
+          if (topic && item.scopeId && (await repos.notifications.isMuted(item.scopeId, topic, "in_app"))) continue;
+          acik.push(item);
+        }
+        return repos.notifications.addMany({ sourceEventId, items: acik });
+      })
+    };
   }
 }

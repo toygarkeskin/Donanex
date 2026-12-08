@@ -14,7 +14,7 @@
 | Dolandırıcılık önleme | risk puanı, elle inceleme (karar hep insanda) | — |
 | SEO | sitemap, robots.txt, canonical, schema.org, 404 | yönlendirme yönetimi, Google Merchant veri akışı |
 | KVKK | veri dökümü, hesap silme, saklama süresi temizliği, denetim kaydı | hukuki metinlerin uzman onayı |
-| Bildirim | e-posta, uygulama içi, sipariş ve güvenlik bildirimleri | kullanıcı bildirim tercihleri, kampanya bildirimi |
+| Bildirim | e-posta, uygulama içi, sipariş ve güvenlik bildirimleri, kullanıcı bildirim tercihleri | kampanya bildirimi |
 | Arama | ad, kategori, marka, mağaza, fiyat aralığı, sıralama, öneriler | boş sonuç analizi |
 | Fatura ve vergi | satın alma siparişinde KDV | e-Fatura / e-Arşiv, muhasebe |
 | Kargo | firma ve takip numarası, takip bağlantısı | kargo firması API'si, etiket, kargo webhook'u, iade kargo takibi |
@@ -43,5 +43,4 @@
 ## "Yok" olanlar neden eklenmedi
 
 - **Dış hesap ya da sözleşme ister:** e-Fatura, kargo API'si, gerçek ödeme, çoklu para birimi kuru.
-- **Büyük veritabanı ya da ürün kararı ister** (istek metni önce onay istiyor): çoklu depo, çoklu dil, CRM, ziyaretçi analitiği,
-  bildirim tercihleri.
+- **Büyük veritabanı ya da ürün kararı ister** (istek metni önce onay istiyor): çoklu depo, çoklu dil, CRM, ziyaretçi analitiği.

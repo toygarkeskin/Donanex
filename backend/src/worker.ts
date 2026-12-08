@@ -41,13 +41,13 @@ async function start(): Promise<void> {
   await waitForDatabase(pool, { log: (message: string) => logger.info(message) });
   if (config.redisUrl) await cache.connect().catch(() => {});
 
-  const { commands, services } = buildContainer({ pool, cache, logger, config });
+  const { commands, queries, services } = buildContainer({ pool, cache, logger, config });
 
   const broker = new RabbitMqBroker(config.rabbitUrl, logger);
   await broker.connect();
   logger.info("RabbitMQ bağlantısı kuruldu");
 
-  await startEmailConsumer({ broker, mailer: services.mailer, config, logger });
+  await startEmailConsumer({ broker, mailer: services.mailer, queries, config, logger });
 
   /*
    * Site içi bildirimler. Gerçek zamanlı kanal Redis'e bağlı: yoksa bildirim

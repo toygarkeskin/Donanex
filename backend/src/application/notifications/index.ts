@@ -7,6 +7,9 @@ import * as MarkNotificationRead from "./commands/MarkNotificationRead";
 import * as MarkAllNotificationsRead from "./commands/MarkAllNotificationsRead";
 import * as ListNotifications from "./queries/ListNotifications";
 import * as CountUnreadNotifications from "./queries/CountUnreadNotifications";
+import * as SetNotificationPreferences from "./commands/SetNotificationPreferences";
+import * as GetNotificationPreferences from "./queries/GetNotificationPreferences";
+import * as IsEmailMuted from "./queries/IsEmailMuted";
 
 /*
  * Tip yeniden dışa AÇILMIYOR: "export =" kullanan bir modüle başka bir dışa
@@ -19,10 +22,13 @@ export = defineContext({
   commands: {
     RecordNotifications,
     MarkNotificationRead,
-    MarkAllNotificationsRead
+    MarkAllNotificationsRead,
+    SetNotificationPreferences
   },
   queries: {
     ListNotifications,
-    CountUnreadNotifications
+    CountUnreadNotifications,
+    GetNotificationPreferences,
+    IsEmailMuted
   }
 });
