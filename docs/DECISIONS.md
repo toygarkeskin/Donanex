@@ -1413,3 +1413,6 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
   "Nasıl çalışır" (yalnız sistemin yaptığı şeyler); gece alt bilgi; telefonda ürün sayfasında alta sabit "Sepete ekle".
 - **Hesap ve panel:** hesapta telefonda yatay sekmeler; panel menüsü gruplandı; gösterge kartı, tablo, alan ve düğmeler ortak stilden.
 - **`.gece` sınıfı:** koyu bölgelerdeki bileşenler ayrıca düzenlenmeden uysun diye koyu tema jetonlarını yerel olarak tanımlar.
+- **Yönetim ve mağaza paneli (kullanıcının StajDesk projesi örnek alınarak):** temaya uyan, simgelere daraltılabilen kenar menü; bekleyen
+  başvuru/destek sayıları; Ctrl K ile sayfa arama; üst çubukta kullanıcı adı ve rolü; ana sayfada karşılama kartı ve kısayollar.
+  Marka rengi Donanex mavisi kaldı.

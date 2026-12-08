@@ -8,6 +8,8 @@ import BrandLogo from "../components/BrandLogo.vue";
 import AppIcon from "../components/AppIcon.vue";
 import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
+import PanelArama from "../components/PanelArama.vue";
+import { api } from "../lib/api";
 
 const auth = useAuthStore();
 const route = useRoute();
@@ -17,6 +19,31 @@ const hesapAcik = ref(false);
 const hesapKutusu = ref(null);
 
 const isAdminPanel = computed(() => route.path.startsWith("/yonetim"));
+
+/* Geniş ekranda menü yalnızca simgelere daraltılabilir; tercih tarayıcıda kalır. */
+function darOku() {
+  try {
+    return localStorage.getItem("panel.menu.dar") === "1";
+  } catch {
+    return false;
+  }
+}
+const dar = ref(darOku());
+watch(dar, (deger) => {
+  try {
+    localStorage.setItem("panel.menu.dar", deger ? "1" : "0");
+  } catch {
+    // Depolama kapalıysa tercih yalnızca bu oturumda geçerli.
+  }
+});
+
+/* Yönetim menüsündeki sayılar: bekleyen mağaza başvurusu ve açık destek talebi. */
+const sayilar = ref({});
+async function sayilariYukle() {
+  if (!isAdminPanel.value) return;
+  const ozet = await api.get("/admin/dashboard").catch(() => null);
+  if (ozet) sayilar.value = { "admin-stores": ozet.pendingStores, "admin-tickets": ozet.openTickets };
+}
 
 /*
  * Adres çubuğunda mağazanın kısa adı duruyor; kimlik ondan çözülüyor.
@@ -122,9 +149,6 @@ const hesapLinks = computed(() => {
 });
 const title = computed(() => (isAdminPanel.value ? "Yönetim Paneli" : activeStore.value?.name || "Mağaza Paneli"));
 
-/** Sayfanın kendi başlığı: menüde vurgulu olan bağlantının adı. */
-const sayfaBasligi = computed(() => [...links.value, ...hesapLinks.value].find((link) => aktifMi(link))?.label ?? "");
-
 /*
  * Panelin bildirim kutusu.
  *
@@ -161,7 +185,24 @@ function tusaBasildi(olay) {
   sidebarOpen.value = false;
 }
 
+/* Ctrl K araması: menüdeki bütün sayfalar. */
+const aramaOgeleri = computed(() => [
+  ...links.value.map((l) => ({ label: l.label, grup: l.grup, icon: l.icon, to: { name: l.name, params: l.params } })),
+  ...hesapLinks.value.map((l) => ({ label: l.label, grup: "Hesabım", icon: l.icon, to: { name: l.name, params: l.params } }))
+]);
+
+/* Menü bölümleri: gruplu panel bağlantıları ve altında kişisel hesap. */
+const bolumler = computed(() => {
+  const gruplar = [];
+  for (const link of [...links.value, ...hesapLinks.value.map((l) => ({ ...l, grup: "Hesabım" }))]) {
+    if (gruplar.at(-1)?.ad !== link.grup) gruplar.push({ ad: link.grup, baglantilar: [] });
+    gruplar.at(-1).baglantilar.push(link);
+  }
+  return gruplar;
+});
+
 onMounted(() => {
+  sayilariYukle();
   document.addEventListener("click", disaridaTiklandi);
   document.addEventListener("keydown", tusaBasildi);
 });
@@ -177,6 +218,7 @@ watch(
   () => {
     hesapAcik.value = false;
     sidebarOpen.value = false;
+    sayilariYukle();
   }
 );
 
@@ -190,83 +232,66 @@ async function signOut() {
 <template>
   <div class="flex min-h-screen bg-ink-50">
     <!--
-      Kenar menü İKİ TEMADA DA KOYU: "night" belirteçlerini kullanıyor.
-      Bu belirteçler bilinçli olarak ters çevrilmiyor (bkz. style.css), yani
-      açık temada da koyu kalıyor. Sebebi tasarım: koyu kenar menü içeriği
-      çerçeveliyor ve gözün ilk gittiği yeri (asıl iş alanı) açık bırakıyor.
-      "ink" rampası kullanılsaydı koyu temada beyaza dönerdi.
+      Kenar menü temayı izler (açıkta beyaz, koyuda koyu); seçili satır soluk marka
+      zemini ve soldaki şeritle belli olur. Geniş ekranda simgelere daraltılabilir.
     -->
     <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-white/10 bg-night transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
-      :class="{ 'translate-x-0': sidebarOpen }"
+      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-200 bg-surface transition-[transform,width] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+      :class="[sidebarOpen ? 'translate-x-0' : '', dar ? 'lg:w-[4.75rem]' : '']"
     >
-      <div class="flex h-16 shrink-0 items-center gap-2 px-5">
-        <RouterLink :to="{ name: 'home' }" class="flex items-center gap-2" aria-label="Donanex ana sayfa">
-          <BrandLogo :size="26" :with-text="false" />
-          <span class="text-lg font-bold tracking-tight text-white">Donanex</span>
-        </RouterLink>
-      </div>
+      <RouterLink
+        :to="{ name: 'home' }"
+        class="flex h-16 shrink-0 items-center gap-3 border-b border-ink-200 px-5"
+        :class="dar ? 'lg:justify-center lg:px-0' : ''"
+        aria-label="Donanex ana sayfa"
+      >
+        <BrandLogo :size="30" :with-text="false" />
+        <span class="min-w-0" :class="dar ? 'lg:hidden' : ''">
+          <span class="block text-base font-extrabold leading-tight tracking-tight text-ink-900">Donanex</span>
+          <span class="block truncate text-[10px] font-bold uppercase tracking-widest text-ink-400">{{ title }}</span>
+        </span>
+      </RouterLink>
 
-      <div class="px-5 pb-5">
-        <p class="text-[11px] font-semibold uppercase tracking-wider text-night-muted">
-          {{ isAdminPanel ? "Sistem" : "Mağaza" }}
-        </p>
-        <p class="mt-0.5 truncate text-sm font-semibold text-white">{{ title }}</p>
-      </div>
-
-      <!--
-        Menü kaydırılabilir, alt bölüm değil: on bağlantı ve iki mağazayla
-        400px yüksekliğindeki bir tarayıcıda alttaki "Siteye dön" ekrandan
-        taşıyordu. Eskiden alt bölüm "absolute bottom-0" ile sabitliydi ve
-        menünün üstüne biniyordu.
-      -->
-      <nav class="min-h-0 flex-1 overflow-y-auto px-3" aria-label="Panel menüsü">
-        <template v-for="(link, i) in links" :key="link.name">
-          <p
-            v-if="link.grup !== links[i - 1]?.grup"
-            class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-night-muted/70"
-            :class="i ? 'pt-5' : ''"
-          >
-            {{ link.grup }}
+      <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3" aria-label="Panel menüsü">
+        <div v-for="(bolum, i) in bolumler" :key="bolum.ad" :class="i ? 'mt-4' : ''">
+          <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400" :class="dar ? 'lg:hidden' : ''">
+            {{ bolum.ad }}
           </p>
+          <hr v-if="dar && i" class="mb-3 hidden border-ink-200 lg:block" />
           <RouterLink
-            :to="{ name: link.name, params: link.params }"
-            class="group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition"
-            :class="aktifMi(link) ? 'bg-brand-600 text-white' : 'text-night-muted hover:bg-white/5 hover:text-white'"
-            active-class=""
-            exact-active-class=""
-            @click="sidebarOpen = false"
-          >
-            <AppIcon :name="link.icon" :size="18" />
-            {{ link.label }}
-          </RouterLink>
-        </template>
-
-        <div v-if="hesapLinks.length" class="mt-6">
-          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-night-muted">Hesabım</p>
-          <RouterLink
-            v-for="link in hesapLinks"
+            v-for="link in bolum.baglantilar"
             :key="link.name"
             :to="{ name: link.name, params: link.params }"
-            class="relative mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition"
-            :class="aktifMi(link) ? 'bg-white/10 text-white' : 'text-night-muted hover:bg-white/5 hover:text-white'"
+            class="relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition"
+            :class="[
+              aktifMi(link) ? 'bg-brand-50 font-bold text-brand-700' : 'font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900',
+              dar ? 'lg:justify-center lg:px-0' : ''
+            ]"
+            :title="dar ? link.label : undefined"
             active-class=""
             exact-active-class=""
             @click="sidebarOpen = false"
           >
-            <span v-if="aktifMi(link)" class="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-500" aria-hidden="true" />
-            <AppIcon :name="link.icon" :size="19" :class="aktifMi(link) ? 'text-brand-200' : ''" />
-            {{ link.label }}
+            <span v-if="aktifMi(link)" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600" aria-hidden="true" />
+            <AppIcon :name="link.icon" :size="18" />
+            <span class="flex-1 truncate" :class="dar ? 'lg:sr-only' : ''">{{ link.label }}</span>
+            <span
+              v-if="sayilar[link.name]"
+              class="min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white"
+              :class="dar ? 'lg:absolute lg:right-1 lg:top-0' : ''"
+            >
+              {{ sayilar[link.name] > 99 ? "99+" : sayilar[link.name] }}
+            </span>
           </RouterLink>
         </div>
 
-        <div v-if="!isAdminPanel && auth.stores.length > 1" class="mt-6">
-          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-night-muted">Diğer mağazalarım</p>
+        <div v-if="!isAdminPanel && auth.stores.length > 1" class="mt-4" :class="dar ? 'lg:hidden' : ''">
+          <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400">Diğer mağazalarım</p>
           <RouterLink
             v-for="store in auth.stores.filter((s) => s.id !== storeId)"
             :key="store.id"
             :to="{ name: 'store-dashboard', params: { storeSlug: store.slug } }"
-            class="mt-1 block truncate rounded-lg px-3 py-2 text-sm text-night-muted hover:bg-white/5 hover:text-white"
+            class="block truncate rounded-xl px-3 py-2 text-sm text-ink-600 hover:bg-ink-100 hover:text-ink-900"
             @click="sidebarOpen = false"
           >
             {{ store.name }}
@@ -274,27 +299,35 @@ async function signOut() {
         </div>
       </nav>
 
-      <div class="shrink-0 space-y-1 border-t border-white/10 p-3">
+      <div class="shrink-0 space-y-1 border-t border-ink-200 p-3">
         <RouterLink
           v-if="auth.isSystemAdmin && !isAdminPanel"
           :to="{ name: 'admin-dashboard' }"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-night-muted hover:bg-white/5 hover:text-white"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-100"
+          :class="dar ? 'lg:justify-center lg:px-0' : ''"
+          title="Yönetim paneline geç"
         >
-          <AppIcon name="ayarlar" :size="17" /> Yönetim paneline geç
+          <AppIcon name="ayarlar" :size="17" /> <span :class="dar ? 'lg:sr-only' : ''">Yönetim paneline geç</span>
         </RouterLink>
         <RouterLink
           v-if="isAdminPanel && auth.hasStorePanel"
           :to="{ name: 'store-panel' }"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-night-muted hover:bg-white/5 hover:text-white"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-100"
+          :class="dar ? 'lg:justify-center lg:px-0' : ''"
+          title="Mağaza paneline geç"
         >
-          <AppIcon name="magaza" :size="17" /> Mağaza paneline geç
+          <AppIcon name="magaza" :size="17" /> <span :class="dar ? 'lg:sr-only' : ''">Mağaza paneline geç</span>
         </RouterLink>
-        <RouterLink
-          :to="{ name: 'home' }"
-          class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-night-muted hover:bg-white/5 hover:text-white"
+        <button
+          type="button"
+          class="hidden w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-500 hover:bg-ink-100 lg:flex"
+          :class="dar ? 'justify-center px-0' : ''"
+          :aria-pressed="dar"
+          :title="dar ? 'Menüyü genişlet' : 'Menüyü daralt'"
+          @click="dar = !dar"
         >
-          <AppIcon name="sol" :size="17" /> Siteye dön
-        </RouterLink>
+          <AppIcon :name="dar ? 'sag' : 'sol'" :size="17" /> <span :class="dar ? 'sr-only' : ''">Menüyü daralt</span>
+        </button>
       </div>
     </aside>
 
@@ -321,12 +354,17 @@ async function signOut() {
           <AppIcon name="menu" />
         </button>
 
-        <div class="min-w-0">
-          <p class="truncate text-sm font-semibold text-ink-900">{{ sayfaBasligi || title }}</p>
-          <p v-if="sayfaBasligi" class="truncate text-xs text-ink-500">{{ title }}</p>
-        </div>
+        <PanelArama :ogeler="aramaOgeleri" />
 
         <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <RouterLink
+            v-if="!isAdminPanel && storeSlug"
+            :to="{ name: 'store-product-new', params: { storeSlug } }"
+            class="btn-primary hidden whitespace-nowrap md:inline-flex"
+          >
+            + Yeni ürün
+          </RouterLink>
+          <RouterLink :to="{ name: 'home' }" class="btn-secondary hidden whitespace-nowrap md:inline-flex">Siteyi gör</RouterLink>
           <BildirimZili v-if="bildirimKutusu" :kutu="bildirimKutusu" />
           <ThemeToggle />
 
@@ -344,10 +382,14 @@ async function signOut() {
               @click="hesapAcik = !hesapAcik"
             >
               <span
-                class="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white"
+                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white"
                 aria-hidden="true"
               >
                 {{ basHarfler }}
+              </span>
+              <span class="hidden min-w-0 max-w-40 text-left xl:block">
+                <span class="block truncate text-sm font-bold leading-tight text-ink-900">{{ auth.displayName }}</span>
+                <span class="block truncate text-xs text-ink-500">{{ isAdminPanel ? "Sistem yöneticisi" : title }}</span>
               </span>
               <AppIcon name="asagi" :size="16" class="text-ink-500" />
             </button>

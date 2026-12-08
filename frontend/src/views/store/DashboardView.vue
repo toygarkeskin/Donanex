@@ -5,7 +5,7 @@ import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, formatDate, PACKAGE_STATUS, STORE_STATUS } from "../../lib/format";
 import { seri, egilim, sonHafta } from "../../lib/gosterge";
-import PageHeader from "../../components/PageHeader.vue";
+import KarsilamaKarti from "../../components/KarsilamaKarti.vue";
 import StatCard from "../../components/StatCard.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
@@ -55,11 +55,11 @@ const bicim = (deger) => (olcut.value === "revenue" ? money(deger) : `${deger} p
 
 <template>
   <div>
-    <PageHeader title="Genel bakış" :description="store?.name">
-      <template #actions>
-        <RouterLink :to="{ name: 'store-product-new', params }" class="btn-primary">+ Yeni ürün</RouterLink>
-      </template>
-    </PageHeader>
+    <KarsilamaKarti :baglam="store?.name">
+      <RouterLink :to="{ name: 'store-product-new', params }" class="btn-primary">+ Yeni ürün</RouterLink>
+      <RouterLink :to="{ name: 'store-orders', params }" class="btn-secondary">Siparişler</RouterLink>
+      <RouterLink :to="{ name: 'store', params: { slug: store?.slug ?? params.storeSlug } }" class="btn-secondary">Mağaza vitrinim</RouterLink>
+    </KarsilamaKarti>
 
     <AlertBox v-if="store && store.status !== 'active'" tone="warn" class="mb-6" title="Mağazanız satışa kapalı">
       Durum: <StatusBadge :map="STORE_STATUS" :value="store.status" />

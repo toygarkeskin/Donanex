@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import { api } from "../../lib/api";
 import { money, formatDate, ORDER_STATUS } from "../../lib/format";
 import { seri, egilim, sonHafta } from "../../lib/gosterge";
-import PageHeader from "../../components/PageHeader.vue";
+import KarsilamaKarti from "../../components/KarsilamaKarti.vue";
 import StatCard from "../../components/StatCard.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
@@ -50,7 +50,11 @@ const bicim = (deger) => (olcut.value === "revenue" ? money(deger) : `${deger} s
 
 <template>
   <div>
-    <PageHeader title="Genel bakış" description="Sistemin güncel durumu." />
+    <KarsilamaKarti baglam="Sistem yöneticisi · pazaryerinin güncel durumu">
+      <RouterLink :to="{ name: 'admin-stores', query: { durum: 'pending' } }" class="btn-primary">Mağaza başvuruları</RouterLink>
+      <RouterLink :to="{ name: 'admin-orders' }" class="btn-secondary">Siparişler</RouterLink>
+      <RouterLink :to="{ name: 'admin-banners' }" class="btn-secondary">Vitrin banner'ları</RouterLink>
+    </KarsilamaKarti>
 
     <LoadingBlock v-if="loading" :rows="3" />
 
