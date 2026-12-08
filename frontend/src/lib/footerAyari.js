@@ -18,7 +18,7 @@ const bilgi = (anahtar) => {
 
 export function varsayilanFooter() {
   return {
-    tagline: "Çok satıcılı teknoloji mağazası. Onlarca mağaza, tek sepet.",
+    tagline: "Çok satıcılı teknoloji mağazası. Birden çok mağaza, tek sepet.",
     // Şirket bilgisi uydurulmaz: content/sirketBilgisi.js boşsa iletişim alanı da boştur ve footer'da görünmez.
     contact: {
       phone: sirketDegeri("telefon") ?? "",
@@ -29,7 +29,7 @@ export function varsayilanFooter() {
       { icon: "sepet", title: "Tek sepet, tek ödeme", text: "Farklı mağazalardan al, bir kez öde." },
       { icon: "onay", title: "Üretici garantisi", text: "Ürünler üretici ya da distribütör garantili." },
       { icon: "kargo", title: "Sipariş takibi", text: "Her paketi ayrı ayrı izleyin." },
-      { icon: "magaza", title: "Onlarca mağaza", text: "Aynı ürünü farklı satıcıdan karşılaştır." }
+      { icon: "magaza", title: "Birden çok mağaza", text: "Aynı ürünü farklı satıcıdan karşılaştır." }
     ],
     groups: [
       {

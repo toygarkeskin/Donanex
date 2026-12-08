@@ -17,7 +17,7 @@ const SITE_ADI = "Donanex";
 
 /** Başlık verilmeyen sayfalarda kullanılan tanıtım cümlesi. */
 const VARSAYILAN_ACIKLAMA =
-  "Donanex — çok satıcılı teknoloji mağazası. Binlerce ürün, onlarca mağaza.";
+  "Donanex — çok satıcılı teknoloji mağazası. Birden çok mağaza, tek sepet, tek ödeme.";
 
 /**
  * Sekme başlığını yazar.

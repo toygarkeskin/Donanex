@@ -16,7 +16,7 @@ Durum sözlüğü: **Panelden** = yönetim ekranından değişir, kodsuz · **Ko
 | Alan | Sahip | Düzenleme / yayın | Veri kaynağı | Görüldüğü yer | Durum |
 |---|---|---|---|---|---|
 | Slider / hero banner (üst yazı, başlık, açıklama, buton, hedef yol, masaüstü ve mobil görsel, alt metin, hak notu, öncelik, sıra, başlangıç/bitiş) | Platform | `content:manage` | `banners` (`home_hero`) | Ana sayfa `AnaSlider` | **Panelden** (taslak, yayın, zamanlama, duraklatma, arşiv) |
-| Slider yedeği: banner yayında yoksa kategori slaytları ve "Onlarca mağaza…" genel slaytı | Platform | — | `AnaSlider.vue` içinde `METINLER` tablosu + canlı kategori/ürün verisi | Ana sayfa | **Kodda** (bilinçli yedek: panel boşken site bozulmasın) |
+| Slider yedeği: banner yayında yoksa kategori slaytları ve "Birden çok mağaza…" genel slaytı | Platform | — | `AnaSlider.vue` içinde `METINLER` tablosu + canlı kategori/ürün verisi | Ana sayfa | **Kodda** (bilinçli yedek: panel boşken site bozulmasın) |
 | Kategori kartları ve görselleri | Platform | `catalog:category:manage` | `categories` | Ana sayfa, ürün listesi | **Panelden** |
 | Öne çıkan ürün/mağaza blokları, bölüm başlıkları ("Öne çıkanlar" gibi) | Platform | — | `HomeView.vue` | Ana sayfa | **Kodda** (veri canlı, başlıklar sabit) |
 | Banner alanı (`placement`) | — | — | `BANNER_PLACEMENTS = ["home_hero"]` | — | **Kodda** (tek alan; yeni alan = kod değişikliği) |

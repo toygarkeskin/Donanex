@@ -173,7 +173,7 @@
   }
 
   .table-wrap {
-    @apply overflow-x-auto rounded-2xl border border-ink-200 bg-surface;
+    @apply relative overflow-x-auto rounded-2xl border border-ink-200 bg-surface;
   }
   .table {
     @apply w-full text-left text-sm;

@@ -20,7 +20,7 @@ import AppIcon from "../components/AppIcon.vue";
  */
 const maddeler = [
   { icon: "sepet", metin: "Üye olmadan da sipariş verebilirsiniz" },
-  { icon: "magaza", metin: "Onlarca mağaza, tek sepet, tek ödeme" },
+  { icon: "magaza", metin: "Birden çok mağaza, tek sepet, tek ödeme" },
   { icon: "kargo", metin: "Siparişinizi takip koduyla izleyin" }
 ];
 </script>
@@ -47,7 +47,7 @@ const maddeler = [
         </RouterLink>
 
         <h2 class="mt-5 text-xl font-bold leading-snug lg:mt-10 lg:text-3xl">
-          Onlarca mağaza,<br class="hidden lg:block" />
+          Birden çok mağaza,<br class="hidden lg:block" />
           tek sepet, tek ödeme.
         </h2>
       </div>

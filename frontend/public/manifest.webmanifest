@@ -1,7 +1,7 @@
 {
   "name": "Donanex — Çok satıcılı teknoloji mağazası",
   "short_name": "Donanex",
-  "description": "Onlarca mağaza, tek sepet, tek ödeme. Üye olmadan da sipariş verebilirsiniz.",
+  "description": "Birden çok mağaza, tek sepet, tek ödeme. Üye olmadan da sipariş verebilirsiniz.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "/",

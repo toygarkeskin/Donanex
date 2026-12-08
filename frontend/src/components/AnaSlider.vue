@@ -74,7 +74,7 @@ const slaytlar = computed(() => {
     {
       anahtar: "genel",
       ust: "Donanex",
-      baslik: "Onlarca mağaza, tek sepet, tek ödeme.",
+      baslik: "Birden çok mağaza, tek sepet, tek ödeme.",
       alt:
         props.urunSayisi && props.magazaSayisi
           ? `${props.magazaSayisi} mağazadan ${props.urunSayisi} ürün. Üye olmadan da sipariş verebilirsiniz.`

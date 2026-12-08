@@ -8,8 +8,13 @@ commitlerde Claude katkı satırı yok; .env, bootstrap-admin dosyası ve admin 
 - Karar 80–90: banner geçmişi/yayın izni, görsel iyileştirme, satın alma önerisi/performans, satın alma siparişi (taslak→verildi→kabul),
   sadakat puanı (kazanma/harcama/iade), kargo takip bağlantısı, sipariş iskonto/KDV/satır KDV, çift onay eşiği, tedarikçiye e-posta, PDF.
 
+- Karar 91–95: yeni ekranların tarayıcı denemesi, passkey mesajı, onay/e-posta/mobil görünüm, ek sayfalar ve rota denetimi.
+- Karar 96: web ve mobil görsel yenileme, yönetim ve mağaza paneli.
+- Karar 97: marka logoları kurulumla geliyor; mobilde marka şeridi.
+- Karar 98: baştan sona denetim (giriş gerektiren sayfalar dahil), tablo taşması, abartılı mağaza ifadeleri, güncel ekran görüntüleri.
+
 ## Sürüyor
-- (tamamlandı) PDF: karar 90.
+- Yok.
 
 ## Kalan (planlı)
 1. (tamamlandı) npm audit temiz (0 açık), gizli bilgi taraması temiz.

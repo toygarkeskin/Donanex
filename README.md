@@ -92,11 +92,11 @@ onaylar, komisyonu ve hakedişi mutabakatta görür.
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/hesap-siparisler.png" alt="Müşterinin siparişleri: paket sayısı, durum ve tutar"></td>
-    <td width="50%"><img src="docs/screenshots/acik-tema-urunler.png" alt="Ürün listesi, açık tema"></td>
+    <td width="50%"><img src="docs/screenshots/koyu-tema-urunler.png" alt="Ürün listesi, koyu tema"></td>
   </tr>
   <tr>
     <td align="center">Müşteri hesabı: siparişler</td>
-    <td align="center">Açık tema (her rolde açık / koyu geçiş)</td>
+    <td align="center">Koyu tema (her rolde açık / koyu geçiş)</td>
   </tr>
 </table>
 

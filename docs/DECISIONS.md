@@ -1424,3 +1424,11 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Doğrulama kuralı:** marka kaydı, yüklenen görsellerin yanında yalnız `/images/markalar/<ad>.svg` biçimindeki paket yolunu kabul eder.
 - **Excalibur ve Kingston:** dosyaları resmî logo değil, adın düz yazımıdır; resmîsi panelden yüklenebilir.
 - **Mobil:** marka sayfası ve ana sayfadaki "Markalar" şeridi logoyu gösterir.
+
+## 98. Baştan sona denetim
+
+- **Tarama:** vitrin, hesap, mağaza ve yönetim sayfaları test hesaplarıyla masaüstü ve telefon genişliğinde gezildi.
+- **Tablo taşması:** ekran okuyucu için gizli başlık, kaydırılabilir tablo kutusunun dışına taşıp sayfayı yana kaydırıyordu;
+  `.table-wrap` konumlandırıldı. Marka listesinde telefonda ikincil sütunlar gizlendi.
+- **Metin:** "onlarca mağaza" ve "binlerce ürün" veriyle uyuşmuyordu; "birden çok mağaza" yazıldı.
+- **Ekran görüntüleri:** `docs/screenshots` ve `docs/ekranlar` yeni tasarımla, yalnız test verisiyle yeniden çekildi.

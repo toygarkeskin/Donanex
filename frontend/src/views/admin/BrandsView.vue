@@ -147,8 +147,8 @@ onMounted(load);
         <thead>
           <tr>
             <th>Marka</th>
-            <th>Görünürlük</th>
-            <th class="text-right">Ürün</th>
+            <th class="hidden sm:table-cell">Görünürlük</th>
+            <th class="hidden text-right sm:table-cell">Ürün</th>
             <th><span class="sr-only">İşlem</span></th>
           </tr>
         </thead>
@@ -159,12 +159,13 @@ onMounted(load);
                 <BrandAvatar :brand="marka" size="h-10 w-10" />
                 <div class="min-w-0">
                   <p class="truncate font-medium text-ink-900">{{ marka.name }}</p>
-                  <p class="text-xs text-ink-500">/markalar/{{ marka.slug }}{{ marka.verified ? " · onaylı" : "" }}</p>
+                  <p class="hidden text-xs text-ink-500 sm:block">/markalar/{{ marka.slug }}{{ marka.verified ? " · onaylı" : "" }}</p>
+                  <p v-if="marka.status === 'hidden'" class="text-xs text-ink-500 sm:hidden">Gizli</p>
                 </div>
               </div>
             </td>
-            <td>{{ marka.status === "hidden" ? "Gizli" : "Vitrinde" }}</td>
-            <td class="text-right tabular-nums">{{ marka.productCount }}</td>
+            <td class="hidden sm:table-cell">{{ marka.status === "hidden" ? "Gizli" : "Vitrinde" }}</td>
+            <td class="hidden text-right tabular-nums sm:table-cell">{{ marka.productCount }}</td>
             <td class="text-right">
               <button type="button" class="btn-secondary" @click="duzenle(marka)">Düzenle</button>
             </td>

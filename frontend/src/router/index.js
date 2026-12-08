@@ -337,7 +337,7 @@ const SAYFA_BASLIKLARI = {
  * gerektirir, aramada çıkmazlar.
  */
 const SAYFA_ACIKLAMALARI = {
-  products: "Onlarca mağazanın teknoloji ürünleri tek listede. Kategori, mağaza ve fiyata göre süzün.",
+  products: "Birden çok mağazanın teknoloji ürünleri tek listede. Kategori, mağaza ve fiyata göre süzün.",
   stores: "Donanex'teki satıcı mağazaları. Her mağazanın ürünlerini ve ilanlarını görün.",
   track: "Sipariş numaranız ve takip kodunuzla siparişinizin durumunu üye olmadan sorgulayın.",
   support: "Sorunuz mu var? Üye olmadan destek talebi oluşturun, yanıtı e-postayla alın.",

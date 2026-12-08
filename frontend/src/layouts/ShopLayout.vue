@@ -509,7 +509,7 @@ async function signOut() {
             <BrandLogo :size="26" />
             <!--
               Tanıtım cümlesi telefonda yok: hemen üstündeki şerit zaten
-              aynı şeyi söylüyor ("Tek sepet, tek ödeme", "Onlarca mağaza").
+              aynı şeyi söylüyor ("Tek sepet, tek ödeme", "Birden çok mağaza").
             -->
             <p v-if="footer.tagline" class="mt-1.5 hidden text-sm text-ink-500 sm:block">{{ footer.tagline }}</p>
 
