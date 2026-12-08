@@ -55,47 +55,47 @@ function aktifMi(link) {
  * emojiden çıkarılmıştı.
  */
 const adminLinks = [
-  { name: "admin-dashboard", label: "Genel bakış", icon: "panel", tamEslesme: true },
-  { name: "admin-stores", label: "Mağazalar", icon: "magaza" },
-  { name: "admin-brands", label: "Markalar", icon: "etiket" },
-  { name: "admin-categories", label: "Kategoriler", icon: "etiket" },
-  { name: "admin-pages", label: "Sayfalar", icon: "belge" },
-  { name: "admin-banners", label: "Banner'lar", icon: "belge" },
-  { name: "admin-header-menu", label: "Üst menü", icon: "belge" },
-  { name: "admin-site-settings", label: "Footer", icon: "belge" },
-  { name: "admin-maintenance", label: "Bakım modu", icon: "belge" },
-  { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar" },
-  { name: "admin-orders", label: "Siparişler", icon: "kargo" },
-  { name: "admin-analytics", label: "Analitik", icon: "panel" },
-  { name: "admin-reconciliation", label: "Mutabakat", icon: "belge" },
-  { name: "admin-provider-refunds", label: "Sağlayıcı iadeleri", icon: "iade" },
-  { name: "admin-risk", label: "Risk", icon: "kalkan" },
-  { name: "admin-tickets", label: "Destek", icon: "destek" },
-  { name: "admin-security", label: "Güvenlik", icon: "kalkan" },
-  { name: "admin-reviews", label: "Yorumlar", icon: "destek" },
-  { name: "admin-media", label: "Medya", icon: "urunler" },
-  { name: "admin-system", label: "Sistem", icon: "panel" }
+  { name: "admin-dashboard", label: "Genel bakış", icon: "panel", tamEslesme: true, grup: "Genel" },
+  { name: "admin-analytics", label: "Analitik", icon: "panel", grup: "Genel" },
+  { name: "admin-orders", label: "Siparişler", icon: "kargo", grup: "Satış" },
+  { name: "admin-stores", label: "Mağazalar", icon: "magaza", grup: "Satış" },
+  { name: "admin-reconciliation", label: "Mutabakat", icon: "belge", grup: "Satış" },
+  { name: "admin-provider-refunds", label: "Sağlayıcı iadeleri", icon: "iade", grup: "Satış" },
+  { name: "admin-brands", label: "Markalar", icon: "etiket", grup: "Katalog" },
+  { name: "admin-categories", label: "Kategoriler", icon: "etiket", grup: "Katalog" },
+  { name: "admin-media", label: "Medya", icon: "urunler", grup: "Katalog" },
+  { name: "admin-pages", label: "Sayfalar", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-banners", label: "Banner'lar", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-header-menu", label: "Üst menü", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-site-settings", label: "Footer", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-maintenance", label: "Bakım modu", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar", grup: "Kullanıcı ve güven" },
+  { name: "admin-tickets", label: "Destek", icon: "destek", grup: "Kullanıcı ve güven" },
+  { name: "admin-reviews", label: "Yorumlar", icon: "destek", grup: "Kullanıcı ve güven" },
+  { name: "admin-risk", label: "Risk", icon: "kalkan", grup: "Kullanıcı ve güven" },
+  { name: "admin-security", label: "Güvenlik", icon: "kalkan", grup: "Kullanıcı ve güven" },
+  { name: "admin-system", label: "Sistem", icon: "panel", grup: "Kullanıcı ve güven" }
 ];
 
 const storeLinks = computed(() => {
   const params = { storeSlug: storeSlug.value };
   return [
-    { name: "store-dashboard", label: "Genel bakış", icon: "panel", params, tamEslesme: true },
-    { name: "store-products", label: "Ürünler", icon: "etiket", params },
-    { name: "store-orders", label: "Siparişler", icon: "kargo", params },
-    { name: "store-goods-receipts", label: "Mal kabul", icon: "belge", params },
-    { name: "store-reorder", label: "Satın alma önerisi", icon: "belge", params },
-    { name: "store-purchase-orders", label: "Satın alma siparişi", icon: "belge", params },
-    { name: "store-returns", label: "İadeler", icon: "iade", params },
-    { name: "store-warranty", label: "Garanti", icon: "garanti", params },
-    { name: "store-coupons", label: "Kuponlar", icon: "kupon", params },
-    { name: "store-analytics", label: "Analitik", icon: "panel", params },
-    { name: "store-reconciliation", label: "Mutabakat", icon: "belge", params },
-    { name: "store-tickets", label: "Destek", icon: "destek", params },
-    { name: "store-reviews", label: "Yorumlar", icon: "destek", params },
-    { name: "store-media", label: "Medya", icon: "urunler", params },
-    { name: "store-members", label: "Çalışanlar", icon: "kullanicilar", params },
-    { name: "store-settings", label: "Ayarlar", icon: "ayarlar", params }
+    { name: "store-dashboard", label: "Genel bakış", icon: "panel", params, tamEslesme: true, grup: "Genel" },
+    { name: "store-analytics", label: "Analitik", icon: "panel", params, grup: "Genel" },
+    { name: "store-orders", label: "Siparişler", icon: "kargo", params, grup: "Satış" },
+    { name: "store-returns", label: "İadeler", icon: "iade", params, grup: "Satış" },
+    { name: "store-warranty", label: "Garanti", icon: "garanti", params, grup: "Satış" },
+    { name: "store-coupons", label: "Kuponlar", icon: "kupon", params, grup: "Satış" },
+    { name: "store-reconciliation", label: "Mutabakat", icon: "belge", params, grup: "Satış" },
+    { name: "store-products", label: "Ürünler", icon: "etiket", params, grup: "Katalog ve stok" },
+    { name: "store-media", label: "Medya", icon: "urunler", params, grup: "Katalog ve stok" },
+    { name: "store-goods-receipts", label: "Mal kabul", icon: "belge", params, grup: "Katalog ve stok" },
+    { name: "store-reorder", label: "Satın alma önerisi", icon: "belge", params, grup: "Katalog ve stok" },
+    { name: "store-purchase-orders", label: "Satın alma siparişi", icon: "belge", params, grup: "Katalog ve stok" },
+    { name: "store-tickets", label: "Destek", icon: "destek", params, grup: "Müşteri" },
+    { name: "store-reviews", label: "Yorumlar", icon: "destek", params, grup: "Müşteri" },
+    { name: "store-members", label: "Çalışanlar", icon: "kullanicilar", params, grup: "Mağaza" },
+    { name: "store-settings", label: "Ayarlar", icon: "ayarlar", params, grup: "Mağaza" }
   ];
 });
 
@@ -188,7 +188,7 @@ async function signOut() {
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-ink-100">
+  <div class="flex min-h-screen bg-ink-50">
     <!--
       Kenar menü İKİ TEMADA DA KOYU: "night" belirteçlerini kullanıyor.
       Bu belirteçler bilinçli olarak ters çevrilmiyor (bkz. style.css), yani
@@ -197,7 +197,7 @@ async function signOut() {
       "ink" rampası kullanılsaydı koyu temada beyaza dönerdi.
     -->
     <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-white/10 bg-night transition-transform lg:static lg:translate-x-0"
+      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-white/10 bg-night transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
       :class="{ 'translate-x-0': sidebarOpen }"
     >
       <div class="flex h-16 shrink-0 items-center gap-2 px-5">
@@ -221,30 +221,26 @@ async function signOut() {
         menünün üstüne biniyordu.
       -->
       <nav class="min-h-0 flex-1 overflow-y-auto px-3" aria-label="Panel menüsü">
-        <RouterLink
-          v-for="link in links"
-          :key="link.name"
-          :to="{ name: link.name, params: link.params }"
-          class="group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition"
-          :class="
-            aktifMi(link)
-              ? 'bg-white/10 text-white'
-              : 'text-night-muted hover:bg-white/5 hover:text-white'
-          "
-          active-class=""
-          exact-active-class=""
-          @click="sidebarOpen = false"
-        >
-          <!-- Seçili satırın sol kenarındaki şerit: vurgu rengi tek başına
-               koyu zeminde yeterince ayırt edilmiyordu. -->
-          <span
-            v-if="aktifMi(link)"
-            class="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-500"
-            aria-hidden="true"
-          />
-          <AppIcon :name="link.icon" :size="19" :class="aktifMi(link) ? 'text-brand-200' : ''" />
-          {{ link.label }}
-        </RouterLink>
+        <template v-for="(link, i) in links" :key="link.name">
+          <p
+            v-if="link.grup !== links[i - 1]?.grup"
+            class="px-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-night-muted/70"
+            :class="i ? 'pt-5' : ''"
+          >
+            {{ link.grup }}
+          </p>
+          <RouterLink
+            :to="{ name: link.name, params: link.params }"
+            class="group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition"
+            :class="aktifMi(link) ? 'bg-brand-600 text-white' : 'text-night-muted hover:bg-white/5 hover:text-white'"
+            active-class=""
+            exact-active-class=""
+            @click="sidebarOpen = false"
+          >
+            <AppIcon :name="link.icon" :size="18" />
+            {{ link.label }}
+          </RouterLink>
+        </template>
 
         <div v-if="hesapLinks.length" class="mt-6">
           <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-night-muted">Hesabım</p>
@@ -391,7 +387,7 @@ async function signOut() {
            tarayıcının geri tuşu kalıyordu. -->
       <GeriTusu />
 
-      <main class="min-w-0 flex-1 p-4 lg:p-8">
+      <main class="mx-auto w-full min-w-0 max-w-[1500px] flex-1 p-4 lg:p-8">
         <RouterView />
       </main>
     </div>

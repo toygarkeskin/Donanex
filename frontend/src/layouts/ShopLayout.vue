@@ -11,6 +11,7 @@ import GeriTusu from "../components/GeriTusu.vue";
 import BildirimZili from "../components/BildirimZili.vue";
 import FooterBolumu from "../components/FooterBolumu.vue";
 import { PROJE } from "../content/sirketBilgisi";
+import { api } from "../lib/api";
 import { useFavoriStore } from "../stores/favori";
 import { bakimMesaji, bakimYukle, footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
 
@@ -20,6 +21,13 @@ import { bakimMesaji, bakimYukle, footerAyari, footerYukle, menuAyari, menuYukle
  */
 const footer = footerAyari;
 const dis = (href) => /^https:/i.test(href);
+
+// Geniş ekranda başlığın ikinci satırı: ürünü olan kategoriler. Yüklenemezse satır yalnızca menüyü gösterir.
+const kategoriler = ref([]);
+async function kategorileriYukle() {
+  const sonuc = await api.get("/categories").catch(() => ({ items: [] }));
+  kategoriler.value = (sonuc.items ?? []).filter((k) => k.productCount > 0).slice(0, 8);
+}
 
 const auth = useAuthStore();
 const cart = useCartStore();
@@ -111,6 +119,7 @@ onMounted(() => {
   footerYukle();
   menuYukle();
   bakimYukle();
+  kategorileriYukle();
   bakimSayaci = setInterval(bakimYukle, 60000);
   // Sepet kayıtsız kullanıcı için de yüklenir.
   if (!cart.loaded) cart.load().catch(() => {});
@@ -173,6 +182,17 @@ async function signOut() {
     <div v-if="bakimMesaji" role="status" class="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-900">
       {{ bakimMesaji }}
     </div>
+    <!-- İnce gece şeridi: güven maddeleri panelden yönetilen alt bilgi ayarından gelir. -->
+    <div v-if="footer.trust.length" class="gece hidden bg-surface md:block">
+      <ul class="kap flex h-8 items-center gap-6 overflow-hidden text-xs font-medium text-ink-600">
+        <li v-for="madde in footer.trust.slice(0, 3)" :key="madde.title" class="flex items-center gap-1.5 whitespace-nowrap">
+          <span class="text-brand-600"><AppIcon :name="madde.icon" :size="13" /></span>{{ madde.title }}
+        </li>
+        <li class="ml-auto whitespace-nowrap">
+          <RouterLink :to="{ name: 'support' }" class="hover:text-ink-900">Yardım ve destek</RouterLink>
+        </li>
+      </ul>
+    </div>
     <header
       class="sticky top-0 border-b border-ink-200 bg-surface/95 backdrop-blur"
       :class="menuOpen ? 'z-50' : 'z-30'"
@@ -183,22 +203,10 @@ async function signOut() {
         sayfa yatay kayıyordu. Yan boşluk (px-4) DEĞİŞMEDİ: altındaki arama
         ve içerikle hizası bozulmasın diye yalnızca öğe arası daraldı.
       -->
-      <div class="kap flex h-14 items-center gap-2 sm:gap-3 lg:h-16 lg:gap-4">
+      <div class="kap flex h-14 items-center gap-2 sm:gap-3 lg:h-[4.5rem] lg:gap-8">
           <RouterLink :to="{ name: 'home' }" class="shrink-0" aria-label="Donanex ana sayfa">
             <BrandLogo />
           </RouterLink>
-
-          <nav class="hidden items-center gap-1 lg:flex" aria-label="Ana menü">
-            <RouterLink
-              v-for="item in nav"
-              :key="item.label"
-              :to="item.to"
-              class="rounded-lg px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900"
-              active-class="bg-ink-100 text-ink-900"
-            >
-              {{ item.label }}
-            </RouterLink>
-          </nav>
 
           <!-- Geniş ekranda arama logoyla aynı satırda; telefonda alttaki satırda. -->
           <div class="hidden min-w-0 flex-1 md:block">
@@ -210,20 +218,6 @@ async function signOut() {
               Sepet simgesi telefonda GİZLİ: alt çubukta rozetiyle birlikte
               zaten var. İki kopya 375px'te yer yiyordu.
             -->
-            <RouterLink
-              :to="{ name: 'cart' }"
-              class="relative hidden rounded-lg p-2 text-ink-600 hover:bg-ink-100 hover:text-ink-900 lg:block"
-            >
-              <AppIcon name="sepet" />
-              <span class="sr-only">Sepet</span>
-              <span
-                v-if="cart.itemCount > 0"
-                class="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-xs font-bold leading-5 text-white"
-              >
-                {{ cart.itemCount > 99 ? "99+" : cart.itemCount }}
-              </span>
-            </RouterLink>
-
             <!--
               Zil sepetin yanında ve TELEFONDA DA GÖRÜNÜR — sepet simgesinin
               aksine. Sepetin telefonda gizlenmesinin sebebi alt çubukta
@@ -307,7 +301,16 @@ async function signOut() {
               </div>
             </div>
 
-            <RouterLink v-else :to="{ name: 'sign-in' }" class="btn-primary">Giriş yap</RouterLink>
+            <RouterLink v-else :to="{ name: 'sign-in' }" class="btn-secondary whitespace-nowrap">Giriş yap</RouterLink>
+
+            <!-- Sepet geniş ekranda sağdaki ana düğme; telefonda alt çubukta. -->
+            <RouterLink :to="{ name: 'cart' }" class="btn-primary hidden whitespace-nowrap pr-2.5 lg:inline-flex">
+              <AppIcon name="sepet" :size="18" />
+              Sepetim
+              <span class="min-w-6 rounded-lg bg-white/20 px-1.5 text-center text-xs font-bold leading-6">
+                {{ cart.itemCount > 99 ? "99+" : cart.itemCount }}
+              </span>
+            </RouterLink>
 
             <!--
               lg:hidden — md:hidden değil. Önceden tablet genişliğinde (768–1024)
@@ -324,6 +327,36 @@ async function signOut() {
             >
               <AppIcon name="menu" :size="18" />
             </button>
+        </div>
+      </div>
+
+      <!-- Geniş ekranın ikinci satırı: solda kategoriler, sağda panelden yönetilen menü. -->
+      <div class="hidden border-t border-ink-100 lg:block">
+        <div class="kap flex h-11 items-center gap-6">
+          <nav class="flex min-w-0 flex-1 items-center gap-5 overflow-hidden" aria-label="Kategoriler">
+            <RouterLink
+              v-for="kategori in kategoriler"
+              :key="kategori.id"
+              :to="{ name: 'products', query: { kategori: kategori.slug } }"
+              class="whitespace-nowrap border-b-2 py-2.5 text-sm font-medium transition"
+              :class="route.name === 'products' && route.query.kategori === kategori.slug ? 'border-brand-600 text-ink-900' : 'border-transparent text-ink-600 hover:border-ink-300 hover:text-ink-900'"
+              active-class=""
+              exact-active-class=""
+            >
+              {{ kategori.name }}
+            </RouterLink>
+          </nav>
+          <nav class="flex shrink-0 items-center gap-1 border-l border-ink-200 pl-5" aria-label="Ana menü">
+            <RouterLink
+              v-for="item in nav"
+              :key="item.label"
+              :to="item.to"
+              class="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-semibold text-ink-700 hover:bg-ink-100 hover:text-ink-900"
+              active-class="bg-brand-50 text-brand-700"
+            >
+              {{ item.label }}
+            </RouterLink>
+          </nav>
         </div>
       </div>
 
@@ -452,7 +485,7 @@ async function signOut() {
       TAMAMEN ardında kalıyordu. lg'de çubuk gizlendiği için boşluk da
       kalkıyor.
     -->
-    <footer class="border-t border-ink-200 bg-surface pb-16 lg:pb-0">
+    <footer class="gece mt-10 bg-surface pb-16 lg:pb-0">
       <!--
         Güven şeridi. Telefonda AÇIKLAMALAR ÇİZİLMİYOR, yalnızca simge ve
         kısa başlık: dört açıklama orada 150px yer kaplıyor ve kimse

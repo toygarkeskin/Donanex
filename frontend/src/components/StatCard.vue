@@ -57,18 +57,18 @@ const trendMetni = computed(() => {
   <component
     :is="to ? RouterLink : 'article'"
     :to="to || undefined"
-    class="card min-w-0 p-3 transition sm:p-4"
-    :class="to ? 'block hover:border-brand-200 hover:shadow-sm' : ''"
+    class="card min-w-0 p-3.5 sm:p-5"
+    :class="to ? 'card-link block' : ''"
   >
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
-        <p class="text-[11px] font-medium uppercase tracking-wide text-ink-500 sm:text-xs">{{ label }}</p>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-ink-500">{{ label }}</p>
         <!--
           Telefonda kutular ikişerli diziliyor, yani genişlik yarıya iniyor.
           Sayı orada text-2xl kalsaydı uzun tutarlar ("₺268.399,00") kutuyu
           esnetiyordu; bu yüzden telefonda bir ölçü küçük ve break-words açık.
         -->
-        <p class="mt-1.5 break-words text-xl font-bold sm:mt-2 sm:text-2xl" :class="tones[tone] || tones.neutral">
+        <p class="mt-1.5 break-words text-xl font-extrabold tracking-tight tabular-nums sm:mt-2 sm:text-2xl 2xl:text-3xl" :class="tones[tone] || tones.neutral">
           {{ value }}
         </p>
       </div>
@@ -77,7 +77,7 @@ const trendMetni = computed(() => {
            yiyordu ve etiket zaten aynı şeyi söylüyor. -->
       <span
         v-if="icon"
-        class="hidden size-9 shrink-0 items-center justify-center rounded-lg sm:flex"
+        class="hidden size-10 shrink-0 items-center justify-center rounded-xl sm:flex"
         :class="simgeTonlari[tone] || simgeTonlari.neutral"
         aria-hidden="true"
       >

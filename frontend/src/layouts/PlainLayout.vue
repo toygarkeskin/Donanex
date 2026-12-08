@@ -27,7 +27,7 @@ const maddeler = [
 
 <template>
   <div class="min-h-screen bg-ink-50 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-    <aside class="relative overflow-hidden bg-night px-5 py-6 text-white lg:flex lg:flex-col lg:justify-between lg:px-10 lg:py-12">
+    <aside class="gece relative overflow-hidden bg-night px-5 py-6 text-white lg:flex lg:flex-col lg:justify-between lg:px-10 lg:py-12">
       <!--
         Nokta ızgarası: tek bir CSS gradyanı, tekrarlıyor. Ağ isteği yok,
         her ölçekte keskin, koyu zeminde markanın mavisini taşıyor.

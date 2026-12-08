@@ -317,7 +317,7 @@ onMounted(async () => {
     -->
     <CategoryStrip
       :categories="categories"
-      class="-mx-4 mb-4 rounded-none border-x-0 border-t-0 sm:mx-0 sm:rounded-xl sm:border"
+      class="-mx-4 mb-4 rounded-none border-x-0 border-t-0 sm:mx-0 sm:rounded-xl sm:border lg:hidden"
     />
 
     <!--
@@ -354,7 +354,7 @@ onMounted(async () => {
         64px + kategori şeridi ~44px) aşağıda durur.
       -->
       <aside
-        class="card space-y-4 p-4 lg:static lg:z-auto lg:block lg:h-fit lg:max-h-none lg:overflow-visible lg:rounded-xl lg:pb-4 lg:sticky lg:top-28"
+        class="card space-y-4 p-4 lg:static lg:z-auto lg:block lg:h-fit lg:max-h-none lg:overflow-visible lg:rounded-2xl lg:pb-4 lg:sticky lg:top-36"
         :class="
           filtrelerAcik
             ? 'fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-b-none rounded-t-2xl pt-0 pb-24 lg:pt-4'
@@ -525,7 +525,7 @@ onMounted(async () => {
           <button type="button" class="btn-secondary" @click="reset">Filtreleri temizle</button>
         </EmptyState>
 
-        <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+        <div v-else class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
           <ProductCard v-for="product in result.items" :key="product.id" :product="product" />
         </div>
 

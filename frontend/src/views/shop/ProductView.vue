@@ -203,7 +203,7 @@ function varyantSec(eksen, deger) {
     <RouterLink :to="{ name: 'products' }" class="btn-primary">Ürünlere dön</RouterLink>
   </EmptyState>
 
-  <div v-else class="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-8">
+  <div v-else class="grid grid-cols-1 gap-5 pb-16 lg:grid-cols-2 lg:gap-8 lg:pb-0">
     <!--
       Telefonda görsel alçak tutuluyor: 420px'te "Sepete ekle" katlamanın
       altında kalıyor ve satın almak için kaydırmak gerekiyordu. Geniş ekranda
@@ -305,7 +305,7 @@ function varyantSec(eksen, deger) {
       </RouterLink>
 
       <div class="flex items-start justify-between gap-3">
-        <h1 class="text-2xl font-bold tracking-tight text-ink-900">{{ product.name }}</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{{ product.name }}</h1>
         <FavoriDugmesi :product-id="product.id" :boyut="22" />
       </div>
 
@@ -374,7 +374,7 @@ function varyantSec(eksen, deger) {
         </div>
       </div>
 
-      <div class="card mt-4 p-3 sm:p-4">
+      <div class="card mt-4 border-ink-300 p-4 sm:p-5">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div v-if="product.stock > 0" class="flex items-end gap-2">
             <div>
@@ -457,6 +457,17 @@ function varyantSec(eksen, deger) {
       onu TAMAMLAYAN ürünler (klavye, mousepad). Karar vermiş kullanıcıya
       önce tamamlayıcıyı göstermek, onu yeniden seçim yapmaya itmekten iyi.
     -->
+    <!-- Telefonda satın alma düğmesi kaydırınca da elin altında: alt gezinmenin hemen üstünde. -->
+    <div
+      v-if="product.stock > 0"
+      class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 border-t border-ink-200 bg-surface/95 px-4 py-2.5 backdrop-blur lg:hidden"
+    >
+      <p class="text-lg font-extrabold tabular-nums text-ink-900">{{ money(product.price) }}</p>
+      <button type="button" class="btn-primary flex-1 py-2.5" :disabled="adding" @click="addToCart">
+        {{ adding ? "Ekleniyor…" : "Sepete ekle" }}
+      </button>
+    </div>
+
     <OneriSeridi v-if="product" class="lg:col-span-2" :urun-idleri="[product.id]" />
 
     <!--
@@ -470,7 +481,7 @@ function varyantSec(eksen, deger) {
     </div>
 
     <section v-if="benzerler.length" class="lg:col-span-2">
-      <h2 class="mb-4 text-lg font-bold text-ink-900">Benzer ürünler</h2>
+      <h2 class="pinli bolum-baslik mb-5">Benzer ürünler</h2>
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <ProductCard v-for="benzer in benzerler" :key="benzer.id" :product="benzer" />
       </div>

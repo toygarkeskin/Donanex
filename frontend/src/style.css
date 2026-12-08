@@ -6,7 +6,7 @@
  */
 @theme {
   /* Açık tema paleti: zemin #F5F6F8, kenar #E8EDF5, ikincil metin #737985, metin #17191F. */
-  --color-ink-50: #f5f6f8;
+  --color-ink-50: #f6f7f9;
   --color-ink-100: #eef0f4;
   --color-ink-200: #e8edf5;
   --color-ink-300: #cdd3de;
@@ -20,9 +20,9 @@
   --color-brand-50: #eef4ff;
   --color-brand-100: #dbe6fe;
   --color-brand-200: #bfd3fe;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
+  --color-brand-500: #3f6fe6;
+  --color-brand-600: #2456d8;
+  --color-brand-700: #1b45b4;
 
   /* Kart, alan ve tablo yüzeyi. Koyu temada bu jeton değişir; bileşenler
      "bg-white" yerine "bg-surface" kullandığı için tek yerden dönüşür. */
@@ -101,13 +101,47 @@
     @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 2xl:px-10;
   }
   .card {
-    @apply rounded-2xl border border-ink-200 bg-surface;
+    @apply rounded-2xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(26_30_37/0.04)];
+  }
+  /* Tıklanabilir kart: kenar marka rengine döner ve kart hafifçe yükselir. */
+  .card-link {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-500/50 hover:shadow-[0_14px_30px_-18px_rgb(26_30_37/0.35)];
+  }
+
+  /*
+   * Donanex'in imzası: logodaki çipin üç pini. Bölüm ve sayfa başlıklarının
+   * solunda durur; başka bir sitenin başlık biçiminden kopya değil, kendi
+   * işaretimizden türetildi.
+   */
+  .pinli {
+    @apply relative pl-4;
+  }
+  .pinli::before {
+    content: "";
+    @apply absolute left-0 top-1/2 h-[0.95em] w-1.5 -translate-y-1/2;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--color-brand-600) 0 22%,
+      transparent 22% 39%
+    );
+    border-radius: 1px;
+  }
+  .bolum-baslik {
+    @apply text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl;
+  }
+
+  /* Koyu bantlardaki ince devre ızgarası. */
+  .devre {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 28px 28px;
   }
   .field-label {
-    @apply mb-1.5 block text-sm font-medium text-ink-700;
+    @apply mb-1.5 block text-sm font-semibold text-ink-700;
   }
   .field {
-    @apply w-full rounded-lg border border-ink-300 bg-surface px-3 py-2 text-sm placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-ink-100 disabled:text-ink-400;
+    @apply w-full rounded-xl border border-ink-300 bg-surface px-3.5 py-2.5 text-sm placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-ink-100 disabled:text-ink-400;
   }
   .field-error {
     @apply mt-1 text-xs text-red-600;
@@ -123,10 +157,10 @@
   .btn-secondary,
   .btn-danger,
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply bg-brand-600 text-white shadow-[0_8px_18px_-10px_rgb(36_86_216/0.9)] hover:bg-brand-700;
   }
   .btn-secondary {
     @apply border border-ink-300 bg-surface text-ink-700 hover:bg-ink-50;
@@ -139,16 +173,19 @@
   }
 
   .table-wrap {
-    @apply overflow-x-auto rounded-xl border border-ink-200 bg-surface;
+    @apply overflow-x-auto rounded-2xl border border-ink-200 bg-surface;
   }
   .table {
     @apply w-full text-left text-sm;
   }
   .table thead th {
-    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-500;
+    @apply whitespace-nowrap border-b border-ink-200 bg-ink-50 px-4 py-3.5 text-[11px] font-bold uppercase tracking-wider text-ink-500;
   }
   .table tbody td {
-    @apply border-b border-ink-100 px-4 py-3 align-middle;
+    @apply border-b border-ink-100 px-4 py-3.5 align-middle;
+  }
+  .table tbody tr {
+    @apply transition-colors hover:bg-ink-50/70;
   }
   .table tbody tr:last-child td {
     @apply border-b-0;
@@ -166,6 +203,26 @@
  * için public/tema.js dosyası head içinde çalışır (CSP satır içi script'e
  * izin vermediğinden ayrı dosyadır).
  */
+/*
+ * ".gece": iki temada da koyu duran bölge. İçindeki bileşenler ink/surface
+ * jetonlarıyla yazıldığı için ayrıca düzenlenmeden koyu zemine uyar.
+ */
+.gece {
+  --color-ink-50: #222833;
+  --color-ink-100: #262c37;
+  --color-ink-200: #2f3643;
+  --color-ink-300: #444d5e;
+  --color-ink-400: #8590a3;
+  --color-ink-500: #a3adbd;
+  --color-ink-600: #c0c8d4;
+  --color-ink-700: #d6dce5;
+  --color-ink-800: #e8ecf2;
+  --color-ink-900: #ffffff;
+  --color-brand-600: #6c9bff;
+  --color-surface: #1a1e25;
+  color: var(--color-ink-700);
+}
+
 :root[data-theme="dark"] {
   --color-ink-50: #101216;
   --color-ink-100: #1c2027;

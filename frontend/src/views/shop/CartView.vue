@@ -102,10 +102,10 @@ onMounted(() => cart.load().catch(() => {}));
           class="card flex flex-wrap items-center gap-4 p-4"
           :class="{ 'border-amber-400 bg-amber-400/10': !item.available }"
         >
-          <div v-if="item.imageUrl" class="h-20 w-20 shrink-0 overflow-hidden rounded-lg">
+          <div v-if="item.imageUrl" class="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-urun">
             <ProductImage :src="item.imageUrl" :alt="item.name" padding="p-1.5" />
           </div>
-          <div v-else class="h-20 w-20 shrink-0 rounded-lg bg-ink-100" />
+          <div v-else class="h-24 w-24 shrink-0 rounded-xl bg-ink-100" />
 
           <div class="min-w-50 flex-1">
             <RouterLink

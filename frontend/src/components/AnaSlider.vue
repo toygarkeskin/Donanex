@@ -130,7 +130,7 @@ onBeforeUnmount(durdur);
 
 <template>
   <section
-    class="relative overflow-hidden rounded-2xl border border-ink-200/80 bg-gradient-to-br from-surface via-ink-50 to-brand-50 text-ink-900 shadow-sm"
+    class="devre relative flex overflow-hidden rounded-3xl bg-night text-white"
     aria-roledescription="kaydırıcı"
     aria-label="Öne çıkanlar"
     @mouseenter="durdu = true"
@@ -145,23 +145,23 @@ onBeforeUnmount(durdur);
       kayan bir şerit yükseklik farkında zıplıyor ve metni okurken göz
       kaçıyordu. Yükseklik en uzun slayda göre sabit.
     -->
-    <div class="grid">
+    <div class="grid w-full">
       <div
         v-for="(slayt, i) in slaytlar"
         :key="slayt.anahtar"
-        class="col-start-1 row-start-1 grid items-center gap-6 px-6 py-7 transition-opacity duration-500 sm:grid-cols-[minmax(0,1fr)_200px] sm:px-10 lg:grid-cols-[minmax(0,1fr)_240px]"
+        class="col-start-1 row-start-1 grid items-center gap-6 px-6 pb-14 pt-7 transition-opacity duration-500 sm:grid-cols-[minmax(0,1fr)_220px] sm:px-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_300px]"
         :class="i === aktif ? 'opacity-100' : 'pointer-events-none opacity-0'"
         :aria-hidden="i !== aktif"
         role="group"
         :aria-label="`${i + 1} / ${slaytlar.length}`"
       >
         <div class="min-w-0">
-          <p v-if="slayt.ust" class="text-xs font-semibold uppercase tracking-wider text-brand-700">{{ slayt.ust }}</p>
-          <h2 class="mt-1 text-xl font-bold tracking-tight sm:text-2xl">{{ slayt.baslik }}</h2>
-          <p class="mt-1.5 text-sm text-ink-500">{{ slayt.alt }}</p>
+          <p v-if="slayt.ust" class="inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-night-accent">{{ slayt.ust }}</p>
+          <h2 class="mt-4 max-w-xl text-balance text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">{{ slayt.baslik }}</h2>
+          <p class="mt-3 max-w-md text-sm text-night-muted sm:text-base">{{ slayt.alt }}</p>
           <RouterLink
             :to="slayt.hedef"
-            class="btn-primary mt-4 px-5 py-2.5 shadow-sm"
+            class="btn-primary mt-6 px-6 py-3"
             :tabindex="i === aktif ? 0 : -1"
           >
             {{ slayt.dugme }}
@@ -174,7 +174,7 @@ onBeforeUnmount(durdur);
           <img
             :src="slayt.gorsel"
             :alt="slayt.gorselAlt"
-            class="hidden aspect-square w-full rounded-xl object-cover sm:block"
+            class="hidden aspect-square w-full rounded-2xl object-cover sm:block"
           />
           <!-- Telefonda mobil görsel varsa o gösterilir; yoksa masaüstü görseli gizli kalır. -->
           <img
@@ -184,20 +184,20 @@ onBeforeUnmount(durdur);
             class="aspect-video w-full rounded-xl object-cover sm:hidden"
           />
         </template>
-        <div v-else-if="slayt.gorsel" class="hidden aspect-square overflow-hidden rounded-xl bg-urun sm:block">
+        <div v-else-if="slayt.gorsel" class="hidden aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(63_111_230/0.9)] sm:block">
           <ProductImage :src="slayt.gorsel" alt="" padding="p-4" />
         </div>
       </div>
     </div>
 
     <template v-if="slaytlar.length > 1">
-      <div class="absolute bottom-3 left-6 flex gap-1.5 sm:left-10">
+      <div class="absolute bottom-5 left-6 flex gap-1.5 sm:left-10">
         <button
           v-for="(slayt, i) in slaytlar"
           :key="slayt.anahtar"
           type="button"
           class="h-1.5 rounded-full transition-all"
-          :class="i === aktif ? 'w-6 bg-brand-600' : 'w-1.5 bg-ink-300 hover:bg-ink-400'"
+          :class="i === aktif ? 'w-8 bg-brand-500' : 'w-1.5 bg-white/30 hover:bg-white/60'"
           :aria-label="`${i + 1}. slayt`"
           :aria-current="i === aktif"
           @click="git(i)"
@@ -205,11 +205,11 @@ onBeforeUnmount(durdur);
       </div>
 
       <!-- Oklar yalnızca fareyle gezilen ekranda; telefonda kaydırma var. -->
-      <div class="absolute bottom-2 right-3 hidden gap-1 sm:flex">
-        <button type="button" class="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900" aria-label="Önceki" @click="geri">
+      <div class="absolute bottom-3 right-4 hidden gap-1 sm:flex">
+        <button type="button" class="rounded-lg p-1.5 text-night-muted hover:bg-white/10 hover:text-white" aria-label="Önceki" @click="geri">
           <AppIcon name="sol" :size="18" />
         </button>
-        <button type="button" class="rounded-lg p-1.5 text-ink-500 hover:bg-ink-100 hover:text-ink-900" aria-label="Sonraki" @click="ileri">
+        <button type="button" class="rounded-lg p-1.5 text-night-muted hover:bg-white/10 hover:text-white" aria-label="Sonraki" @click="ileri">
           <AppIcon name="sag" :size="18" />
         </button>
       </div>

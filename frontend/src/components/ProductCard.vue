@@ -103,7 +103,7 @@ const adSiz = computed(() => {
     düşen ürün sayısındaki artış orandan değil, ızgaranın 4 sütuna çıkması ve
     iç boşlukların daralmasından geliyor.
   -->
-  <article class="card group relative flex h-full min-w-0 flex-col overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+  <article class="card card-link group relative flex h-full min-w-0 flex-col p-1.5">
     <!--
       Tek fotoğraflı üründe eski hafif büyüme duruyor; çok fotoğraflıda
       büyüme kapalı, çünkü fare gezdikçe hem değişen hem büyüyen görsel
@@ -111,7 +111,7 @@ const adSiz = computed(() => {
     -->
     <RouterLink
       :to="{ name: 'product', params: { storeSlug: product.storeSlug, productSlug: product.slug } }"
-      class="relative block aspect-square overflow-hidden"
+      class="relative block aspect-square overflow-hidden rounded-xl bg-urun"
       @pointermove="gez"
       @pointerleave="birak"
     >
@@ -135,12 +135,21 @@ const adSiz = computed(() => {
       </span>
     </RouterLink>
 
+    <!-- Stok rozeti görselin köşesinde; vitrinde gösterilmez (aşağıdaki gerekçe). -->
+    <p
+      v-if="!vitrin && product.stock <= 5"
+      class="pointer-events-none absolute left-3 top-3 rounded-lg px-2 py-1 text-[11px] font-bold"
+      :class="product.stock > 0 ? 'bg-amber-400 text-night' : 'bg-night text-white'"
+    >
+      {{ product.stock > 0 ? `Son ${product.stock} ürün` : "Stokta yok" }}
+    </p>
+
     <!-- Kalp, görsel bağlantısının DIŞINDA: <a> içine <button> koymak geçersiz HTML. -->
-    <div class="absolute right-2 top-2">
+    <div class="absolute right-3 top-3">
       <FavoriDugmesi :product-id="product.id" :boyut="18" />
     </div>
 
-    <div class="flex flex-1 flex-col gap-1 p-3">
+    <div class="flex flex-1 flex-col gap-1 px-2 pb-2 pt-3">
       <p v-if="product.variantCount > 1" class="text-[11px] font-medium text-brand-600">{{ product.variantCount }} seçenek</p>
 
       <!-- Mağaza adı yalnızca listede: vitrinde karşılaştırma yapılmıyor. -->
@@ -164,7 +173,7 @@ const adSiz = computed(() => {
       -->
       <h3
         class="flex-1 text-sm leading-snug text-ink-800"
-        :class="vitrin ? 'line-clamp-1' : 'line-clamp-2'"
+        :class="vitrin ? 'line-clamp-2 sm:line-clamp-1' : 'line-clamp-2'"
       >
         <RouterLink
           v-if="product.brandSlug"
@@ -194,25 +203,13 @@ const adSiz = computed(() => {
         bilgi bu. Marka mavisiyle yazılıyor, böylece ızgarada göz fiyattan
         fiyata atlayabiliyor.
       -->
-      <p class="mt-1 text-lg font-bold leading-tight tabular-nums text-brand-600">{{ money(product.price) }}</p>
+      <p class="mt-1 text-lg font-extrabold leading-tight tracking-tight tabular-nums text-ink-900">{{ money(product.price) }}</p>
 
       <!-- "Son gelenler" şeridinde rafa çıkış zamanı: "2 gün önce". -->
       <p v-if="zamanGoster && product.publishedAt" class="text-xs text-ink-400">
         {{ gecenSure(product.publishedAt) }}
       </p>
 
-      <!--
-        Stok uyarısı yalnızca listede. Vitrinde "Son 2 ürün" bir aciliyet
-        rozetine dönüşüyor; kullanıcı henüz o ürünü almaya karar vermemişken
-        acele ettirmek, gezinmeyi baskıya çeviriyor. Listede ise iki ürün
-        arasında seçim yapan kişi için gerçek bir bilgi.
-      -->
-      <template v-if="!vitrin">
-        <p v-if="product.stock > 0 && product.stock <= 5" class="text-xs font-medium text-amber-700">
-          Son {{ product.stock }} ürün
-        </p>
-        <p v-else-if="product.stock <= 0" class="text-xs font-medium text-red-600">Stokta yok</p>
-      </template>
     </div>
   </article>
 </template>
