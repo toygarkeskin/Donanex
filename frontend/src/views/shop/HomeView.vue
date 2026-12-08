@@ -163,7 +163,7 @@ onMounted(async () => {
           :to="{ name: 'brand', params: { slug: marka.slug } }"
           class="card card-link flex shrink-0 items-center gap-2.5 py-2 pl-2 pr-5"
         >
-          <BrandAvatar :brand="marka" size="h-10 w-10" />
+          <BrandAvatar :brand="marka" size="h-14 w-14" />
           <p class="whitespace-nowrap text-sm font-semibold text-ink-800">{{ marka.name }}</p>
         </RouterLink>
       </YataySerit>

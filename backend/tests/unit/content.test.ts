@@ -99,6 +99,9 @@ test("marka: ayrıntı doğrulaması (logo yalnızca yüklenmiş görsel, durum 
   assert.deepEqual([bos.logoUrl, bos.verified, bos.status, bos.description], [null, false, "active", ""]);
   assert.throws(() => validateBrandDetails({ name: "" }), ValidationError);
   assert.throws(() => validateBrandDetails({ name: "X", logoUrl: "https://ornek.com/logo.png" }), ValidationError);
+  // Uygulamayla gelen logo kabul edilir; klasör dışına çıkan yol edilmez.
+  assert.equal(validateBrandDetails({ name: "X", logoUrl: "/images/markalar/asus.svg" }).logoUrl, "/images/markalar/asus.svg");
+  assert.throws(() => validateBrandDetails({ name: "X", logoUrl: "/images/markalar/../x.svg" }), ValidationError);
   assert.throws(() => validateBrandDetails({ name: "X", status: "silinmis" }), ValidationError);
   assert.throws(() => validateBrandDetails({ name: "X", verified: "evet" }), ValidationError);
 });

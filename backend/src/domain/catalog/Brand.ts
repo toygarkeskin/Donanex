@@ -3,6 +3,9 @@
 import { ValidationError } from "../shared/errors";
 import { requireText, optionalText, slugify, requireUploadedImage } from "../shared/guards";
 
+/** Uygulamayla gelen logolar; panelden düzenlenen marka bunu aynen geri gönderebilmeli. */
+const PAKET_LOGOSU = /^\/images\/markalar\/[a-z0-9-]+\.svg$/;
+
 /** Marka oluşturulurken dışarıdan gelen ham girdi. */
 export interface BrandInput {
   name?: unknown;
@@ -41,7 +44,9 @@ export function validateBrandDetails(input?: BrandDetailsInput | null): BrandDet
     logoUrl:
       data.logoUrl === undefined || data.logoUrl === null || data.logoUrl === ""
         ? null
-        : requireUploadedImage(data.logoUrl, "Logo"),
+        : typeof data.logoUrl === "string" && PAKET_LOGOSU.test(data.logoUrl)
+          ? data.logoUrl
+          : requireUploadedImage(data.logoUrl, "Logo"),
     verified: data.verified === true,
     status
   });

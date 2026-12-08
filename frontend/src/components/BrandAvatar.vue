@@ -5,13 +5,10 @@ import ProductImage from "./ProductImage.vue";
 /*
  * Marka işareti.
  *
- * Logo YÜKLENMEMİŞSE markanın adından tipografik bir karo çiziliyor.
- * Alternatifi, marka logolarını internetten toplayıp koymaktı: logolar
- * tescilli markadır ve başkasının sitesinde kullanımı ayrı bir izne
- * bağlıdır, dolayısıyla okul projesinde bile doğru yol değil. Harf
- * karosu hem her markada aynı biçimde duruyor hem de kimsenin hakkını
- * kullanmıyor. Panelden gerçek logo yüklendiğinde (logoUrl) onun yerini
- * alır.
+ * Logo varsa (logoUrl: paketle gelen ya da panelden yüklenen) o
+ * gösterilir; yoksa markanın adından tipografik bir karo çizilir.
+ * Logolar tescilli markadır; yalnızca o markanın ürünlerini tanıtmak
+ * için kullanılır.
  */
 const props = defineProps({
   brand: { type: Object, required: true },
@@ -28,7 +25,7 @@ const harfler = computed(() => {
 
 <template>
   <div :class="size" class="shrink-0 overflow-hidden rounded-xl border border-ink-200">
-    <ProductImage v-if="brand.logoUrl" :src="brand.logoUrl" :alt="brand.name" padding="p-2" />
+    <ProductImage v-if="brand.logoUrl" :src="brand.logoUrl" :alt="brand.name" padding="p-1" />
     <div
       v-else
       class="flex h-full w-full items-center justify-center bg-brand-50 font-bold tracking-tight text-brand-700"

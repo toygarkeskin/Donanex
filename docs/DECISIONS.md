@@ -1416,3 +1416,11 @@ denenmedi (yönetici girişi yok). Ayrıntı: `docs/ICERIK-ENVANTERI.md`.
 - **Yönetim ve mağaza paneli (kullanıcının StajDesk projesi örnek alınarak):** temaya uyan, simgelere daraltılabilen kenar menü; bekleyen
   başvuru/destek sayıları; Ctrl K ile sayfa arama; üst çubukta kullanıcı adı ve rolü; ana sayfada karşılama kartı ve kısayollar.
   Marka rengi Donanex mavisi kaldı.
+
+## 97. Marka logoları kurulumla gelir
+
+- **Sorun:** logo dosyaları depodaydı ama `brands.logo_url` yalnız elle doldurulmuştu; yeni kurulumda markalar harf karosuyla çıkıyordu.
+- **Çözüm:** `045_brand_logos.sql` logosu boş olan bilinen markalara paketteki dosyayı bağlar; panelden yüklenmiş logoya dokunmaz.
+- **Doğrulama kuralı:** marka kaydı, yüklenen görsellerin yanında yalnız `/images/markalar/<ad>.svg` biçimindeki paket yolunu kabul eder.
+- **Excalibur ve Kingston:** dosyaları resmî logo değil, adın düz yazımıdır; resmîsi panelden yüklenebilir.
+- **Mobil:** marka sayfası ve ana sayfadaki "Markalar" şeridi logoyu gösterir.
