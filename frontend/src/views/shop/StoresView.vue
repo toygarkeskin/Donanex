@@ -31,7 +31,7 @@ onMounted(load);
 
 <template>
   <div>
-    <PageHeader title="Mağazalar" description="Donanex'da satış yapan onaylı mağazalar." />
+    <PageHeader title="Mağazalar" description="Donanex'te satış yapan onaylı mağazalar." />
 
     <div class="mb-6 max-w-md">
       <label for="store-search" class="sr-only">Mağaza ara</label>
@@ -47,7 +47,7 @@ onMounted(load);
         v-for="store in stores"
         :key="store.id"
         :to="{ name: 'store', params: { slug: store.slug } }"
-        class="card flex gap-4 p-5 transition hover:shadow-md"
+        class="card card-link flex gap-4 p-5"
       >
         <img
           v-if="store.logoUrl"

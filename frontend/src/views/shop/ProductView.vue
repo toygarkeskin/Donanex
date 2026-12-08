@@ -198,7 +198,7 @@ function varyantSec(eksen, deger) {
     baslik-etiketi="h1"
     title="Ürün bulunamadı"
     description="Ürün kaldırılmış ya da satıcı mağazasını kapatmış olabilir."
-    icon="🔍"
+    icon="arama"
   >
     <RouterLink :to="{ name: 'products' }" class="btn-primary">Ürünlere dön</RouterLink>
   </EmptyState>

@@ -358,7 +358,7 @@ async function signOut() {
 
         <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <RouterLink
-            v-if="!isAdminPanel && storeSlug"
+            v-if="!isAdminPanel && storeSlug && !['store-dashboard', 'store-products', 'store-product-new'].includes(route.name)"
             :to="{ name: 'store-product-new', params: { storeSlug } }"
             class="btn-primary hidden whitespace-nowrap md:inline-flex"
           >

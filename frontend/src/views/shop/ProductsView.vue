@@ -520,7 +520,7 @@ onMounted(async () => {
           v-else-if="!result.items.length"
           title="Aramanıza uygun ürün bulunamadı"
           description="Filtreleri gevşetmeyi ya da farklı bir arama yapmayı deneyin."
-          icon="🔍"
+          icon="arama"
         >
           <button type="button" class="btn-secondary" @click="reset">Filtreleri temizle</button>
         </EmptyState>

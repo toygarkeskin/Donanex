@@ -63,11 +63,11 @@ watch(() => route.params.slug, yukle);
     </nav>
 
     <!-- Marka başlığı: işaret, ad, açıklama. -->
-    <header class="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+    <header class="devre flex flex-col gap-4 rounded-3xl bg-night p-6 text-white sm:flex-row sm:items-center sm:p-8">
       <BrandAvatar :brand="marka" size="h-20 w-20" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-2xl font-bold tracking-tight text-ink-900">{{ marka.name }}</h1>
+          <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ marka.name }}</h1>
           <!--
             Rozet YALNIZCA sunucu doğruladığını söylediğinde çiziliyor.
             Şu an hiçbir akış bunu true yapmıyor, yani sahada görünmüyor;
@@ -80,9 +80,9 @@ watch(() => route.params.slug, yukle);
             <AppIcon name="onay" :size="13" /> Doğrulanmış marka
           </span>
         </div>
-        <p v-if="marka.description" class="mt-1 text-sm leading-relaxed text-ink-600">{{ marka.description }}</p>
-        <p class="mt-2 text-sm text-ink-500">
-          Vitrinde <strong class="font-semibold text-ink-800">{{ marka.productCount }}</strong> ürün
+        <p v-if="marka.description" class="mt-1.5 max-w-2xl text-sm leading-relaxed text-night-muted">{{ marka.description }}</p>
+        <p class="mt-2 text-sm text-night-muted">
+          Vitrinde <strong class="font-bold text-white">{{ marka.productCount }}</strong> ürün
         </p>
       </div>
     </header>
@@ -94,7 +94,7 @@ watch(() => route.params.slug, yukle);
       tek güven işareti bu, o yüzden rozetin ne anlama geldiği de yazıyor.
     -->
     <section v-if="marka.stores?.length" class="mt-6">
-      <h2 class="mb-1 text-lg font-bold text-ink-900">Bu markayı satan mağazalar</h2>
+      <h2 class="pinli bolum-baslik mb-1">Bu markayı satan mağazalar</h2>
       <p class="mb-3 text-xs text-ink-500">
         Onaylı satıcı: başvurusu yönetici tarafından incelenip yayına alınmış mağaza.
       </p>
@@ -103,7 +103,7 @@ watch(() => route.params.slug, yukle);
           v-for="magaza in marka.stores"
           :key="magaza.id"
           :to="{ name: 'store', params: { slug: magaza.slug } }"
-          class="card flex items-start gap-3 p-4 transition hover:shadow-md"
+          class="card card-link flex items-start gap-3 p-4"
         >
           <span class="mt-0.5 text-ink-500"><AppIcon name="magaza" :size="20" /></span>
           <div class="min-w-0">
@@ -125,7 +125,7 @@ watch(() => route.params.slug, yukle);
 
     <section class="mt-6">
       <div class="mb-3 flex items-center justify-between gap-3">
-        <h2 class="text-lg font-bold text-ink-900">{{ marka.name }} ürünleri</h2>
+        <h2 class="pinli bolum-baslik">{{ marka.name }} ürünleri</h2>
         <RouterLink
           :to="{ name: 'products', query: { marka: marka.slug } }"
           class="text-sm font-medium text-brand-600 hover:text-brand-700"
@@ -138,7 +138,7 @@ watch(() => route.params.slug, yukle);
         v-if="!urunler.length"
         title="Bu markanın vitrinde ürünü yok"
         description="Mağazalar ürün ekledikçe burada görünecek."
-        icon="🔍"
+        icon="arama"
       />
       <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <ProductCard v-for="urun in urunler" :key="urun.id" :product="urun" />
