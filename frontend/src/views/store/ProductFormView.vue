@@ -241,7 +241,7 @@ async function submit() {
       : await api.post(`/stores/${storeId.value}/products`, payload);
 
     toast.success(result.message);
-    router.push({ name: "store-products", params: magazaParams });
+    router.push({ name: "store-products", params: magazaParams.value });
   } catch (requestError) {
     error.value = requestError.message;
   } finally {

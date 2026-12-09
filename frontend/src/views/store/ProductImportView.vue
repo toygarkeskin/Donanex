@@ -128,7 +128,7 @@ async function gonder() {
 
     const sonuc = await api.post(`/stores/${storeId.value}/products/bulk`, { products: yuk });
     toast.success(sonuc.message ?? `${sonuc.count} ürün içe aktarıldı.`);
-    router.push({ name: "store-products", params: magazaParams });
+    router.push({ name: "store-products", params: magazaParams.value });
   } catch (hata) {
     toast.error(hata.message ?? "İçe aktarma başarısız oldu.");
   } finally {

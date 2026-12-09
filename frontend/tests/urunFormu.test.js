@@ -72,7 +72,7 @@ describe("ProductFormView: yeni ürün", () => {
     expect(yol).toBe("/stores/m1/products");
     expect(govde).toMatchObject({ name: "Yeni Klavye", price: "899.90", stock: 12, categoryId: null, brandId: null, sku: null, status: "active" });
     expect(toasts()).toContain("Ürün eklendi.");
-    expect(yonlendirici.push).toHaveBeenCalledWith({ name: "store-products", params: expect.anything() });
+    expect(yonlendirici.push).toHaveBeenCalledWith({ name: "store-products", params: { storeSlug: "teknoloji-evi" } });
   });
 
   it("sunucu reddederse mesaj formda görünür, sayfadan çıkılmaz ve düğme tekrar açılır", async () => {
