@@ -15,7 +15,11 @@ export default [
     languageOptions: { globals: { ...globals.browser } }
   },
   {
-    files: ["scripts/**/*.{js,mjs}", "tests/**/*.js", "vite.config.js", "eslint.config.js"],
+    files: ["tests/**/*.js"],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } }
+  },
+  {
+    files: ["scripts/**/*.{js,mjs}", "vite.config.js", "eslint.config.js"],
     languageOptions: { globals: { ...globals.node } }
   },
   {
