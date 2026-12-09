@@ -62,7 +62,7 @@ onMounted(load);
 
     <LoadingBlock v-if="loading" :rows="3" />
     <EmptyState v-else-if="!result.items.length" title="Bu mağazada henüz ürün yok" icon="etiket" />
-    <div v-else class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
       <ProductCard v-for="product in result.items" :key="product.id" :product="product" />
     </div>
 

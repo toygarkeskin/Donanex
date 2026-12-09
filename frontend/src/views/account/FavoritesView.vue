@@ -37,7 +37,7 @@ onMounted(load);
       title="Henüz favoriniz yok"
       description="Bir ürünün üstündeki kalbe basarak buraya ekleyebilirsiniz."
     />
-    <div v-else class="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <div v-else class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
       <ProductCard v-for="u in gorunen()" :key="u.id" :product="u" />
     </div>
   </div>

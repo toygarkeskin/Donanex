@@ -140,7 +140,7 @@ watch(() => route.params.slug, yukle);
         description="Mağazalar ürün ekledikçe burada görünecek."
         icon="arama"
       />
-      <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
         <ProductCard v-for="urun in urunler" :key="urun.id" :product="urun" />
       </div>
     </section>

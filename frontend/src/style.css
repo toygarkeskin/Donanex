@@ -99,7 +99,7 @@
    * AYNI sınıfı kullanır; böylece kenar boşlukları her ekranda hizalı kalır.
    */
   .kap {
-    @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 2xl:px-10;
+    @apply mx-auto w-full max-w-[1840px] px-4 sm:px-6 lg:px-8 2xl:px-12 min-[2200px]:max-w-[2240px];
   }
   .card {
     @apply rounded-[20px] border border-ink-200/70 bg-surface;
@@ -332,7 +332,23 @@
 
    Tamamen sıfırlamak yerine 0.01ms: süre biten animasyonun "bitti" olayı
    yine tetikleniyor, ona bağlı kod kırılmıyor. */
+/* Kaydırınca belirme (lib/reveal.js). Gizleme sınıfı yalnızca JS ekler. */
+.rv {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rv.rv-in {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rv {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
   *,
   *::before,
   *::after {

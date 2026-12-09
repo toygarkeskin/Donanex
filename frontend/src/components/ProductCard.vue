@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { money, gecenSure } from "../lib/format";
+import { money } from "../lib/format";
 import ProductImage from "./ProductImage.vue";
 import FavoriDugmesi from "./FavoriDugmesi.vue";
 
@@ -40,9 +40,7 @@ const props = defineProps({
     type: String,
     default: "liste",
     validator: (deger) => ["liste", "vitrin"].includes(deger)
-  },
-  /** "Son gelenler" şeridinde: ürünün ne zaman rafa çıktığını yazar. */
-  zamanGoster: { type: Boolean, default: false }
+  }
 });
 
 const vitrin = computed(() => props.gorunum === "vitrin");
@@ -205,10 +203,6 @@ const adSiz = computed(() => {
       -->
       <p class="mt-1 text-base font-semibold leading-tight tracking-[-0.01em] tabular-nums text-ink-900 sm:text-lg">{{ money(product.price) }}</p>
 
-      <!-- "Son gelenler" şeridinde rafa çıkış zamanı: "2 gün önce". -->
-      <p v-if="zamanGoster && product.publishedAt" class="text-xs text-ink-400">
-        {{ gecenSure(product.publishedAt) }}
-      </p>
 
     </div>
   </article>
