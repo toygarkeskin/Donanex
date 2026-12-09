@@ -16,6 +16,13 @@ export function sahteYonlendirici(params = {}, query = {}) {
   return { rota, yonlendirici };
 }
 
+const acilanlar = [];
+
+/** Açılan ekranları kapatır (document.body içine ekli pencereler testler arası sızmasın). */
+export function temizle() {
+  while (acilanlar.length) acilanlar.pop().unmount();
+}
+
 /** Ekranı sahte router, pinia ve auth ile açar; { w, yonlendirici, pinia } döner. */
 export async function ac(bilesen, { params = {}, query = {}, kullanici = null, once = null } = {}) {
   const pinia = createPinia();
@@ -36,6 +43,7 @@ export async function ac(bilesen, { params = {}, query = {}, kullanici = null, o
       stubs: { RouterLink: { props: ["to"], template: "<a><slot /></a>" }, OneriSeridi: true, Teleport: true }
     }
   });
+  acilanlar.push(w);
   await flushPromises();
   return { w, yonlendirici, pinia };
 }
