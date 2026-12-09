@@ -130,7 +130,7 @@ onBeforeUnmount(durdur);
 
 <template>
   <section
-    class="devre relative flex overflow-hidden rounded-3xl bg-night text-white"
+    class="relative flex overflow-hidden rounded-[28px] bg-night text-white"
     aria-roledescription="kaydırıcı"
     aria-label="Öne çıkanlar"
     @mouseenter="durdu = true"
@@ -156,9 +156,9 @@ onBeforeUnmount(durdur);
         :aria-label="`${i + 1} / ${slaytlar.length}`"
       >
         <div class="min-w-0">
-          <p v-if="slayt.ust" class="inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-night-accent">{{ slayt.ust }}</p>
-          <h2 class="mt-4 max-w-xl text-balance text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl xl:text-5xl">{{ slayt.baslik }}</h2>
-          <p class="mt-3 max-w-md text-sm text-night-muted sm:text-base">{{ slayt.alt }}</p>
+          <p v-if="slayt.ust" class="text-sm font-semibold text-night-accent">{{ slayt.ust }}</p>
+          <h2 class="mt-2 max-w-xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl xl:text-6xl">{{ slayt.baslik }}</h2>
+          <p class="mt-4 max-w-md text-base text-night-muted sm:text-xl">{{ slayt.alt }}</p>
           <RouterLink
             :to="slayt.hedef"
             class="btn-primary mt-6 px-6 py-3"
@@ -197,7 +197,7 @@ onBeforeUnmount(durdur);
           :key="slayt.anahtar"
           type="button"
           class="h-1.5 rounded-full transition-all"
-          :class="i === aktif ? 'w-8 bg-brand-500' : 'w-1.5 bg-white/30 hover:bg-white/60'"
+          :class="i === aktif ? 'w-8 bg-white' : 'w-1.5 bg-white/30 hover:bg-white/60'"
           :aria-label="`${i + 1}. slayt`"
           :aria-current="i === aktif"
           @click="git(i)"

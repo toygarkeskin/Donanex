@@ -24,7 +24,7 @@ const links = [
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
     <aside class="min-w-0 lg:sticky lg:top-36 lg:h-fit">
       <div class="devre hidden items-center gap-3 rounded-t-2xl bg-night p-4 text-white lg:flex">
-        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-lg font-extrabold" aria-hidden="true">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-lg font-semibold" aria-hidden="true">
           {{ (auth.displayName || "?").charAt(0).toLocaleUpperCase("tr-TR") }}
         </span>
         <span class="min-w-0">

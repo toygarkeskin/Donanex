@@ -525,7 +525,7 @@ onMounted(async () => {
           <button type="button" class="btn-secondary" @click="reset">Filtreleri temizle</button>
         </EmptyState>
 
-        <div v-else class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
           <ProductCard v-for="product in result.items" :key="product.id" :product="product" />
         </div>
 

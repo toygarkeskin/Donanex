@@ -247,7 +247,7 @@ async function signOut() {
       >
         <BrandLogo :size="30" :with-text="false" />
         <span class="min-w-0" :class="dar ? 'lg:hidden' : ''">
-          <span class="block text-base font-extrabold leading-tight tracking-tight text-ink-900">Donanex</span>
+          <span class="block text-base font-semibold leading-tight tracking-[-0.02em] text-ink-900">Donanex</span>
           <span class="block truncate text-[10px] font-bold uppercase tracking-widest text-ink-400">{{ title }}</span>
         </span>
       </RouterLink>

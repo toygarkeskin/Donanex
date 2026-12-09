@@ -11,6 +11,7 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { money } from "../../lib/format";
 import { useAuthStore } from "../../stores/auth";
+import { vReveal } from "../../lib/reveal";
 
 const auth = useAuthStore();
 const products = ref([]);
@@ -46,7 +47,7 @@ const ADIMLAR = [
 onMounted(async () => {
   try {
     const [latest, storeList, categoryList, brandList, bannerList, seritList] = await Promise.all([
-      api.get("/products?pageSize=10"),
+      api.get("/products?pageSize=12"),
       api.get("/storefront/stores?pageSize=4"),
       api.get("/categories"),
       api.get("/brands"),
@@ -90,21 +91,21 @@ onMounted(async () => {
               <ProductImage :src="yeniUrun.imageUrl" alt="" padding="p-2" />
             </div>
             <div class="min-w-0">
-              <p class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Rafta yeni</p>
+              <p class="text-xs font-semibold text-[#bf4800]">Rafta yeni</p>
               <p class="mt-1 line-clamp-2 text-sm font-semibold text-ink-900">{{ yeniUrun.name }}</p>
-              <p class="mt-1.5 text-lg font-extrabold tabular-nums text-ink-900">{{ money(yeniUrun.price) }}</p>
+              <p class="mt-1.5 text-lg font-semibold tabular-nums text-ink-900">{{ money(yeniUrun.price) }}</p>
             </div>
           </RouterLink>
 
           <RouterLink
             :to="{ name: auth.hasStorePanel ? 'store-panel' : 'account-store-application' }"
-            class="group flex flex-col justify-between gap-4 rounded-2xl bg-brand-600 p-5 text-white"
+            class="group flex flex-col justify-between gap-4 rounded-[20px] bg-brand-600 p-5 text-white"
           >
             <span class="flex size-10 items-center justify-center rounded-xl bg-white/15"><AppIcon name="magaza" :size="20" /></span>
             <span>
-              <span class="block text-lg font-extrabold tracking-tight">{{ auth.hasStorePanel ? "Mağazan seni bekliyor" : "Mağazanı Donanex'te aç" }}</span>
+              <span class="block text-xl font-semibold tracking-[-0.02em]">{{ auth.hasStorePanel ? "Mağazan seni bekliyor" : "Mağazanı Donanex'te aç" }}</span>
               <span class="mt-1 block text-sm text-white/80">Ürünlerini ekle, siparişlerini tek panelden yönet.</span>
-              <span class="mt-3 inline-block rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-night transition group-hover:translate-x-1">{{ auth.hasStorePanel ? "Panele git →" : "Başvur →" }}</span>
+              <span class="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-medium text-night transition group-hover:translate-x-1">{{ auth.hasStorePanel ? "Panele git →" : "Başvur →" }}</span>
             </span>
           </RouterLink>
         </div>
@@ -124,20 +125,28 @@ onMounted(async () => {
       Görsel o kategorideki en yeni ürünün fotoğrafı; ürünü olmayan kategori çizilmez.
     -->
     <section v-if="categories.length">
-      <h2 class="pinli bolum-baslik mb-5">Ne arıyorsunuz?</h2>
-      <div class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-[repeat(auto-fill,minmax(7.25rem,1fr))]">
+      <h2 v-reveal class="pinli bolum-baslik mb-6">Kategorilere göz at</h2>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 min-[2200px]:grid-cols-8">
         <RouterLink
-          v-for="kategori in categories"
+          v-for="(kategori, i) in categories"
           :key="kategori.id"
+          v-reveal="i % 6"
           :to="{ name: 'products', query: { kategori: kategori.slug } }"
-          class="group w-24 shrink-0 text-center sm:w-auto"
+          class="group relative flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[24px] bg-urun p-4 ring-1 ring-ink-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.3)] sm:p-5"
         >
-          <div class="card card-link aspect-square overflow-hidden bg-urun">
-            <ProductImage v-if="kategori.imageUrl" :src="kategori.imageUrl" alt="" padding="p-3" />
-            <div v-else class="h-full w-full bg-ink-100" />
+          <div
+            v-if="kategori.imageUrl"
+            class="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          >
+            <ProductImage :src="kategori.imageUrl" alt="" padding="p-6 pb-16 sm:p-8 sm:pb-20" />
           </div>
-          <p class="mt-2 truncate text-sm font-semibold text-ink-800 group-hover:text-brand-600">{{ kategori.name }}</p>
-          <p class="text-xs text-ink-400">{{ kategori.productCount }} ürün</p>
+          <span class="relative">
+            <span class="block text-base font-semibold tracking-[-0.015em] text-ink-900 sm:text-lg">{{ kategori.name }}</span>
+            <span class="mt-0.5 flex items-center gap-1 text-xs text-ink-500 sm:text-sm">
+              {{ kategori.productCount }} ürün
+              <span class="text-brand-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true">→</span>
+            </span>
+          </span>
         </RouterLink>
       </div>
     </section>
@@ -145,13 +154,13 @@ onMounted(async () => {
     <!-- "Son gelenler": rafa en son çıkan ürünler, yayına alınma anına göre. -->
     <section>
       <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="pinli bolum-baslik">Son gelenler</h2>
+        <h2 v-reveal class="pinli bolum-baslik">Son gelenler</h2>
         <RouterLink :to="{ name: 'products' }" class="btn-secondary shrink-0 py-1.5">Tümünü gör →</RouterLink>
       </div>
 
       <LoadingBlock v-if="loading" :rows="2" />
-      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-        <ProductCard v-for="product in products" :key="product.id" :product="product" gorunum="vitrin" zaman-goster />
+      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
+        <ProductCard v-for="(product, i) in products" :key="product.id" v-reveal="i % 6" :product="product" gorunum="vitrin" />
       </div>
     </section>
 
@@ -171,13 +180,14 @@ onMounted(async () => {
 
     <section v-if="stores.length">
       <div class="mb-5 flex items-center justify-between gap-3">
-        <h2 class="pinli bolum-baslik">Mağazalar</h2>
+        <h2 v-reveal class="pinli bolum-baslik">Mağazalar</h2>
         <RouterLink :to="{ name: 'stores' }" class="btn-secondary shrink-0 py-1.5">Tümünü gör →</RouterLink>
       </div>
       <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <RouterLink
-          v-for="store in stores"
+          v-for="(store, i) in stores"
           :key="store.id"
+          v-reveal="i"
           :to="{ name: 'store', params: { slug: store.slug } }"
           class="card card-link flex items-center gap-3 p-4"
         >
@@ -191,13 +201,13 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="devre rounded-3xl bg-night px-5 py-8 text-white sm:px-10 sm:py-12">
-      <p class="text-[11px] font-bold uppercase tracking-widest text-night-accent">Nasıl çalışır?</p>
-      <h2 class="mt-2 max-w-lg text-balance text-2xl font-extrabold tracking-tight sm:text-3xl">Birden çok mağaza, tek alışveriş.</h2>
+    <section v-reveal class="rounded-[28px] bg-night px-5 py-10 text-white sm:px-10 sm:py-14">
+      <p class="text-sm font-semibold text-night-accent">Nasıl çalışır?</p>
+      <h2 class="mt-2 max-w-xl text-balance text-3xl font-semibold tracking-[-0.025em] sm:text-5xl">Birden çok mağaza, tek alışveriş.</h2>
       <ol class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="(adim, i) in ADIMLAR" :key="adim.baslik" class="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <span class="text-sm font-extrabold tabular-nums text-brand-500">0{{ i + 1 }}</span>
-          <p class="mt-3 font-bold">{{ adim.baslik }}</p>
+        <li v-for="(adim, i) in ADIMLAR" :key="adim.baslik" class="rounded-[20px] bg-white/[0.06] p-5">
+          <span class="text-sm font-semibold tabular-nums text-night-accent">0{{ i + 1 }}</span>
+          <p class="mt-3 font-semibold">{{ adim.baslik }}</p>
           <p class="mt-1 text-sm text-night-muted">{{ adim.metin }}</p>
         </li>
       </ol>

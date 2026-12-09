@@ -63,11 +63,11 @@ watch(() => route.params.slug, yukle);
     </nav>
 
     <!-- Marka başlığı: işaret, ad, açıklama. -->
-    <header class="devre flex flex-col gap-4 rounded-3xl bg-night p-6 text-white sm:flex-row sm:items-center sm:p-8">
+    <header class="devre flex flex-col gap-4 rounded-[28px] bg-night p-6 text-white sm:flex-row sm:items-center sm:p-8">
       <BrandAvatar :brand="marka" size="h-20 w-20" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ marka.name }}</h1>
+          <h1 class="text-2xl font-semibold tracking-[-0.022em] sm:text-3xl">{{ marka.name }}</h1>
           <!--
             Rozet YALNIZCA sunucu doğruladığını söylediğinde çiziliyor.
             Şu an hiçbir akış bunu true yapmıyor, yani sahada görünmüyor;
@@ -140,7 +140,7 @@ watch(() => route.params.slug, yukle);
         description="Mağazalar ürün ekledikçe burada görünecek."
         icon="arama"
       />
-      <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
         <ProductCard v-for="urun in urunler" :key="urun.id" :product="urun" />
       </div>
     </section>
