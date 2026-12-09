@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { formatDate, ROLE_LABELS } from "../../lib/format";
@@ -11,8 +10,7 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
-const route = useRoute();
-const { id: storeId, params: magazaParams } = useMagaza();
+const { id: storeId } = useMagaza();
 const toast = useToastStore();
 
 const members = ref([]);

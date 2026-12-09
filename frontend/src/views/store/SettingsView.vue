@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { STORE_STATUS } from "../../lib/format";
@@ -12,8 +11,7 @@ import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
-const route = useRoute();
-const { id: storeId, params: magazaParams } = useMagaza();
+const { id: storeId } = useMagaza();
 const auth = useAuthStore();
 const toast = useToastStore();
 

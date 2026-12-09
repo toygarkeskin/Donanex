@@ -27,7 +27,7 @@ function ayracBul(ilkSatir) {
 /** Metni satır/alan dizisine çevirir. */
 export function csvAyristir(metin) {
   // BOM, Excel'in UTF-8 dosyalarının başına koyduğu görünmez karakter.
-  const temiz = metin.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  const temiz = metin.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   const ayrac = ayracBul(temiz.split("\n")[0] ?? "");
 
   const satirlar = [];
