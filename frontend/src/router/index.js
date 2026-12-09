@@ -366,7 +366,7 @@ export const router = createRouter({
   scrollBehavior: (to, from, saved) => {
     // Yalnızca öğe kimliği gibi görünen "#…" kaydırır; "#t=…" (QR belirteci) gibi
     // değerler geçersiz seçicidir ve konsola hata düşürürdü.
-    if (/^#[A-Za-z][w-]*$/.test(to.hash)) return { el: to.hash, behavior: "smooth" };
+    if (/^#[A-Za-z][\w-]*$/.test(to.hash)) return { el: to.hash, behavior: "smooth" };
     if (saved) return { ...saved, behavior: "instant" };
     return { top: 0, behavior: "instant" };
   }
