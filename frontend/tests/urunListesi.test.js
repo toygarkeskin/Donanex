@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { flushPromises } from "@vue/test-utils";
+
+vi.mock("../src/lib/api", async (orijinal) => {
+  const gercek = await orijinal();
+  const cagri = vi.fn();
+  const api = Object.assign(cagri, { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() });
+  return { ...gercek, api, refreshAccessToken: vi.fn(() => Promise.resolve(null)), oturumIziVar: () => false };
+});
+
+import { api } from "../src/lib/api";
+import ProductsView from "../src/views/shop/ProductsView.vue";
+import { ac, yanitla, para } from "./destek.js";
+
+const URUNLER = {
+  items: [1, 2, 3].map((n) => ({ id: `p${n}`, name: `Ürün ${n}`, slug: `urun-${n}`, storeSlug: "m", storeName: "Mağaza", price: para(1000 * n), stock: 5, imageUrl: "/a.png" })),
+  total: 45, page: 1, pages: 3
+};
+const KATEGORILER = { items: [{ id: "k1", slug: "laptop", name: "Dizüstü Bilgisayar" }, { id: "k2", slug: "monitor", name: "Monitör" }] };
+const MAGAZALAR = { items: [{ id: "m1", slug: "teknoloji-evi", name: "Teknoloji Evi" }] };
+const MARKALAR = { items: [{ id: "b1", slug: "msi", name: "MSI" }] };
+
+function liste(urunler = URUNLER, query = {}) {
+  yanitla(api, { "/categories": KATEGORILER, "/storefront/stores": MAGAZALAR, "/brands": MARKALAR, "/products": urunler });
+  return ac(ProductsView, { query });
+}
+const urunIstegi = () => api.get.mock.calls.map((c) => c[0]).filter((y) => y.startsWith("/products")).at(-1);
+const parametreler = () => Object.fromEntries(new URLSearchParams(urunIstegi().split("?")[1]));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  window.scrollTo = () => {};
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("ProductsView: adres çubuğu → API sorgusu", () => {
+  it("filtresiz açılış: en yeniler, 1. sayfa, sayfa başına 20", async () => {
+    await liste();
+    expect(parametreler()).toEqual({ sort: "newest", page: "1", pageSize: "20" });
+  });
+
+  it("adresteki bütün filtreler sunucu sorgusuna çevrilir", async () => {
+    await liste(URUNLER, { ara: "ekran", kategori: "laptop,monitor", magaza: "teknoloji-evi", marka: "msi", min: "100", max: "500", stokta: "true", sirala: "price_asc", sayfa: "2" });
+    expect(parametreler()).toEqual({
+      q: "ekran", category: "laptop,monitor", store: "teknoloji-evi", brand: "msi",
+      minPrice: "100", maxPrice: "500", inStock: "true", sort: "price_asc", page: "2", pageSize: "20"
+    });
+  });
+
+  it("'stokta' yalnızca tam 'true' ise açılır; geçersiz sayfa 1'e düşer", async () => {
+    await liste(URUNLER, { stokta: "evet", sayfa: "abc" });
+    expect(parametreler().inStock).toBeUndefined();
+    expect(parametreler().page).toBe("1");
+  });
+
+  it("kategori tek değer olarak da (başlık şeridinden) kabul edilir", async () => {
+    await liste(URUNLER, { kategori: "laptop" });
+    expect(parametreler().category).toBe("laptop");
+  });
+});
+
+describe("ProductsView: başlık ve rozetler", () => {
+  it("tek kategori seçiliyse başlık kategori adıdır", async () => {
+    const { w } = await liste(URUNLER, { kategori: "laptop" });
+    expect(w.find("h1").text()).toBe("Dizüstü Bilgisayar");
+  });
+
+  it("arama varsa başlık aranan terimdir", async () => {
+    const { w } = await liste(URUNLER, { ara: "rtx" });
+    expect(w.find("h1").text()).toBe('"rtx" için sonuçlar');
+  });
+
+  it("birden çok kategoride başlık genel 'Ürünler'e döner", async () => {
+    const { w } = await liste(URUNLER, { kategori: "laptop,monitor" });
+    expect(w.find("h1").text()).toBe("Ürünler");
+  });
+
+  it("açık filtreler okunur adlarıyla rozet olarak görünür", async () => {
+    const { w } = await liste(URUNLER, { kategori: "laptop", magaza: "teknoloji-evi", marka: "msi", min: "100", stokta: "true" });
+    const metin = w.text();
+    for (const beklenen of ["Dizüstü Bilgisayar", "Teknoloji Evi", "MSI", "En az 100 ₺", "Stokta olanlar"]) {
+      expect(metin).toContain(beklenen);
+    }
+  });
+
+  it("bilinmeyen kategori kısa adı olduğu gibi rozet olur (çökmez)", async () => {
+    const { w } = await liste(URUNLER, { kategori: "yok-boyle" });
+    expect(w.text()).toContain("yok-boyle");
+  });
+});
+
+describe("ProductsView: sonuçlar", () => {
+  it("sonuç sayısı ve ürün kartları çizilir", async () => {
+    const { w } = await liste();
+    expect(w.text()).toContain("45 ürün");
+    for (const ad of ["Ürün 1", "Ürün 2", "Ürün 3"]) expect(w.text()).toContain(ad);
+  });
+
+  it("sonuç yoksa boş durum ve 'Sonuç yok' çizilir", async () => {
+    const { w } = await liste({ items: [], total: 0, page: 1, pages: 1 });
+    expect(w.text()).toContain("Aramanıza uygun ürün bulunamadı");
+    expect(w.text()).toContain("Sonuç yok");
+  });
+});
+
+describe("ProductsView: filtre değişince", () => {
+  it("sıralama değişince adres güncellenir (geçmişe eklenmeden), sayfa 1'e döner ve yeniden yüklenir", async () => {
+    const { w, yonlendirici } = await liste(URUNLER, { sayfa: "2" });
+    await w.find("select[aria-label=Sıralama]").setValue("price_desc");
+    await flushPromises();
+    const son = yonlendirici.replace.mock.calls.at(-1)[0];
+    expect(son.query).toEqual({ sirala: "price_desc" });
+    expect(parametreler()).toMatchObject({ sort: "price_desc", page: "1" });
+  });
+
+  it("sayfa değişince adreste 'sayfa' yazılır; 1. sayfada yazılmaz", async () => {
+    const { w, yonlendirici } = await liste();
+    await w.findAll("button").find((b) => b.text().includes("Sonraki")).trigger("click");
+    await flushPromises();
+    expect(yonlendirici.replace.mock.calls.at(-1)[0].query).toEqual({ sayfa: "2" });
+    expect(parametreler().page).toBe("2");
+  });
+
+  it("'Filtreleri temizle' bütün filtreleri sıfırlar ve adresi boşaltır", async () => {
+    const { w, yonlendirici } = await liste(URUNLER, { kategori: "laptop", min: "100", sirala: "price_asc" });
+    await w.findAll("button").find((b) => b.text() === "Filtreleri temizle").trigger("click");
+    await flushPromises();
+    expect(yonlendirici.replace.mock.calls.at(-1)[0].query).toEqual({});
+    expect(parametreler()).toEqual({ sort: "newest", page: "1", pageSize: "20" });
+  });
+
+  it("fiyat yazarken istek 350 ms bekletilir (her tuşta sunucuya gitmez)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { w } = await liste();
+      const onceki = api.get.mock.calls.length;
+      await w.find("input[aria-label='En az fiyat']").setValue("1");
+      await w.find("input[aria-label='En az fiyat']").setValue("12");
+      await w.find("input[aria-label='En az fiyat']").setValue("120");
+      vi.advanceTimersByTime(300);
+      expect(api.get.mock.calls.length).toBe(onceki);
+      vi.advanceTimersByTime(100);
+      await flushPromises();
+      expect(api.get.mock.calls.length).toBe(onceki + 1);
+      expect(parametreler().minPrice).toBe("120");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
