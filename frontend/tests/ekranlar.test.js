@@ -19,9 +19,39 @@ import { routerKey, routeLocationKey } from "vue-router";
 const durum = { mod: "bekle" };
 const BOS_YANIT = { items: [], total: 0, page: 1, pages: 1, data: [] };
 
+/*
+ * "Şekilli" yanıt: hangi alana bakılırsa bakılsın bir değer döner. Dizi
+ * yöntemleri ve length boş bir diziden gelir (v-for hiçbir şey çizmez), metne
+ * çevrilince "", sayıya çevrilince 0 olur, başka her alan yine böyle bir nesnedir.
+ * Sunucunun sözleşmedeki NESNE şeklini bekleyen pano ve ayrıntı ekranlarının
+ * şablonu ancak böyle bir yanıtla sonuna kadar çizilebilir.
+ */
+function sekilliYanit() {
+  const bosDizi = [];
+  const hedef = function () {};
+  const vekil = new Proxy(hedef, {
+    get(_, anahtar) {
+      if (typeof anahtar === "string" && anahtar.startsWith("__v_")) return undefined; // Vue iç alanları (toRaw sonsuz döngüye girmesin)
+      if (anahtar === Symbol.toPrimitive) return (ipucu) => (ipucu === "number" ? 0 : "");
+      if (anahtar === "toString" || anahtar === "toJSON") return () => "";
+      if (anahtar === "valueOf") return () => 0;
+      if (anahtar === "then") return undefined; // await edilince nesne gibi davransın
+      if (anahtar === "length") return 0;
+      if (anahtar === Symbol.iterator || (typeof anahtar === "string" && anahtar in Array.prototype)) {
+        const alan = bosDizi[anahtar];
+        return typeof alan === "function" ? alan.bind(bosDizi) : alan;
+      }
+      return sekilliYanit();
+    },
+    has: () => true,
+    apply: () => sekilliYanit()
+  });
+  return vekil;
+}
+
 vi.mock("../src/lib/api", async (orijinal) => {
   const gercek = await orijinal();
-  const cagri = vi.fn(() => (durum.mod === "bekle" ? new Promise(() => {}) : Promise.resolve(BOS_YANIT)));
+  const cagri = vi.fn(() => (durum.mod === "bekle" ? new Promise(() => {}) : Promise.resolve(durum.mod === "sekilli" ? sekilliYanit() : BOS_YANIT)));
   const api = Object.assign(cagri, {
     get: cagri, post: cagri, put: cagri, patch: cagri, delete: cagri,
     download: vi.fn(() => Promise.resolve())
@@ -106,8 +136,8 @@ describe("ekran sayısı", () => {
   });
 });
 
-for (const mod of ["bekle", "bos"]) {
-  describe(`ekran açılışı: ${mod === "bekle" ? "veri beklenirken" : "boş veriyle"}`, () => {
+for (const mod of ["bekle", "bos", "sekilli"]) {
+  describe(`ekran açılışı: ${{ bekle: "veri beklenirken", bos: "boş veriyle", sekilli: "dolu (şekilli) veriyle" }[mod]}`, () => {
     it.each(adlar)("%s", async (ad) => {
       if (mod === "bos" && SEKIL_BEKLEYEN.has(ad)) return;
       durum.mod = mod;
