@@ -178,7 +178,7 @@ describe("Yönetici: SSS sayfası soru-cevap listesi", () => {
     await dugme(w, "Soru ekle").trigger("click");
     await w.find("form").trigger("submit");
     await flushPromises();
-    expect(toasts()).toContain("Her sorunun metni ve cevabı dolu olmalı; en az bir soru gerekir.");
+    await vi.waitFor(() => expect(toasts()).toContain("Her sorunun metni ve cevabı dolu olmalı; en az bir soru gerekir."));
     expect(api.put).not.toHaveBeenCalled();
     for (let i = 0; i < 3; i++) await w.findAll("fieldset button").find((b) => b.text() === "Sil").trigger("click");
     await w.find("form").trigger("submit");
@@ -225,7 +225,7 @@ describe("Yönetici: markalar", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(api.post).toHaveBeenCalledWith("/admin/brands", { name: "Logitech", description: "", logoUrl: null, verified: false, status: "active" });
-    expect(toasts()).toContain("Marka kaydedildi.");
+    await vi.waitFor(() => expect(toasts()).toContain("Marka kaydedildi."));
   });
 
   it("düzenleme mevcut değerleri doldurur; PUT sürümü ekler", async () => {
@@ -260,10 +260,10 @@ describe("Yönetici: markalar", () => {
     await dugme(w, "Yeni marka").trigger("click");
     api.upload.mockRejectedValueOnce(new Error("Dosya türü desteklenmiyor."));
     await dosyaSec(w.find("input[type=file]"), new File(["x"], "l.png", { type: "image/png" }));
-    expect(toasts()).toContain("Dosya türü desteklenmiyor.");
+    await vi.waitFor(() => expect(toasts()).toContain("Dosya türü desteklenmiyor."));
     api.upload.mockResolvedValueOnce({ imageUrl: "/img/l.png" });
     await dosyaSec(w.find("input[type=file]"), new File(["x"], "l.png", { type: "image/png" }));
-    expect(toasts()).toContain("Logo yüklendi; kaydedince yayına girer.");
+    await vi.waitFor(() => expect(toasts()).toContain("Logo yüklendi; kaydedince yayına girer."));
     await dugme(w, "Logoyu kaldır").trigger("click");
     expect(dugme(w, "Logoyu kaldır")).toBeUndefined();
   });
