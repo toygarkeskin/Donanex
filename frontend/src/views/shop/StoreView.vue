@@ -46,7 +46,7 @@ onMounted(load);
   </EmptyState>
 
   <div v-else>
-    <header class="devre mb-8 flex flex-wrap items-center gap-5 rounded-3xl bg-night p-6 text-white sm:p-8">
+    <header class="devre mb-8 flex flex-wrap items-center gap-5 rounded-[28px] bg-night p-6 text-white sm:p-8">
       <img
         v-if="store.logoUrl"
         :src="store.logoUrl"
@@ -54,7 +54,7 @@ onMounted(load);
         class="h-20 w-20 rounded-2xl bg-white object-contain p-2"
       />
       <div class="min-w-0 flex-1">
-        <h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">{{ store.name }}</h1>
+        <h1 class="text-2xl font-semibold tracking-[-0.022em] sm:text-3xl">{{ store.name }}</h1>
         <p class="mt-1.5 max-w-2xl text-sm text-night-muted">{{ store.description }}</p>
         <p class="mt-3 inline-block rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-bold text-night-accent">{{ store.productCount }} ürün satışta</p>
       </div>

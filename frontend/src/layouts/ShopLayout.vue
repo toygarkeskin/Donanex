@@ -182,19 +182,8 @@ async function signOut() {
     <div v-if="bakimMesaji" role="status" class="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-900">
       {{ bakimMesaji }}
     </div>
-    <!-- İnce gece şeridi: güven maddeleri panelden yönetilen alt bilgi ayarından gelir. -->
-    <div v-if="footer.trust.length" class="gece hidden bg-surface md:block">
-      <ul class="kap flex h-8 items-center gap-6 overflow-hidden text-xs font-medium text-ink-600">
-        <li v-for="madde in footer.trust.slice(0, 3)" :key="madde.title" class="flex items-center gap-1.5 whitespace-nowrap">
-          <span class="text-brand-600"><AppIcon :name="madde.icon" :size="13" /></span>{{ madde.title }}
-        </li>
-        <li class="ml-auto whitespace-nowrap">
-          <RouterLink :to="{ name: 'support' }" class="hover:text-ink-900">Yardım ve destek</RouterLink>
-        </li>
-      </ul>
-    </div>
     <header
-      class="sticky top-0 border-b border-ink-200 bg-surface/95 backdrop-blur"
+      class="sticky top-0 border-b border-ink-200/70 bg-surface/80 backdrop-blur-xl backdrop-saturate-150"
       :class="menuOpen ? 'z-50' : 'z-30'"
     >
       <!--

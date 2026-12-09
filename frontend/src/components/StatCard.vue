@@ -68,7 +68,7 @@ const trendMetni = computed(() => {
           Sayı orada text-2xl kalsaydı uzun tutarlar ("₺268.399,00") kutuyu
           esnetiyordu; bu yüzden telefonda bir ölçü küçük ve break-words açık.
         -->
-        <p class="mt-1.5 break-words text-xl font-extrabold tracking-tight tabular-nums sm:mt-2 sm:text-2xl 2xl:text-3xl" :class="tones[tone] || tones.neutral">
+        <p class="mt-1.5 break-words text-xl font-semibold tracking-[-0.022em] tabular-nums sm:mt-2 sm:text-2xl 2xl:text-3xl" :class="tones[tone] || tones.neutral">
           {{ value }}
         </p>
       </div>

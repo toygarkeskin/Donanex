@@ -6,23 +6,23 @@
  */
 @theme {
   /* Açık tema paleti: zemin #F5F6F8, kenar #E8EDF5, ikincil metin #737985, metin #17191F. */
-  --color-ink-50: #f6f7f9;
-  --color-ink-100: #eef0f4;
-  --color-ink-200: #e8edf5;
-  --color-ink-300: #cdd3de;
-  --color-ink-400: #8a919e;
-  --color-ink-500: #737985;
-  --color-ink-600: #4b515e;
-  --color-ink-700: #373c47;
-  --color-ink-800: #252932;
-  --color-ink-900: #17191f;
+  --color-ink-50: #f5f5f7;
+  --color-ink-100: #ececef;
+  --color-ink-200: #e3e3e8;
+  --color-ink-300: #d2d2d7;
+  --color-ink-400: #86868b;
+  --color-ink-500: #6e6e73;
+  --color-ink-600: #515154;
+  --color-ink-700: #424245;
+  --color-ink-800: #1d1d1f;
+  --color-ink-900: #1d1d1f;
 
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-200: #bfd3fe;
-  --color-brand-500: #3f6fe6;
-  --color-brand-600: #2456d8;
-  --color-brand-700: #1b45b4;
+  --color-brand-50: #eef6ff;
+  --color-brand-100: #d9eafd;
+  --color-brand-200: #b3d6fa;
+  --color-brand-500: #2997ff;
+  --color-brand-600: #0071e3;
+  --color-brand-700: #0066cc;
 
   /* Kart, alan ve tablo yüzeyi. Koyu temada bu jeton değişir; bileşenler
      "bg-white" yerine "bg-surface" kullandığı için tek yerden dönüşür. */
@@ -36,9 +36,9 @@
    * dönerlerdi. Bu yüzden ayrı belirteçleri var ve aşağıdaki koyu tema
    * bloğunda yeniden tanımlanmazlar.
    */
-  --color-night: #1a1e25;
-  --color-night-muted: #b1b8c6;
-  --color-night-accent: #bfd3fe;
+  --color-night: #111113;
+  --color-night-muted: #a1a1a6;
+  --color-night-accent: #2997ff;
 
   /*
    * Ürün fotoğrafının arkasındaki zemin. "night" gibi, bu da iki temada
@@ -50,7 +50,7 @@
    * her yerde aynı olan bir zeminde fotoğraf kutuyla kaynaşıyor, liste
    * tek elden çıkmış gibi duruyor.
    */
-  --color-urun: #f3f4f6;
+  --color-urun: #fbfbfd;
 }
 
 @layer base {
@@ -85,6 +85,7 @@
     /* Inter (kurumsal kimlik); yüklenemezse sistem yazı tipine düşer. */
     font-family: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.011em;
   }
   /* Klavyeyle gezinenler için görünür odak halkası. */
   :focus-visible {
@@ -101,11 +102,11 @@
     @apply mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8 2xl:px-10;
   }
   .card {
-    @apply rounded-2xl border border-ink-200 bg-surface shadow-[0_1px_2px_rgb(26_30_37/0.04)];
+    @apply rounded-[20px] border border-ink-200/70 bg-surface;
   }
   /* Tıklanabilir kart: kenar marka rengine döner ve kart hafifçe yükselir. */
   .card-link {
-    @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand-500/50 hover:shadow-[0_14px_30px_-18px_rgb(26_30_37/0.35)];
+    @apply transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.28)];
   }
 
   /*
@@ -114,34 +115,24 @@
    * işaretimizden türetildi.
    */
   .pinli {
-    @apply relative pl-4;
+    @apply relative;
   }
   .pinli::before {
-    content: "";
-    @apply absolute left-0 top-1/2 h-[0.95em] w-1.5 -translate-y-1/2;
-    background: repeating-linear-gradient(
-      to bottom,
-      var(--color-brand-600) 0 22%,
-      transparent 22% 39%
-    );
-    border-radius: 1px;
+    content: none;
   }
   .bolum-baslik {
-    @apply text-xl font-extrabold tracking-tight text-ink-900 sm:text-2xl;
+    @apply text-2xl font-semibold tracking-[-0.022em] text-ink-900 sm:text-3xl;
   }
 
   /* Koyu bantlardaki ince devre ızgarası. */
   .devre {
-    background-image:
-      linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
-    background-size: 28px 28px;
+    background-image: none;
   }
   .field-label {
     @apply mb-1.5 block text-sm font-semibold text-ink-700;
   }
   .field {
-    @apply w-full rounded-xl border border-ink-300 bg-surface px-3.5 py-2.5 text-sm placeholder:text-ink-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-ink-100 disabled:text-ink-400;
+    @apply w-full rounded-xl border border-ink-300 bg-surface px-3.5 py-2.5 text-sm placeholder:text-ink-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-100 disabled:bg-ink-100 disabled:text-ink-400;
   }
   .field-error {
     @apply mt-1 text-xs text-red-600;
@@ -157,23 +148,23 @@
   .btn-secondary,
   .btn-danger,
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-[0_8px_18px_-10px_rgb(36_86_216/0.9)] hover:bg-brand-700;
+    @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-secondary {
-    @apply border border-ink-300 bg-surface text-ink-700 hover:bg-ink-50;
+    @apply border border-brand-600/50 bg-transparent text-brand-600 hover:bg-brand-50;
   }
   .btn-danger {
-    @apply border border-red-200 bg-surface text-red-700 hover:bg-red-50;
+    @apply border border-red-300 bg-transparent text-red-700 hover:bg-red-50;
   }
   .btn-ghost {
     @apply text-ink-600 hover:bg-ink-100;
   }
 
   .table-wrap {
-    @apply relative overflow-x-auto rounded-2xl border border-ink-200 bg-surface;
+    @apply relative overflow-x-auto rounded-[20px] border border-ink-200/70 bg-surface;
   }
   .table {
     @apply w-full text-left text-sm;

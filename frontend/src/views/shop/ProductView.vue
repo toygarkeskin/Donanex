@@ -305,7 +305,7 @@ function varyantSec(eksen, deger) {
       </RouterLink>
 
       <div class="flex items-start justify-between gap-3">
-        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{{ product.name }}</h1>
+        <h1 class="text-2xl font-semibold tracking-[-0.022em] text-ink-900 sm:text-3xl">{{ product.name }}</h1>
         <FavoriDugmesi :product-id="product.id" :boyut="22" />
       </div>
 
@@ -462,7 +462,7 @@ function varyantSec(eksen, deger) {
       v-if="product.stock > 0"
       class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 border-t border-ink-200 bg-surface/95 px-4 py-2.5 backdrop-blur lg:hidden"
     >
-      <p class="text-lg font-extrabold tabular-nums text-ink-900">{{ money(product.price) }}</p>
+      <p class="text-lg font-semibold tabular-nums text-ink-900">{{ money(product.price) }}</p>
       <button type="button" class="btn-primary flex-1 py-2.5" :disabled="adding" @click="addToCart">
         {{ adding ? "Ekleniyor…" : "Sepete ekle" }}
       </button>

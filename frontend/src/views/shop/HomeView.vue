@@ -90,21 +90,21 @@ onMounted(async () => {
               <ProductImage :src="yeniUrun.imageUrl" alt="" padding="p-2" />
             </div>
             <div class="min-w-0">
-              <p class="text-[11px] font-bold uppercase tracking-widest text-brand-600">Rafta yeni</p>
+              <p class="text-xs font-semibold text-[#bf4800]">Rafta yeni</p>
               <p class="mt-1 line-clamp-2 text-sm font-semibold text-ink-900">{{ yeniUrun.name }}</p>
-              <p class="mt-1.5 text-lg font-extrabold tabular-nums text-ink-900">{{ money(yeniUrun.price) }}</p>
+              <p class="mt-1.5 text-lg font-semibold tabular-nums text-ink-900">{{ money(yeniUrun.price) }}</p>
             </div>
           </RouterLink>
 
           <RouterLink
             :to="{ name: auth.hasStorePanel ? 'store-panel' : 'account-store-application' }"
-            class="group flex flex-col justify-between gap-4 rounded-2xl bg-brand-600 p-5 text-white"
+            class="group flex flex-col justify-between gap-4 rounded-[20px] bg-brand-600 p-5 text-white"
           >
             <span class="flex size-10 items-center justify-center rounded-xl bg-white/15"><AppIcon name="magaza" :size="20" /></span>
             <span>
-              <span class="block text-lg font-extrabold tracking-tight">{{ auth.hasStorePanel ? "Mağazan seni bekliyor" : "Mağazanı Donanex'te aç" }}</span>
+              <span class="block text-xl font-semibold tracking-[-0.02em]">{{ auth.hasStorePanel ? "Mağazan seni bekliyor" : "Mağazanı Donanex'te aç" }}</span>
               <span class="mt-1 block text-sm text-white/80">Ürünlerini ekle, siparişlerini tek panelden yönet.</span>
-              <span class="mt-3 inline-block rounded-xl bg-white px-3.5 py-2 text-sm font-bold text-night transition group-hover:translate-x-1">{{ auth.hasStorePanel ? "Panele git →" : "Başvur →" }}</span>
+              <span class="mt-3 inline-block rounded-full bg-white px-4 py-2 text-sm font-medium text-night transition group-hover:translate-x-1">{{ auth.hasStorePanel ? "Panele git →" : "Başvur →" }}</span>
             </span>
           </RouterLink>
         </div>
@@ -191,13 +191,13 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section class="devre rounded-3xl bg-night px-5 py-8 text-white sm:px-10 sm:py-12">
-      <p class="text-[11px] font-bold uppercase tracking-widest text-night-accent">Nasıl çalışır?</p>
-      <h2 class="mt-2 max-w-lg text-balance text-2xl font-extrabold tracking-tight sm:text-3xl">Birden çok mağaza, tek alışveriş.</h2>
+    <section class="rounded-[28px] bg-night px-5 py-10 text-white sm:px-10 sm:py-14">
+      <p class="text-sm font-semibold text-night-accent">Nasıl çalışır?</p>
+      <h2 class="mt-2 max-w-xl text-balance text-3xl font-semibold tracking-[-0.025em] sm:text-5xl">Birden çok mağaza, tek alışveriş.</h2>
       <ol class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="(adim, i) in ADIMLAR" :key="adim.baslik" class="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <span class="text-sm font-extrabold tabular-nums text-brand-500">0{{ i + 1 }}</span>
-          <p class="mt-3 font-bold">{{ adim.baslik }}</p>
+        <li v-for="(adim, i) in ADIMLAR" :key="adim.baslik" class="rounded-[20px] bg-white/[0.06] p-5">
+          <span class="text-sm font-semibold tabular-nums text-night-accent">0{{ i + 1 }}</span>
+          <p class="mt-3 font-semibold">{{ adim.baslik }}</p>
           <p class="mt-1 text-sm text-night-muted">{{ adim.metin }}</p>
         </li>
       </ol>

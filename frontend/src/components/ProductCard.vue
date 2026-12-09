@@ -203,7 +203,7 @@ const adSiz = computed(() => {
         bilgi bu. Marka mavisiyle yazılıyor, böylece ızgarada göz fiyattan
         fiyata atlayabiliyor.
       -->
-      <p class="mt-1 text-lg font-extrabold leading-tight tracking-tight tabular-nums text-ink-900">{{ money(product.price) }}</p>
+      <p class="mt-1 text-base font-semibold leading-tight tracking-[-0.01em] tabular-nums text-ink-900 sm:text-lg">{{ money(product.price) }}</p>
 
       <!-- "Son gelenler" şeridinde rafa çıkış zamanı: "2 gün önce". -->
       <p v-if="zamanGoster && product.publishedAt" class="text-xs text-ink-400">
