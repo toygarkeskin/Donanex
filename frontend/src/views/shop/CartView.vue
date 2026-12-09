@@ -90,7 +90,12 @@ onMounted(() => cart.load().catch(() => {}));
       baslik="Bunlara göz atabilirsiniz"
     />
 
-    <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <!--
+      v-else-if: yukarıdaki OneriSeridi yeni bir v-if zinciri açtığı için düz
+      v-else buna bağlanıyordu; sepet yüklenirken iskeletin altında boş bir
+      "Sipariş özeti" kartı da çiziliyordu.
+    -->
+    <div v-else-if="cart.items.length" class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="space-y-3">
         <AlertBox v-if="cart.hasIssues" tone="warn" title="Sepetinizde dikkat etmeniz gereken ürünler var">
           Aşağıda işaretli satırları düzeltmeden siparişi tamamlayamazsınız.
