@@ -206,25 +206,25 @@ describe("PurchaseOrdersView: sipariş formu", () => {
     await dugme(o.w, "Yeni sipariş").trigger("click");
     return o;
   }
-  async function urunEkle(w, aranan, ad) {
-    await w.find("#so-ara").setValue(aranan);
-    vi.advanceTimersByTime(260);
+  async function ara(w, metin) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await w.find("#so-ara").setValue(metin);
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
     await flushPromises();
+  }
+  async function urunEkle(w, aranan, ad) {
+    await ara(w, aranan);
     await w.findAll("ul button").find((b) => b.text() === ad).trigger("click");
   }
 
-  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
   afterEach(() => vi.useRealTimers());
 
   it("ürün araması en az 2 karakterde başlar, arşivlenmiş ürünler önerilmez", async () => {
     const { w } = await formAc();
-    await w.find("#so-ara").setValue("s");
-    vi.advanceTimersByTime(300);
-    await flushPromises();
+    await ara(w, "s");
     expect(api.get.mock.calls.some((c) => c[0].includes("/products?q="))).toBe(false);
-    await w.find("#so-ara").setValue("ss");
-    vi.advanceTimersByTime(300);
-    await flushPromises();
+    await ara(w, "ss");
     const oneriler = w.findAll("ul button").map((b) => b.text());
     expect(oneriler).toEqual(["SSD 1TB", "RAM 16GB"]);
   });
@@ -232,9 +232,7 @@ describe("PurchaseOrdersView: sipariş formu", () => {
   it("eklenen ürün tekrar önerilmez", async () => {
     const { w } = await formAc();
     await urunEkle(w, "ss", "SSD 1TB");
-    await w.find("#so-ara").setValue("ss");
-    vi.advanceTimersByTime(300);
-    await flushPromises();
+    await ara(w, "ss");
     expect(w.findAll("ul button").map((b) => b.text())).toEqual(["RAM 16GB"]);
   });
 

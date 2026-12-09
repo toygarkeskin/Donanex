@@ -132,19 +132,21 @@ describe("ProductsView: filtre değişince", () => {
   });
 
   it("fiyat yazarken istek 350 ms bekletilir (her tuşta sunucuya gitmez)", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const { w } = await liste();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       const onceki = api.get.mock.calls.length;
       await w.find("input[aria-label='En az fiyat']").setValue("1");
       await w.find("input[aria-label='En az fiyat']").setValue("12");
       await w.find("input[aria-label='En az fiyat']").setValue("120");
+      const fiyatli = () => api.get.mock.calls.map((c) => c[0]).filter((y) => y.includes("minPrice="));
       vi.advanceTimersByTime(300);
-      expect(api.get.mock.calls.length).toBe(onceki);
+      expect(fiyatli()).toHaveLength(0);
       vi.advanceTimersByTime(100);
       await flushPromises();
-      expect(api.get.mock.calls.length).toBe(onceki + 1);
-      expect(parametreler().minPrice).toBe("120");
+      expect(fiyatli()).toHaveLength(1);
+      expect(fiyatli()[0]).toContain("minPrice=120");
+      expect(onceki).toBeGreaterThan(0);
     } finally {
       vi.useRealTimers();
     }

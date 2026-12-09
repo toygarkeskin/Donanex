@@ -102,6 +102,7 @@ describe("Mağaza sipariş ayrıntısı: iade edildi onayı", () => {
     const { w } = await sayfa(PAKET({ status: "delivered" }));
     api.patch.mockResolvedValue({});
     await dugme(w, "İade edildi").trigger("click");
+    await flushPromises();
     const onay = [...document.body.querySelectorAll("button")].find((b) => b.textContent.includes("İade edildi olarak işaretle"));
     onay.click();
     await flushPromises();
@@ -111,6 +112,7 @@ describe("Mağaza sipariş ayrıntısı: iade edildi onayı", () => {
   it("açık iade talebi varken onay, talebi atlayıp doğrudan işaretlemeye izin vermez", async () => {
     const { w } = await sayfa(PAKET({ status: "delivered", returns: [{ reference: "IA-1", status: "requested", items: [] }] }));
     await dugme(w, "İade edildi").trigger("click");
+    await flushPromises();
     const onay = [...document.body.querySelectorAll("button")].find((b) => b.textContent.includes("İade edildi olarak işaretle"));
     onay.click();
     await flushPromises();
