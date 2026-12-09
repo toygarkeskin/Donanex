@@ -1,6 +1,5 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
-import { useRoute } from "vue-router";
 import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { formatDate, TICKET_STATUS, TICKET_PRIORITY } from "../../lib/format";
@@ -14,8 +13,7 @@ import FormField from "../../components/FormField.vue";
 import TalepEkleri from "../../components/TalepEkleri.vue";
 import AppIcon from "../../components/AppIcon.vue";
 
-const route = useRoute();
-const { id: storeId, params: magazaParams } = useMagaza();
+const { id: storeId } = useMagaza();
 const toast = useToastStore();
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });

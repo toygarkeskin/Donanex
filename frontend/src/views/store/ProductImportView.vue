@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { csvAyristir, basliklariEsle, fiyatNormalize, ORNEK_CSV } from "../../lib/csv";
@@ -8,7 +8,6 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
-const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
 const router = useRouter();
 const toast = useToastStore();

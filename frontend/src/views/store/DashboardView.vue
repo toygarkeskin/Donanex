@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, formatDate, PACKAGE_STATUS, STORE_STATUS } from "../../lib/format";
@@ -12,7 +12,6 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import CizgiGrafik from "../../components/CizgiGrafik.vue";
 
-const route = useRoute();
 const { id: storeId, params } = useMagaza();
 const summary = ref(null);
 const store = ref(null);

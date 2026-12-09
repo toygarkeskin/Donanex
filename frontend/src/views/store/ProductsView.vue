@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink } from "vue-router";
 import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, PRODUCT_STATUS } from "../../lib/format";
@@ -13,7 +13,6 @@ import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
-const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
 const toast = useToastStore();
 

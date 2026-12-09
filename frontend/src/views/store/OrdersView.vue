@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, formatDate, PACKAGE_STATUS } from "../../lib/format";
@@ -10,7 +10,6 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 
-const route = useRoute();
 const { id: storeId, params: magazaParams } = useMagaza();
 const router = useRouter();
 

@@ -37,7 +37,6 @@ const RIGHTS = [
   { value: "licensed", label: "Lisanslı" },
   { value: "permission", label: "İzinle kullanılıyor" }
 ];
-const rightsLabel = (value) => RIGHTS.find((r) => r.value === value)?.label ?? value;
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);

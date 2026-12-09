@@ -24,12 +24,6 @@ function yaz(deger) {
   }
 }
 
-function sistemKoyuMu() {
-  return typeof window !== "undefined" && window.matchMedia
-    ? window.matchMedia("(prefers-color-scheme: dark)").matches
-    : false;
-}
-
 export const useThemeStore = defineStore("theme", {
   state: () => ({
     // public/tema.js aynı mantığı açılışta çalıştırır; burada yalnızca
