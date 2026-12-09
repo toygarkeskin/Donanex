@@ -24,7 +24,7 @@ export function temizle() {
 }
 
 /** Ekranı sahte router, pinia ve auth ile açar; { w, yonlendirici, pinia } döner. */
-export async function ac(bilesen, { params = {}, query = {}, kullanici = null, once = null } = {}) {
+export async function ac(bilesen, { params = {}, query = {}, kullanici = null, once = null, props = {} } = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (kullanici) {
@@ -36,6 +36,7 @@ export async function ac(bilesen, { params = {}, query = {}, kullanici = null, o
   if (once) await once(pinia);
   const { rota, yonlendirici } = sahteYonlendirici(params, query);
   const w = mount(bilesen, {
+    props,
     attachTo: document.body,
     global: {
       plugins: [pinia],
