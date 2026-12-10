@@ -92,17 +92,24 @@ export async function refreshAccessToken() {
 }
 
 async function send(path, { method = "GET", body, raw, headers = {} } = {}) {
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: {
-      // "raw" gövdede Content-Type çağıran tarafından verilir (dosyanın türü).
-      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...headers
-    },
-    body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body)
-  });
+  let response;
+  try {
+    response = await fetch(`${BASE}${path}`, {
+      method,
+      credentials: "same-origin",
+      headers: {
+        // "raw" gövdede Content-Type çağıran tarafından verilir (dosyanın türü).
+        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...headers
+      },
+      body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body)
+    });
+  } catch {
+    // Çevrimdışı ya da sunucuya ulaşılamıyor: tarayıcının İngilizce "Failed to fetch"
+    // metni yerine anlaşılır bir mesaj; durum 0 = sunucudan yanıt gelmedi.
+    throw new ApiError("Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.", 0, "network_error");
+  }
 
   if (response.status === 204) return null;
 

@@ -79,4 +79,11 @@ describe("Takip kodu görünürlüğü", () => {
     await flushPromises();
     expect(api.post).toHaveBeenCalledWith("/orders/track", { orderNumber: "PZ-2026-000007", trackingCode: KOD });
   });
+
+  it("sekmede bozuk bir sipariş kaydı varsa sayfa çökmez; geçerli kayıt yine forma yazılır", async () => {
+    sessionStorage.setItem("donanex.order.bozuk", "{bu json degil");
+    sessionStorage.setItem("donanex.order.o1", JSON.stringify({ orderNumber: "PZ-2026-000007", trackingCode: KOD }));
+    const { w } = await ac(TrackOrderView);
+    expect(w.find("#trackingCode").element.value).toBe(KOD);
+  });
 });

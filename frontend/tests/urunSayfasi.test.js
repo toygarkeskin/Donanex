@@ -21,10 +21,10 @@ const URUN = {
 };
 const PARAMS = { storeSlug: "teknoloji-evi", productSlug: "rtx-4070-12gb" };
 
-function sayfa(urun) {
+function sayfa(urun, params = PARAMS) {
   // Belirli adresler önce, en sonda kalan her istek (yorum, soru, benzer ürün) boş liste.
   yanitla(api, { "/products/teknoloji-evi/": urun, "/": { items: [], total: 0, page: 1, pages: 1, average: 0, count: 0 } });
-  return ac(ProductView, { params: PARAMS });
+  return ac(ProductView, { params });
 }
 
 const jsonLd = () => JSON.parse(document.head.querySelector('script[data-sayfa="urun"]')?.textContent ?? "null");
@@ -69,6 +69,37 @@ describe("ProductView: görünüm", () => {
   it("adet sınırı stok ile 99'un küçüğüdür", async () => {
     expect((await sayfa({ ...URUN, stock: 7 })).w.find("#quantity").attributes("max")).toBe("7");
     expect((await sayfa({ ...URUN, stock: 500 })).w.find("#quantity").attributes("max")).toBe("99");
+  });
+});
+
+describe("ProductView: yeniden yükleme", () => {
+  const urunIstegi = () => api.get.mock.calls.filter(([yol]) => yol.startsWith("/products/teknoloji-evi/")).length;
+
+  // Her test kendi parametre kopyasını kullanır: PARAMS paylaşılan sabit, değiştirilirse sonraki testleri bozar.
+  it("adres çubuğundaki #yorumlar gibi hash değişimi ürünü yeniden yüklemez", async () => {
+    const { yonlendirici } = await sayfa(URUN, { ...PARAMS });
+    expect(urunIstegi()).toBe(1);
+    const rota = yonlendirici.currentRoute.value;
+    rota.hash = "#yorumlar";
+    rota.fullPath = "/urunler/teknoloji-evi/rtx-4070-12gb#yorumlar";
+    await flushPromises();
+    expect(urunIstegi()).toBe(1);
+  });
+
+  it("başka bir ürüne (varyanta) geçilince yeniden yüklenir", async () => {
+    const { yonlendirici } = await sayfa(URUN, { ...PARAMS });
+    yonlendirici.currentRoute.value.params.productSlug = "rtx-4070-16gb";
+    await flushPromises();
+    expect(urunIstegi()).toBe(2);
+  });
+
+  it("sayfadan çıkarken parametreler kalkarsa boş adrese istek atılmaz", async () => {
+    const { yonlendirici } = await sayfa(URUN, { ...PARAMS });
+    const params = yonlendirici.currentRoute.value.params;
+    delete params.storeSlug;
+    delete params.productSlug;
+    await flushPromises();
+    expect(urunIstegi()).toBe(1);
   });
 });
 

@@ -41,13 +41,22 @@ const DONUS = {
 const donus = computed(() => DONUS[route.query.sonuc] ?? null);
 const tekrarDenenebilir = computed(() => ["basarisiz", "hata"].includes(route.query.sonuc));
 
+/** Bu sekmede saklanan sipariş kaydı; yoksa ya da bozuksa (elle değiştirilmiş) null: sayfa çökmez. */
+function sekmedekiKayit(orderId) {
+  try {
+    return JSON.parse(sessionStorage.getItem(`donanex.order.${orderId}`) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Takip kodu yalnızca sipariş yanıtında açık gelir ve sessionStorage'da
  * bu sekme için saklanır. Sunucuda yalnızca özeti vardır.
  */
 onMounted(async () => {
-  const stored = sessionStorage.getItem(`donanex.order.${route.params.orderId}`);
-  if (stored) saved.value = JSON.parse(stored);
+  const stored = sekmedekiKayit(route.params.orderId);
+  if (stored) saved.value = stored;
   else if (auth.isSignedIn) {
     // Sekme yenilenmiş/yeni açılmış olabilir: hesap sahibi kodu sunucudan (şifreli kayıttan) alır.
     try {

@@ -60,6 +60,13 @@ describe("Ödeme ekranı: benzetim kipi", () => {
     expect(dugme(w, "Yeniden dene")).toBeTruthy();
   });
 
+  it("sekmedeki sipariş kaydı bozuksa sayfa çökmez; kayıt yok sayılır ve ödeme düğmeleri yine çıkar", async () => {
+    sessionStorage.setItem("donanex.order.o1", "{bu json degil");
+    const { w } = await ode({ kayitli: null });
+    expect(w.text()).toContain("takip kodu bu sekmede bulunamadı");
+    expect(dugme(w, "Ödemeyi başarılı tamamla")).toBeTruthy();
+  });
+
   it("'Yeniden dene' kipi bu sefer öğrenirse hata kalkar ve doğru ödeme düğmesi çıkar", async () => {
     const { w } = await ode({ mod: new Error("ağ") });
     yanitla(api, { "/payments/methods": { mode: "iyzico" }, "/cart": new Error("sepet yok") });
