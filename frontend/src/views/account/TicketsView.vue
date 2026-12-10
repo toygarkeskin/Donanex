@@ -6,20 +6,25 @@ import { formatDate, TICKET_STATUS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import TalepEkleri from "../../components/TalepEkleri.vue";
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const page = ref(1);
 const open = ref(null);
 const detail = ref(null);
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/me/tickets${query({ page: page.value })}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Destek talepleriniz yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -46,6 +51,8 @@ onMounted(load);
     </PageHeader>
 
     <LoadingBlock v-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState
       v-else-if="!result.items.length"

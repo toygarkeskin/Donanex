@@ -8,6 +8,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import OrderPackages from "../../components/OrderPackages.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import KopyaliDeger from "../../components/KopyaliDeger.vue";
@@ -19,6 +20,7 @@ const toast = useToastStore();
 
 const order = ref(null);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const confirming = ref(false);
 const cancelling = ref(false);
 /** İade penceresinde açık olan paket (yoksa kapalı). */
@@ -42,8 +44,11 @@ const CANCELLABLE = ["pending", "preparing"];
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     order.value = await api.get(`/me/orders/${route.params.orderNo}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Sipariş yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -74,6 +79,7 @@ onMounted(load);
 
 <template>
   <LoadingBlock v-if="loading" :rows="4" />
+  <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
   <div v-else-if="order">
     <PageHeader :title="order.orderNumber" :description="formatDate(order.placedAt)">

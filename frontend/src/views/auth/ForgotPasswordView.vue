@@ -7,6 +7,7 @@ import AlertBox from "../../components/AlertBox.vue";
 
 const email = ref("");
 const message = ref("");
+const error = ref("");
 const submitting = ref(false);
 
 /**
@@ -15,9 +16,12 @@ const submitting = ref(false);
  */
 async function submit() {
   submitting.value = true;
+  error.value = "";
   try {
     const result = await api.post("/auth/password/forgot", { email: email.value });
     message.value = result.message;
+  } catch (e) {
+    error.value = e.message || "İstek gönderilemedi. Lütfen tekrar deneyin.";
   } finally {
     submitting.value = false;
   }
@@ -32,6 +36,7 @@ async function submit() {
     <AlertBox v-if="message" tone="success" class="mt-4">{{ message }}</AlertBox>
 
     <form v-else class="mt-5 space-y-4" @submit.prevent="submit">
+      <AlertBox v-if="error" tone="error">{{ error }}</AlertBox>
       <FormField id="email" label="E-posta" required>
         <input id="email" v-model="email" type="email" class="field" required maxlength="254" autocomplete="email" />
       </FormField>

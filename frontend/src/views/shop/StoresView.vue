@@ -4,17 +4,22 @@ import { RouterLink } from "vue-router";
 import { api, query } from "../../lib/api";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 
 const stores = ref([]);
 const search = ref("");
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const result = await api.get(`/storefront/stores${query({ q: search.value })}`);
     stores.value = result.items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Mağazalar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -39,6 +44,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState v-else-if="!stores.length" title="Mağaza bulunamadı" icon="magaza" />
 

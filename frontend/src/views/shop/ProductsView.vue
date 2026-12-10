@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import { api, query } from "../../lib/api";
 import ProductCard from "../../components/ProductCard.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import PageHeader from "../../components/PageHeader.vue";
@@ -34,6 +35,7 @@ const categories = ref([]);
 const stores = ref([]);
 const brands = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 
 /**
  * Adres çubuğundaki çoklu seçimi listeye çevirir.
@@ -128,6 +130,7 @@ function syncUrl() {
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(
       `/products${query({
@@ -143,6 +146,8 @@ async function load() {
         pageSize: SAYFA_BASINA
       })}`
     );
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Ürünler yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -287,17 +292,28 @@ watch(
   }
 );
 
-onMounted(async () => {
-  const [categoryList, storeList, brandList] = await Promise.all([
-    api.get("/categories"),
-    api.get("/storefront/stores"),
-    api.get("/brands")
-  ]);
-  categories.value = categoryList.items;
-  stores.value = storeList.items;
-  brands.value = brandList.items;
+/** Süzgeç listeleri + ürünler: ilk yükleme ve "Yeniden dene" aynı yoldan geçer. */
+async function ilkYukle() {
+  loading.value = true;
+  yuklemeHatasi.value = "";
+  try {
+    const [categoryList, storeList, brandList] = await Promise.all([
+      api.get("/categories"),
+      api.get("/storefront/stores"),
+      api.get("/brands")
+    ]);
+    categories.value = categoryList.items;
+    stores.value = storeList.items;
+    brands.value = brandList.items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Ürünler yüklenemedi.";
+    loading.value = false;
+    return;
+  }
   await load();
-});
+}
+
+onMounted(ilkYukle);
 </script>
 
 <template>
@@ -516,6 +532,8 @@ onMounted(async () => {
         </div>
 
         <LoadingBlock v-if="loading" :rows="4" />
+
+        <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="ilkYukle" />
 
         <EmptyState
           v-else-if="!result.items.length"
