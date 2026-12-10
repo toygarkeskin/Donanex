@@ -15,6 +15,7 @@ import {
   AddStoreCategoryCommand,
   AddStoreBrandCommand,
   ListStoreProductsQuery,
+  GetStoreProductQuery,
   ListStockMovementsQuery,
   CreateSupplierCommand,
   SetSupplierActiveCommand,
@@ -167,6 +168,17 @@ export function storePanelRoutes({
     res.json(
       await queries.ask(
         new ListStoreProductsQuery({ storeId: yol(req, "storeId"), filters: req.query }),
+        req.context()
+      )
+    );
+  });
+
+  // Düzenleme formu tek ürünü doğrudan ister: liste en çok 100 kayıt döndürdüğü için
+  // 100'den fazla ürünü olan mağazada eski ürünler listeden bulunamıyordu.
+  router.get("/:storeId/products/:productId", may("catalog:product:read"), async (req, res) => {
+    res.json(
+      await queries.ask(
+        new GetStoreProductQuery({ storeId: yol(req, "storeId"), productId: yol(req, "productId") }),
         req.context()
       )
     );

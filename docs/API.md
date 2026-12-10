@@ -164,6 +164,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `PUT /api/stores/:storeId` | `store:write` |
 | `POST /api/stores/:storeId/payout-account` | `store:write`. Ödeme hesabı (iyzico alt üye işyeri), yalnızca `PAYMENTS_MODE=iyzico`. `{ subMerchantType: PERSONAL\|PRIVATE_COMPANY\|LIMITED_OR_JOINT_STOCK_COMPANY, email, gsmNumber, address, iban, contactName, contactSurname, identityNumber, taxOffice, taxNumber, legalCompanyTitle }` → 201 `{ registered, type, ibanLast4 }`. Kayıtlıysa 409. IBAN/TCKN/VKN saklanmaz; `GET /api/stores/:storeId` `payoutAccountRegistered`, `payoutAccountType`, `payoutIbanLast4` döner, paket ayrıntısı `payoutStatus` (`held`/`approved`/`failed`) |
 | `GET …/products` | `catalog:product:read` |
+| `GET …/products/:productId` | `catalog:product:read`. Tek ürün (taslak/arşivli dahil, galeri ile); başka mağazanın ürünü `404`. Düzenleme formu bunu kullanır: liste en çok 100 kayıt verdiği için eski ürünler oradan bulunamıyordu |
 | `GET …/products/:productId/stock-movements` | `catalog:product:read`. Stok hareket defteri, en yenisi önce, `?page=&pageSize=` (en fazla 100). Her satır `{ delta, stockAfter, reason, referenceType, reference, actorName, createdAt }`. Yanıtta mutabakat için `ledgerTotal` ve `currentStock` (eşit olmalı) |
 | `POST …/products` · `PUT …/products/:productId` · `PATCH …/products/:productId/status` | `catalog:product:write` |
 | `POST …/products/bulk` | `catalog:product:write` (CSV ile toplu içe aktarma, en fazla 500 satır; `brand` sütunu varsa marka bulunur ya da açılır) |

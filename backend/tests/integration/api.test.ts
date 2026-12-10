@@ -228,6 +228,15 @@ test("ürünün ek görselleri kaydedilir, düzenlemede korunur ve vitrinde gör
   const panelUrun = panel.data.items.find((urun: Row) => urun.name === "Galerili Test Ürünü");
   assert.deepEqual(panelUrun.galleryUrls, galeri, "panel listesi galeriyi taşımalı");
 
+  // Tek ürün ucu: düzenleme formu ürünü listeden değil buradan alır (liste en çok 100 kayıt verir).
+  const tek = await magazaci.get(`/api/stores/${storeId}/products/${olustur.data.id}`);
+  assert.equal(tek.status, 200, JSON.stringify(tek.data));
+  assert.equal(tek.data.id, olustur.data.id);
+  assert.equal(tek.data.name, "Galerili Test Ürünü");
+  assert.deepEqual(tek.data.galleryUrls, galeri, "tek ürün galeriyi taşımalı");
+  const yok = await magazaci.get(`/api/stores/${storeId}/products/00000000-0000-4000-8000-000000000000`);
+  assert.equal(yok.status, 404, JSON.stringify(yok.data));
+
   // Galeriye dokunmayan bir güncelleme onu silmemeli.
   const guncelle = await magazaci.put(`/api/stores/${storeId}/products/${olustur.data.id}`, {
     name: "Galerili Test Ürünü",
@@ -1017,6 +1026,7 @@ test("müşteri yönetim ve mağaza panellerine giremez", opts, async () => {
   assert.equal((await customer.get("/api/admin/dashboard")).status, 403);
   assert.equal((await customer.get("/api/admin/users")).status, 403);
   assert.equal((await customer.get(`/api/stores/${storeId}/products`)).status, 403);
+  assert.equal((await customer.get(`/api/stores/${storeId}/products/00000000-0000-4000-8000-000000000000`)).status, 403);
   assert.equal((await customer.post(`/api/stores/${storeId}/products`, {})).status, 403);
   assert.ok(stores.data.items.length > 0);
 });

@@ -21,6 +21,7 @@ import * as ListCategories from "./queries/ListCategories";
 import * as ListBrands from "./queries/ListBrands";
 import * as GetBrand from "./queries/GetBrand";
 import * as ListStoreProducts from "./queries/ListStoreProducts";
+import * as GetStoreProduct from "./queries/GetStoreProduct";
 import * as ListRecommendations from "./queries/ListRecommendations";
 import * as ListStockMovements from "./queries/ListStockMovements";
 import * as Inventory from "./commands/Inventory";
@@ -96,6 +97,7 @@ export = defineContext({
     ListBrands,
     GetBrand,
     ListStoreProducts,
+    GetStoreProduct,
     ListRecommendations,
   }
 });
