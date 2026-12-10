@@ -20,6 +20,9 @@ const result = ref(null);
 const processing = ref(false);
 /** "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu); sunucu söyler. */
 const mod = ref(null);
+/** Ödeme kipi okunamadı (ağ/sunucu hatası): ödeme düğmeleri yerine hata ve yeniden deneme gösterilir. */
+const yontemHatasi = ref(false);
+const yukleniyor = ref(false);
 
 /*
  * Sağlayıcıdan dönüş: sunucu sonucu iyzico'ya SORDUKTAN sonra buraya
@@ -57,12 +60,27 @@ onMounted(async () => {
     }
   }
   cart.load().catch(() => {});
+  await yontemiOgren();
+});
+
+/**
+ * Ödeme kipini sunucudan öğrenir. Öğrenilemezse kip UYDURULMAZ: eskiden
+ * "benzetim" varsayılıyordu; gerçek ödemede geçici bir ağ hatası müşteriye
+ * "Bu bir ödeme benzetimidir, kart girmeyin" gösterip akışı bozuk gösteriyordu.
+ * Artık hata ve "Yeniden dene" gösterilir, ödeme düğmeleri çıkmaz.
+ */
+async function yontemiOgren() {
+  yontemHatasi.value = false;
+  yukleniyor.value = true;
   try {
     mod.value = (await api.get("/payments/methods")).mode;
   } catch {
-    mod.value = "simulated";
+    mod.value = null;
+    yontemHatasi.value = true;
+  } finally {
+    yukleniyor.value = false;
   }
-});
+}
 
 /** Gerçek ödeme: sağlayıcının güvenli sayfasına gider (kart bilgisi orada girilir). */
 async function kartlaOde() {
@@ -110,6 +128,13 @@ async function pay(outcome) {
       Gerçek bir ödeme sağlayıcısı bağlı değildir ve hiçbir para hareketi olmaz.
       <strong>Kart bilgisi girmeyin.</strong> Aşağıdan sonucu siz seçersiniz; sistem gerçek bir ödeme
       dönmüş gibi davranır.
+    </AlertBox>
+
+    <AlertBox v-if="yontemHatasi" tone="error" title="Ödeme yöntemi yüklenemedi" class="mt-6">
+      <p>Bağlantı kurulamadı. Siparişiniz kayıtlı; ödeme seçenekleri açılınca devam edebilirsiniz.</p>
+      <button type="button" class="btn-secondary mt-3" :disabled="yukleniyor" @click="yontemiOgren">
+        {{ yukleniyor ? "Deneniyor…" : "Yeniden dene" }}
+      </button>
     </AlertBox>
 
     <AlertBox v-if="donus" :tone="donus.tone" class="mb-2">

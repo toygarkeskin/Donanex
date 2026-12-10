@@ -100,6 +100,9 @@ onMounted(load);
     <AlertBox v-if="order.status === 'pending_payment'" tone="warn" class="mb-6" title="Ödeme bekleniyor">
       Bu siparişin ödemesi tamamlanmadı. Ödeme yapılmazsa sipariş bir süre sonra otomatik iptal edilir
       ve ürünler stoğa geri döner.
+      <RouterLink :to="{ name: 'payment', params: { orderId: order.id } }" class="btn-primary mt-3 inline-block">
+        Ödemeye devam et
+      </RouterLink>
     </AlertBox>
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

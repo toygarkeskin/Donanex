@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
+import { RouterLink } from "vue-router";
 
 vi.mock("../src/lib/api", async (orijinal) => {
   const gercek = await orijinal();
@@ -172,6 +173,16 @@ describe("Hesabım: sipariş ayrıntısı", () => {
     for (const p of ["Kupon indirimi", "Puan indirimi", "100 puan", "Ödeme bekleniyor", "Kapıya bırakın"]) expect(m).toContain(p);
     const sade = await siparis();
     for (const p of ["Kupon indirimi", "Puan indirimi", "Ödeme bekleniyor", "Sipariş notu"]) expect(sade.w.text()).not.toContain(p);
+  });
+
+  it("ödeme bekleyen siparişte 'Ödemeye devam et' ödeme sayfasına gider; ödenmişte çıkmaz", async () => {
+    const { w } = await siparis(SIPARIS({ status: "pending_payment" }));
+    // Test altyapısındaki RouterLink saplaması href üretmez; hedef `to` prop'unda durur.
+    const bag = w.findAllComponents(RouterLink).find((a) => a.text().includes("Ödemeye devam et"));
+    expect(bag).toBeTruthy();
+    expect(bag.props("to")).toEqual({ name: "payment", params: { orderId: "o1" } });
+    const odenmis = await siparis();
+    expect(odenmis.w.text()).not.toContain("Ödemeye devam et");
   });
 
   it("teslimat adresi çizilir; posta kodu yoksa satır çıkmaz", async () => {
