@@ -6191,3 +6191,225 @@ test("canlı bildirim akışı: oturum ister; kanal kapalıyken 503 ve açıklam
   assert.equal(yanit.data.error, "stream_unavailable");
   assert.match(String(yanit.data.message), /Gerçek zamanlı bildirim/);
 });
+
+/* ------------------------------------------ mağaza ayarları ve çalışanlar */
+
+test("mağaza sahibi mağaza bilgilerini günceller; vitrin yeni bilgiyi gösterir, geçersiz girdi reddedilir", opts, async () => {
+  const owner = new Client(app.base);
+  assert.ok((await owner.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const storeId = (await owner.get("/api/me")).data.stores[0].id;
+  const once = (await owner.get(`/api/stores/${storeId}`)).data;
+  const geriAl = { name: once.name, description: once.description, contactEmail: once.contactEmail, phone: once.phone };
+
+  try {
+    const yeni = {
+      name: "  Oyun Dünyası Güncel  ",
+      description: "Güncellenen açıklama.",
+      contactEmail: "iletisim-guncel@example.com",
+      phone: "0212 555 44 33"
+    };
+    const guncelle = await owner.put(`/api/stores/${storeId}`, yeni);
+    assert.equal(guncelle.status, 200);
+    assert.equal(guncelle.data.message, "Mağaza bilgileri güncellendi.");
+
+    const panel = (await owner.get(`/api/stores/${storeId}`)).data;
+    assert.equal(panel.name, "Oyun Dünyası Güncel", "ad kırpılarak kaydedilir");
+    assert.equal(panel.description, "Güncellenen açıklama.");
+    assert.equal(panel.contactEmail, "iletisim-guncel@example.com");
+    assert.equal(panel.phone, "0212 555 44 33");
+
+    const vitrin = await anon.get(`/api/storefront/stores/${once.slug}`);
+    assert.equal(vitrin.status, 200);
+    assert.equal(vitrin.data.name, "Oyun Dünyası Güncel", "vitrin yeni adı gösterir");
+    assert.equal(vitrin.data.contactEmail, undefined, "iletişim e-postası vitrine sızmaz");
+
+    for (const [alan, deger] of [
+      ["phone", "abc"],
+      ["contactEmail", "eposta-degil"],
+      ["name", ""]
+    ] as const) {
+      const r = await owner.put(`/api/stores/${storeId}`, { ...yeni, [alan]: deger });
+      assert.equal(r.status, 400, `${alan} geçersizse reddedilir`);
+    }
+    assert.equal((await owner.get(`/api/stores/${storeId}`)).data.name, "Oyun Dünyası Güncel", "reddedilen istek kayıt değiştirmez");
+
+    const teknoloji = new Client(app.base);
+    assert.ok((await teknoloji.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+    const baskaMagaza = (await teknoloji.get("/api/me")).data.stores[0].id;
+    assert.equal((await owner.put(`/api/stores/${baskaMagaza}`, yeni)).status, 403, "başka mağazayı güncelleyemez");
+    assert.equal((await anon.put(`/api/stores/${storeId}`, yeni)).status, 401);
+  } finally {
+    await owner.put(`/api/stores/${storeId}`, geriAl);
+  }
+});
+
+test("mağaza sahibi çalışan ekler ve çıkarır; yetki aynı oturumda hemen değişir", opts, async () => {
+  const owner = new Client(app.base);
+  assert.ok((await owner.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const storeId = (await owner.get("/api/me")).data.stores[0].id;
+
+  const email = `calisan${Date.now()}@example.com`;
+  await anon.post("/api/auth/register", { fullName: "Yeni Çalışan", email, password: "CalisanParola1" });
+  const aday = new Client(app.base);
+  assert.ok((await aday.signIn(email, "CalisanParola1")).ok);
+  assert.equal((await aday.get(`/api/stores/${storeId}/products`)).status, 403, "eklenmeden önce erişemez");
+
+  const ekle = await owner.post(`/api/stores/${storeId}/members`, { email, roleCode: "STORE_STAFF" });
+  assert.equal(ekle.status, 200);
+  assert.equal(ekle.data.email, email);
+  assert.equal(ekle.data.roleCode, "STORE_STAFF");
+  assert.equal(ekle.data.removed, false);
+  assert.equal(ekle.data.message, "Çalışan eklendi.");
+
+  const liste = (await owner.get(`/api/stores/${storeId}/members`)).data.items;
+  assert.equal(liste[0].isOwner, true, "sahip listenin başında");
+  assert.equal(liste[0].email, "oyuncu@donanex.test");
+  const yeni = liste.find((m: { email: string }) => m.email === email);
+  assert.ok(yeni, "yeni çalışan listede");
+  assert.equal(yeni.roleCode, "STORE_STAFF");
+  assert.equal(yeni.isOwner, false);
+
+  assert.equal((await aday.get(`/api/stores/${storeId}/products`)).status, 200, "yeniden giriş gerekmeden erişir");
+  assert.equal((await aday.get(`/api/stores/${storeId}/members`)).status, 403, "çalışan çalışan yönetemez");
+
+  const cikar = await owner.post(`/api/stores/${storeId}/members`, { email, roleCode: "STORE_STAFF", remove: true });
+  assert.equal(cikar.status, 200);
+  assert.equal(cikar.data.removed, true);
+  assert.equal(cikar.data.message, "Çalışan çıkarıldı.");
+  assert.equal((await aday.get(`/api/stores/${storeId}/products`)).status, 403, "çıkarılınca erişimi hemen düşer");
+  const sonra = (await owner.get(`/api/stores/${storeId}/members`)).data.items;
+  assert.ok(!sonra.some((m: { email: string }) => m.email === email));
+});
+
+test("çalışan yönetimi kuralları: sahip çıkarılamaz, yönetici rolü atanamaz, bilinmeyen kişi 404, başka mağaza 403", opts, async () => {
+  const owner = new Client(app.base);
+  assert.ok((await owner.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const storeId = (await owner.get("/api/me")).data.stores[0].id;
+  const uye = (yol: string, govde: Record<string, unknown>) => owner.post(yol, govde);
+
+  const sahip = await uye(`/api/stores/${storeId}/members`, { email: "oyuncu@donanex.test", roleCode: "STORE_OWNER", remove: true });
+  assert.equal(sahip.status, 409);
+  assert.match(sahip.data.message, /sahibi mağazadan çıkarılamaz/);
+
+  const yonetici = await uye(`/api/stores/${storeId}/members`, { email: "musteri@donanex.test", roleCode: "SYSTEM_ADMIN" });
+  assert.equal(yonetici.status, 400, "mağaza sahibi kimseyi sistem yöneticisi yapamaz");
+  assert.match(yonetici.data.message, /atanamaz/);
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await musteri.get("/api/admin/users")).status, 403, "reddedilen istek yetki vermez");
+
+  const bilinmeyen = await uye(`/api/stores/${storeId}/members`, { email: `yok${Date.now()}@example.com`, roleCode: "STORE_STAFF" });
+  assert.equal(bilinmeyen.status, 404);
+  assert.equal((await uye(`/api/stores/${storeId}/members`, { email: "eposta-degil", roleCode: "STORE_STAFF" })).status, 400);
+
+  const teknoloji = new Client(app.base);
+  assert.ok((await teknoloji.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const baskaMagaza = (await teknoloji.get("/api/me")).data.stores[0].id;
+  assert.equal(
+    (await uye(`/api/stores/${baskaMagaza}/members`, { email: "musteri@donanex.test", roleCode: "STORE_STAFF" })).status,
+    403,
+    "başka mağazaya çalışan ekleyemez"
+  );
+  assert.equal((await owner.get(`/api/stores/${baskaMagaza}/members`)).status, 403);
+  assert.equal(
+    (await teknoloji.get(`/api/stores/${baskaMagaza}/members`)).data.items.some(
+      (m: { email: string }) => m.email === "musteri@donanex.test"
+    ),
+    false
+  );
+  assert.equal((await anon.post(`/api/stores/${storeId}/members`, { email: "musteri@donanex.test" })).status, 401);
+});
+
+/* ----------------------------------------------------------- jeton iptali */
+
+test("jeton iptali: yenileme jetonu ailesiyle düşer; bozuk ya da bilinmeyen jeton bir şey söylemez", opts, async () => {
+  const client = new Client(app.base);
+  assert.ok((await client.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  const ilk = client.cookies.dnx_rt;
+  assert.match(ilk, /^[a-f0-9]{64}$/);
+
+  for (const token of ["kisa", "f".repeat(64), 42]) {
+    const r = await new Client(app.base).form("/oauth/revoke", { token: String(token) });
+    assert.equal(r.status, 200, "RFC 7009: geçersiz jeton da 200 döner");
+    assert.deepEqual(r.data, { revoked: true }, "jetonun var olup olmadığı sızmaz");
+  }
+  const yenile = () => client.form("/oauth/token", { grant_type: "refresh_token", client_id: "donanex-web" });
+  assert.equal((await yenile()).status, 200, "bilinmeyen jetonun iptali gerçek oturuma dokunmaz");
+  const guncel = client.cookies.dnx_rt;
+  assert.notEqual(guncel, ilk);
+
+  // Jetonu bilen biri (ör. çıkış yapan başka sekme) gövdeyle iptal eder.
+  assert.equal((await new Client(app.base).form("/oauth/revoke", { token: guncel })).status, 200);
+  assert.equal((await yenile()).status, 401, "iptal edilen jetonla yenilenemez");
+
+  // Çerezdeki jeton: gövde boşsa çerez iptal edilir.
+  const ikinci = new Client(app.base);
+  assert.ok((await ikinci.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  const ikinciYenile = () => ikinci.form("/oauth/token", { grant_type: "refresh_token", client_id: "donanex-web" });
+  assert.equal((await ikinciYenile()).status, 200);
+  const eskiIkinci = ikinci.cookies.dnx_rt;
+  assert.equal((await ikinciYenile()).status, 200);
+  assert.equal((await ikinci.form("/oauth/revoke", {})).status, 200);
+  assert.equal((await ikinciYenile()).status, 401, "çerezdeki jeton iptal edildi");
+  const aile = await new Client(app.base).form("/oauth/token", {
+    grant_type: "refresh_token",
+    client_id: "donanex-web",
+    refresh_token: eskiIkinci
+  });
+  assert.equal(aile.status, 401, "aynı ailenin eski jetonu da düşer");
+});
+
+/* ------------------------------------------------ giriş kodu yeniden gönder */
+
+test("giriş kodu yeniden gönderilir: yeni kod gelir, eski kod ölür, deneme sayacı sıfırlanır; sınır ve süre aşımı", opts, async () => {
+  const email = `yeniden${Date.now()}@example.com`;
+  await anon.post("/api/auth/register", { fullName: "Yeniden Kod", email, password: "YenidenKod12" });
+  assert.ok(await app.outbox.waitFor((m) => m.to === email));
+  const client = new Client(app.base);
+  const { yanit, sira } = await parolaAdimi(client, email, "YenidenKod12");
+  const challengeId = yanit.data.challengeId;
+  const eskiKod = (await client.loginCode(email, sira))!;
+  const dogrula = (code: string) => client.post("/api/auth/sign-in/verify", { challengeId, code });
+  const yanlisKod = (k: string) => (k === "000000" ? "111111" : "000000");
+
+  const ilkYanlis = await dogrula(yanlisKod(eskiKod));
+  assert.equal(ilkYanlis.status, 401);
+  assert.match(ilkYanlis.data.message, /4 deneme/);
+
+  const geri = (sql: string) => app.pool.query(`UPDATE login_challenges SET ${sql} WHERE id = $1`, [challengeId]);
+  await geri("last_sent_at = NOW() - INTERVAL '31 seconds'");
+  const sira2 = app.outbox.messages.length;
+  const yeniden = await client.post("/api/auth/sign-in/resend", { challengeId });
+  assert.equal(yeniden.status, 200);
+  assert.deepEqual(yeniden.data, { resent: true, retryAfterSeconds: 30 });
+  const yeniKod = (await client.loginCode(email, sira2))!;
+  assert.match(yeniKod, /^\d{6}$/);
+  const satir = (await app.pool.query("SELECT sends, attempts FROM login_challenges WHERE id = $1", [challengeId])).rows[0];
+  assert.equal(satir.sends, 2);
+  assert.equal(satir.attempts, 0, "yeni kodda deneme hakkı yenilenir");
+
+  const hemen = await client.post("/api/auth/sign-in/resend", { challengeId });
+  assert.equal(hemen.status, 409, "yeni gönderimden sonra yine beklemek gerekir");
+  assert.match(hemen.data.message, /(29|30) saniye/);
+
+  if (eskiKod !== yeniKod) {
+    const eski = await dogrula(eskiKod);
+    assert.equal(eski.status, 401, "eski kod artık geçmez");
+    assert.match(eski.data.message, /4 deneme/, "sayaç sıfırlandığı için yine 4 hak kalır");
+  }
+
+  await geri("sends = 5, last_sent_at = NOW() - INTERVAL '1 minute'");
+  const sinir = await client.post("/api/auth/sign-in/resend", { challengeId });
+  assert.equal(sinir.status, 409);
+  assert.match(sinir.data.message, /en fazla kod gönderildi/);
+
+  await geri("sends = 1, expires_at = NOW() - INTERVAL '1 second'");
+  const suresi = await client.post("/api/auth/sign-in/resend", { challengeId });
+  assert.equal(suresi.status, 401, "süresi dolan girişe kod gönderilmez");
+  assert.match(suresi.data.message, /süresi doldu/);
+
+  await geri("expires_at = NOW() + INTERVAL '5 minutes'");
+  const gec = await dogrula(yeniKod);
+  assert.equal(gec.status, 200, "yeniden gönderilen kodla giriş yapılır");
+  assert.equal(gec.data.user.email, email);
+});
