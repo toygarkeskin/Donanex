@@ -84,6 +84,13 @@ bilinmeyen bireysel alıcı için bu değerin e-Arşiv'de de kullanılması. Can
 değeri hesabınız için kabul ettiği teyit edilmeli; kurumsal (fatura gerektiren) alıcılar için ayrıca
 vergi numarası alanı gerekirse ayrı karar.
 
+**Üretimde bu değer verilmeden sunucu açılmaz.** `NODE_ENV=production` ve `PAYMENTS_MODE=iyzico` iken
+`IYZICO_BUYER_IDENTITY_NUMBER` boşsa ya da `11111111111` ise `validateConfig` başlatmayı reddeder; sahte kimlik
+gerçek iyzico'ya sessizce gitmesin diye. Sandbox ve geliştirmede `11111111111` (ya da boş) kullanılmaya devam
+eder. Canlıya geçerken iyzico ile kararlaştırılan geçerli değeri verin.
+Aynı şekilde üretimde `IYZICO_BASE_URL` sandbox adresi olamaz (`https://api.iyzipay.com` verin) ve
+`BOOTSTRAP_ADMIN_EMAIL` gerçek, ulaşılabilir bir adres olmalıdır (boş ya da `.test` uzantılı olamaz).
+
 ## Mobil
 
 Mobil uygulama ödeme sayfasını uygulama içi tarayıcıda açar; tarayıcı kapanınca siparişin durumunu
