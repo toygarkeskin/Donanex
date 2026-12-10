@@ -124,12 +124,13 @@ onMounted(() => cart.load().catch(() => {}));
             <p v-if="item.variantLabel" class="text-xs text-ink-600">{{ item.variantLabel }}</p>
 
             <p v-if="item.storeName" class="text-xs text-ink-500">{{ item.storeName }}</p>
+            <p v-if="item.unitPrice" class="mt-0.5 text-xs text-ink-600 sm:hidden">{{ money(item.unitPrice) }} / adet</p>
             <p v-if="!item.available" class="mt-1 text-xs font-medium text-amber-800">
               {{ ISSUES[item.issue] || "Bu ürün sipariş edilemiyor." }}
             </p>
           </div>
 
-          <p v-if="item.unitPrice" class="w-24 text-sm text-ink-600">{{ money(item.unitPrice) }}</p>
+          <p v-if="item.unitPrice" class="hidden w-24 text-sm text-ink-600 sm:block">{{ money(item.unitPrice) }}</p>
 
           <div v-if="item.available || item.issue === 'insufficient_stock'" class="flex items-center gap-1">
             <button
