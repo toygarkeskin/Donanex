@@ -6057,3 +6057,137 @@ test("içerik: üst menü panelden yayınlanır, vitrinde hemen görünür; dı�
   assert.equal((await magaza.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 403);
   assert.equal((await anon.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 401);
 });
+
+/* ------------------------------------------- daha önce hiç çağrılmayan uçlar */
+
+test("OIDC userinfo: jetonun sahibini verir; jetonsuz ve sahte jetonla 401", opts, async () => {
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  const ben = (await musteri.get("/api/me")).data;
+
+  const bilgi = await musteri.get("/oauth/userinfo");
+  assert.equal(bilgi.status, 200, JSON.stringify(bilgi.data));
+  assert.equal(bilgi.data.sub, ben.id);
+  assert.equal(bilgi.data.email, "musteri@donanex.test");
+  assert.equal(bilgi.data.name, ben.fullName);
+  assert.equal(typeof bilgi.data.email_verified, "boolean");
+  assert.deepEqual(Object.keys(bilgi.data).sort(), ["email", "email_verified", "name", "sub"], "parola özeti, rol gibi alanlar sızmaz");
+
+  assert.equal((await anon.get("/oauth/userinfo")).status, 401);
+  assert.equal((await anon.get("/oauth/userinfo", { Authorization: "Bearer sahte.jeton.degeri" })).status, 401);
+});
+
+test("bekleyen giriş isteği: giriş sayfası istemci adını ve izinleri görür, PKCE ve yönlendirme sızmaz; bilinmeyen istek 404", opts, async () => {
+  const challenge = crypto.createHash("sha256").update(crypto.randomBytes(48).toString("base64url")).digest("base64url");
+  const authorize = await anon.get(
+    `/oauth/authorize?response_type=code&client_id=donanex-web&redirect_uri=${encodeURIComponent(REDIRECT_URI)}` +
+      `&scope=${encodeURIComponent("openid profile email")}&state=s1&code_challenge=${challenge}&code_challenge_method=S256`
+  );
+  const authRequestId = new URL(String(authorize.headers.get("location")), app.base).searchParams.get("auth");
+  assert.ok(authRequestId, "authorize giriş sayfasına istek numarasıyla yönlendirir");
+
+  const istek = await anon.get(`/oauth/authorize/request/${authRequestId}`);
+  assert.equal(istek.status, 200, JSON.stringify(istek.data));
+  assert.equal(typeof istek.data.clientName, "string");
+  assert.deepEqual(istek.data.scope, ["openid", "profile", "email"]);
+  const govde = JSON.stringify(istek.data);
+  assert.ok(!govde.includes(challenge), "code_challenge dışarı verilmez");
+  assert.ok(!govde.includes("redirect"), "yönlendirme adresi dışarı verilmez");
+  assert.ok(!govde.includes("s1"), "state dışarı verilmez");
+
+  const yok = await anon.get(`/oauth/authorize/request/${crypto.randomUUID()}`);
+  assert.equal(yok.status, 404);
+  assert.equal(yok.data.details?.reason, "auth_request_expired", "istemci baştan başlaması gerektiğini anlar");
+});
+
+test("yönetim bildirimleri: okunmamış sayısı, tek bildirimi okundu işaretleme; yetkisiz erişim yok", opts, async () => {
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  await admin.post("/api/admin/notifications/read-all");
+  assert.equal((await admin.get("/api/admin/notifications/unread-count")).data.unread, 0);
+
+  const email = `okundu${Date.now()}@example.com`;
+  const aday = new Client(app.base);
+  await aday.post("/api/auth/register", { fullName: "Okundu Adayı", email, password: "AdaySatici1" });
+  assert.ok((await aday.signIn(email, "AdaySatici1")).ok);
+  const magazaAdi = `Okundu Mağaza ${Date.now()}`;
+  const basvuru = await aday.post("/api/me/store-application", {
+    name: magazaAdi,
+    description: "Okundu testinde açıldı.",
+    contactEmail: email,
+    phone: "0555 111 22 44"
+  });
+  assert.equal(basvuru.status, 201, JSON.stringify(basvuru.data));
+
+  const { bildirim } = await bildirimBekle(admin, "/api/admin/notifications", (b) => String(b.body).includes(magazaAdi));
+  assert.ok(bildirim, "başvuru yönetimin kutusuna düşer");
+  const once = (await admin.get("/api/admin/notifications/unread-count")).data.unread;
+  assert.ok(once >= 1);
+
+  const okundu = await admin.post(`/api/admin/notifications/${bildirim.id}/read`);
+  assert.equal(okundu.status, 200, JSON.stringify(okundu.data));
+  assert.equal(okundu.data.notificationId, bildirim.id);
+  assert.equal((await admin.get("/api/admin/notifications/unread-count")).data.unread, once - 1);
+  assert.equal((await admin.post(`/api/admin/notifications/${bildirim.id}/read`)).status, 200, "ikinci kez işaretlemek zararsız");
+  assert.equal((await admin.get("/api/admin/notifications/unread-count")).data.unread, once - 1);
+
+  assert.equal((await admin.post(`/api/admin/notifications/${crypto.randomUUID()}/read`)).status, 404);
+  assert.equal((await admin.post("/api/admin/notifications/gecersiz/read")).status, 400);
+
+  // Başvuru sahibinin kendi kutusundaki bildirim yönetim ucundan işaretlenemez.
+  const adayinki = await bildirimBekle(aday, "/api/me/notifications", (b) => b.kind === "store.applied");
+  assert.ok(adayinki.bildirim);
+  assert.equal((await admin.post(`/api/admin/notifications/${adayinki.bildirim.id}/read`)).status, 404, "başka kutunun bildirimi bulunamaz");
+
+  assert.equal((await aday.get("/api/admin/notifications/unread-count")).status, 403);
+  assert.equal((await aday.post(`/api/admin/notifications/${bildirim.id}/read`)).status, 403);
+  assert.equal((await anon.get("/api/admin/notifications/unread-count")).status, 401);
+});
+
+test("yönetim destek talebine ek yükler; ek ekip olarak işaretlenir, müşteri indirir; müşteri yönetim ucunu kullanamaz", opts, async () => {
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  const acilan = await musteri.post("/api/support/tickets", {
+    email: "musteri@donanex.test",
+    fullName: "Ayşe Yılmaz",
+    subject: `Yönetim eki ${Date.now()}`,
+    message: "Yönetimden belge bekliyorum."
+  });
+  assert.equal(acilan.status, 201, JSON.stringify(acilan.data));
+  const ticketId = acilan.data.id;
+
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const ek = await ekYukle(admin, `/api/admin/tickets/${ticketId}/ekler`, KUCUK_PDF, "application/pdf", "Yönetim_Yanıtı.pdf");
+  assert.equal(ek.status, 201, JSON.stringify(ek.data));
+  assert.equal(ek.data.isStaff, true);
+  assert.equal(ek.data.originalName, "Yönetim_Yanıtı.pdf");
+  assert.equal(ek.data.fileName, undefined, "diskteki ad istemciye gönderilmez");
+
+  const indirilen = await ekIndir(musteri, `/api/me/tickets/${ticketId}/ekler/${ek.data.id}`);
+  assert.equal(indirilen.status, 200);
+  assert.ok(indirilen.body.equals(KUCUK_PDF));
+
+  assert.equal(
+    (await ekYukle(admin, `/api/admin/tickets/${ticketId}/ekler`, Buffer.from("MZ sahte exe"), "application/pdf", "virus.pdf")).status,
+    400,
+    "tür baytlardan doğrulanır, uzantıya güvenilmez"
+  );
+  assert.equal(
+    (await ekYukle(admin, `/api/admin/tickets/${crypto.randomUUID()}/ekler`, PNG_1X1, "image/png", "x.png")).status,
+    404
+  );
+  assert.equal((await ekYukle(musteri, `/api/admin/tickets/${ticketId}/ekler`, PNG_1X1, "image/png", "x.png")).status, 403);
+  assert.equal((await ekYukle(anon, `/api/admin/tickets/${ticketId}/ekler`, PNG_1X1, "image/png", "x.png")).status, 401);
+});
+
+test("canlı bildirim akışı: oturum ister; kanal kapalıyken 503 ve açıklama döner, bağlantı asılı kalmaz", opts, async () => {
+  assert.equal((await anon.get("/api/me/notifications/stream")).status, 401);
+
+  const musteri = new Client(app.base);
+  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  const yanit = await musteri.get("/api/me/notifications/stream");
+  assert.equal(yanit.status, 503, "testte Redis aboneliği yok; istemci yoklamaya düşer");
+  assert.equal(yanit.data.error, "stream_unavailable");
+  assert.match(String(yanit.data.message), /Gerçek zamanlı bildirim/);
+});
