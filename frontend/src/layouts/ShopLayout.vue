@@ -437,7 +437,7 @@ async function signOut() {
       çizgisinin çubuğun üstüne binmemesi için.
     -->
     <nav
-      class="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      class="fixed inset-x-0 bottom-0 z-30 border-t border-ink-200/70 bg-surface/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
       aria-label="Alt gezinme"
     >
       <div class="grid grid-cols-4">
@@ -445,8 +445,8 @@ async function signOut() {
           v-for="item in altGezinme"
           :key="item.label"
           :to="item.to"
-          class="relative flex flex-col items-center gap-0.5 py-2 text-xs font-medium text-ink-500"
-          active-class="text-brand-600"
+          class="alt-sekme relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium text-ink-500 transition duration-200 active:scale-95"
+          active-class="alt-sekme-aktif text-brand-600"
         >
           <AppIcon :name="item.icon" :size="21" />
           {{ item.label }}
