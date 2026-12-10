@@ -18,6 +18,9 @@ dotenv.config({
 const MIN_SECRET_LENGTH = 32;
 const PLACEHOLDER = /^(guclu-bir|change-?me|password|parola|secret|admin|test|123)/i;
 
+/** loadConfig'in kimlik numarası verilmediğinde kullandığı sahte değer. */
+const PLACEHOLDER_IDENTITY_NUMBER = "11111111111";
+
 function flag(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value === "") return fallback;
   return String(value).toLowerCase() === "true";
@@ -228,6 +231,26 @@ export function validateConfig(config: AppConfig): string[] {
     }
     if (config.seedDemoData) {
       problems.push("Üretimde SEED_DEMO_DATA=true kullanılamaz.");
+    }
+    if (config.paymentsMode === "iyzico") {
+      const baseUrl = config.iyzico?.baseUrl || "";
+      if (!baseUrl || /sandbox/i.test(baseUrl)) {
+        problems.push(
+          "Üretimde IYZICO_BASE_URL sandbox adresi olamaz; ödemeler sessizce test ortamına giderdi. IYZICO_BASE_URL=https://api.iyzipay.com verin."
+        );
+      }
+      const kimlik = config.iyzico?.buyerIdentityNumber || "";
+      if (!kimlik || kimlik === PLACEHOLDER_IDENTITY_NUMBER) {
+        problems.push(
+          "Üretimde IYZICO_BUYER_IDENTITY_NUMBER boş ya da sahte varsayılan (11111111111) olamaz; gerçek iyzico'ya sahte kimlik gönderilmez. İşletmenin iyzico ile kararlaştırdığı geçerli değeri verin."
+        );
+      }
+    }
+    const adminEposta = config.bootstrapAdmin.email.trim().toLowerCase();
+    if (!adminEposta || adminEposta.endsWith(".test")) {
+      problems.push(
+        "Üretimde BOOTSTRAP_ADMIN_EMAIL gerçek, ulaşılabilir bir adres olmalıdır (boş ya da .test uzantılı varsayılan admin@donanex.test olamaz); parola sıfırlama e-postası bu adrese gider."
+      );
     }
   }
 
