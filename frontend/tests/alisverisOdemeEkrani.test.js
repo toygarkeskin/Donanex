@@ -51,9 +51,23 @@ describe("Ödeme ekranı: benzetim kipi", () => {
     expect(dugme(w, "Ödemeyi başarısız olarak dene")).toBeTruthy();
   });
 
-  it("kip öğrenilemezse (istek hata verirse) güvenli taraf olan benzetim varsayılır", async () => {
+  it("kip öğrenilemezse benzetim UYDURULMAZ: hata ve 'Yeniden dene' çıkar, ödeme düğmeleri çıkmaz", async () => {
     const { w } = await ode({ mod: new Error("ağ") });
-    expect(w.text()).toContain("Bu bir ödeme benzetimidir");
+    expect(w.text()).toContain("Ödeme yöntemi yüklenemedi");
+    expect(w.text()).not.toContain("Bu bir ödeme benzetimidir");
+    expect(dugme(w, "Ödemeyi başarılı tamamla")).toBeUndefined();
+    expect(dugme(w, "Kartla öde")).toBeUndefined();
+    expect(dugme(w, "Yeniden dene")).toBeTruthy();
+  });
+
+  it("'Yeniden dene' kipi bu sefer öğrenirse hata kalkar ve doğru ödeme düğmesi çıkar", async () => {
+    const { w } = await ode({ mod: new Error("ağ") });
+    yanitla(api, { "/payments/methods": { mode: "iyzico" }, "/cart": new Error("sepet yok") });
+    await dugme(w, "Yeniden dene").trigger("click");
+    await flushPromises();
+    expect(w.text()).not.toContain("Ödeme yöntemi yüklenemedi");
+    expect(w.text()).not.toContain("Bu bir ödeme benzetimidir");
+    expect(dugme(w, "Kartla öde")).toBeTruthy();
   });
 
   it("başarılı ödeme: sonuç 'success' ve takip koduyla gider; onay mesajı çıkar; ödeme düğmeleri kaybolur", async () => {
