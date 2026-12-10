@@ -57,23 +57,56 @@ test("Demo varsayılanları geliştirme ortamında geçerlidir", () => {
   assert.deepEqual(validateConfig(config), []);
 });
 
-test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
-  const production = { NODE_ENV: "production" };
+/** Üretimde geçerli sayılan eksiksiz ortam; testler bunun üzerine tek değeri bozar. */
+const production = {
+  NODE_ENV: "production",
+  PAYMENTS_MODE: "iyzico",
+  IYZICO_API_KEY: "canli-a",
+  IYZICO_SECRET_KEY: "canli-s",
+  IYZICO_BASE_URL: "https://api.iyzipay.com",
+  IYZICO_BUYER_IDENTITY_NUMBER: "10000000146",
+  BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.com"
+};
 
+test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
   // Üretim varsayılanları zaten güvenli: Secure çerez açık, benzetim kapalı.
-  const config = loadConfig({ ...valid, ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" });
+  const config = loadConfig({ ...valid, ...production });
   assert.equal(config.cookieSecure, true);
   assert.deepEqual(validateConfig(config), []);
 
-  assert.match(problemsFor({ ...production, COOKIE_SECURE: "false", PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" }), /COOKIE_SECURE/);
+  assert.match(problemsFor({ ...production, COOKIE_SECURE: "false" }), /COOKIE_SECURE/);
   assert.match(problemsFor({ ...production, PAYMENTS_MODE: "simulated" }), /PAYMENTS_MODE/);
-  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s", SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
+  assert.match(problemsFor({ ...production, SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
   // Alan şifreleme anahtarı üretimde zorunlu; verilmişse biçimi doğrulanır.
-  assert.match(problemsFor({ ...production, PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s", DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
+  assert.match(problemsFor({ ...production, DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
   assert.match(problemsFor({ DATA_ENCRYPTION_KEYS: "v1:kisa" }), /DATA_ENCRYPTION_KEYS geçersiz/);
   // Gerçek ödeme modu anahtarsız açılmaz; bilinmeyen mod reddedilir.
   assert.match(problemsFor({ PAYMENTS_MODE: "iyzico" }), /IYZICO_API_KEY/);
   assert.match(problemsFor({ PAYMENTS_MODE: "live" }), /PAYMENTS_MODE/);
+});
+
+test("Üretimde iyzico sandbox adresi ya da sahte kimlik numarası sunucuyu başlatmaz", () => {
+  // Sandbox adresi (açık ya da varsayılan) reddedilir.
+  assert.match(problemsFor({ ...production, IYZICO_BASE_URL: "https://sandbox-api.iyzipay.com" }), /IYZICO_BASE_URL sandbox/);
+  assert.match(problemsFor({ ...production, IYZICO_BASE_URL: "" }), /IYZICO_BASE_URL sandbox/);
+  // Boş ya da sahte varsayılan kimlik reddedilir.
+  assert.match(problemsFor({ ...production, IYZICO_BUYER_IDENTITY_NUMBER: "" }), /IYZICO_BUYER_IDENTITY_NUMBER/);
+  assert.match(problemsFor({ ...production, IYZICO_BUYER_IDENTITY_NUMBER: "11111111111" }), /IYZICO_BUYER_IDENTITY_NUMBER/);
+  // Geçerli canlı ayar kabul edilir.
+  assert.equal(problemsFor(production), "");
+  // Geliştirme/testte sandbox ve sahte kimlik serbesttir.
+  assert.equal(problemsFor({ ...production, NODE_ENV: "development", IYZICO_BASE_URL: "", IYZICO_BUYER_IDENTITY_NUMBER: "" }), "");
+  assert.equal(problemsFor({ ...production, NODE_ENV: "test", IYZICO_BASE_URL: "https://sandbox-api.iyzipay.com", IYZICO_BUYER_IDENTITY_NUMBER: "11111111111" }), "");
+});
+
+test("Üretimde varsayılan ya da .test yönetici e-postası sunucuyu başlatmaz", () => {
+  assert.match(problemsFor({ ...production, BOOTSTRAP_ADMIN_EMAIL: "" }), /BOOTSTRAP_ADMIN_EMAIL/);
+  assert.match(problemsFor({ ...production, BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.test" }), /BOOTSTRAP_ADMIN_EMAIL/);
+  assert.match(problemsFor({ ...production, BOOTSTRAP_ADMIN_EMAIL: "Biri@Ornek.TEST" }), /BOOTSTRAP_ADMIN_EMAIL/);
+  // Şablondaki değer ve benzeri gerçek adresler geçerli kalır.
+  assert.equal(problemsFor({ ...production, BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.com" }), "");
+  // Geliştirmede varsayılan serbest.
+  assert.equal(problemsFor({ BOOTSTRAP_ADMIN_EMAIL: "" }), "");
 });
 
 test("PUBLIC_URL sondaki eğik çizgiden arındırılır ve issuer olur", () => {
@@ -99,7 +132,7 @@ test("PUBLIC_URL tünele çevrilse bile yerel giriş adresi kayıtlı kalır", (
 
 test("Üretimde ek giriş adresi varsayılan olarak yoktur", () => {
   // localhost'a dönen bir redirect_uri üretimde yalnızca saldırı yüzeyi.
-  const config = loadConfig({ ...valid, NODE_ENV: "production", PAYMENTS_MODE: "iyzico", IYZICO_API_KEY: "sandbox-a", IYZICO_SECRET_KEY: "sandbox-s" });
+  const config = loadConfig({ ...valid, ...production });
   assert.deepEqual(config.extraRedirectUris, []);
 });
 
