@@ -24,7 +24,7 @@ export function temizle() {
 }
 
 /** Ekranı sahte router, pinia ve auth ile açar; { w, yonlendirici, pinia } döner. */
-export async function ac(bilesen, { params = {}, query = {}, kullanici = null, once = null, props = {} } = {}) {
+export async function ac(bilesen, { params = {}, query = {}, kullanici = null, once = null, props = {}, stubs = {} } = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   if (kullanici) {
@@ -41,7 +41,7 @@ export async function ac(bilesen, { params = {}, query = {}, kullanici = null, o
     global: {
       plugins: [pinia],
       provide: { [routerKey]: yonlendirici, [routeLocationKey]: rota },
-      stubs: { RouterLink: { props: ["to"], template: "<a><slot /></a>" }, OneriSeridi: true, Teleport: true }
+      stubs: { RouterLink: { props: ["to"], template: "<a><slot /></a>" }, OneriSeridi: true, Teleport: true, ...stubs }
     }
   });
   acilanlar.push(w);
