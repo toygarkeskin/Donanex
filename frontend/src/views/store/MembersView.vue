@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
@@ -15,14 +16,18 @@ const toast = useToastStore();
 
 const members = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const form = reactive({ email: "", roleCode: "STORE_STAFF" });
 const adding = ref(false);
 const removing = ref(null);
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     members.value = (await api.get(`/stores/${storeId.value}/members`)).items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Çalışanlar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -93,6 +98,8 @@ onMounted(load);
     </form>
 
     <LoadingBlock v-if="loading" :rows="2" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <div v-else class="table-wrap">
       <table class="table">

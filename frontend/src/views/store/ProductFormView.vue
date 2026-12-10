@@ -8,6 +8,7 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import ProductImage from "../../components/ProductImage.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import StokGecmisi from "../../components/StokGecmisi.vue";
 import AlisFiyatiGecmisi from "../../components/AlisFiyatiGecmisi.vue";
@@ -198,8 +199,11 @@ function kapakYap(adres) {
 const saving = ref(false);
 const error = ref("");
 const loading = ref(true);
+const yuklemeHatasi = ref("");
+const formAcik = computed(() => !loading.value && !yuklemeHatasi.value);
 
 async function load() {
+  yuklemeHatasi.value = "";
   try {
     categories.value = (await api.get("/categories")).items;
     // tumu=1: satışta ürünü olmayan markalar da seçilebilsin (vitrin listesi onları gizliyor).
@@ -226,6 +230,8 @@ async function load() {
         status: product.status
       });
     }
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Ürün bilgileri yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -247,6 +253,11 @@ async function submit() {
   } finally {
     saving.value = false;
   }
+}
+
+function tekrarYukle() {
+  loading.value = true;
+  load();
 }
 
 onMounted(load);
@@ -275,7 +286,9 @@ watch(
 
     <AlertBox v-if="error" tone="error" class="mb-6">{{ error }}</AlertBox>
 
-    <form v-if="!loading" class="card space-y-4 p-5" @submit.prevent="submit">
+    <YuklemeHatasi v-if="yuklemeHatasi" :mesaj="yuklemeHatasi" class="mb-6" @tekrar="tekrarYukle" />
+
+    <form v-if="formAcik" class="card space-y-4 p-5" @submit.prevent="submit">
       <FormField id="name" label="Ürün adı" required>
         <input id="name" v-model="form.name" type="text" class="field" required maxlength="250" />
       </FormField>
@@ -468,7 +481,7 @@ watch(
     </form>
 
     <VaryantYonetimi
-      v-if="isEdit && !loading && storeId"
+      v-if="isEdit && formAcik && storeId"
       :key="`v-${route.params.productId}`"
       :store-id="storeId"
       :store-slug="magazaParams.storeSlug"
@@ -476,8 +489,8 @@ watch(
       :product-name="form.name"
       class="mt-6"
     />
-    <StokGecmisi v-if="isEdit && !loading && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
-    <FiyatGecmisi v-if="isEdit && !loading && storeId" :key="`f-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
-    <AlisFiyatiGecmisi v-if="isEdit && !loading && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <StokGecmisi v-if="isEdit && formAcik && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <FiyatGecmisi v-if="isEdit && formAcik && storeId" :key="`f-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <AlisFiyatiGecmisi v-if="isEdit && formAcik && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
   </div>
 </template>

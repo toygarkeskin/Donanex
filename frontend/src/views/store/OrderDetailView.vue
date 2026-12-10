@@ -9,6 +9,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
@@ -28,6 +29,7 @@ const toast = useToastStore();
 
 const pkg = ref(null);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const savingStatus = ref(false);
 const savingShipping = ref(false);
 const shipping = reactive({ carrier: "", trackingNumber: "", trackingUrl: "" });
@@ -64,6 +66,7 @@ function durumSec(status) {
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     pkg.value = await api.get(`/stores/${storeId.value}/orders/${route.params.orderNo}`);
     Object.assign(shipping, {
@@ -71,6 +74,8 @@ async function load() {
       trackingNumber: pkg.value.trackingNumber || "",
       trackingUrl: pkg.value.trackingUrl || ""
     });
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Sipariş yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -120,6 +125,7 @@ onMounted(load);
 
 <template>
   <LoadingBlock v-if="loading" :rows="4" />
+  <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
   <div v-else-if="pkg">
     <PageHeader :title="pkg.orderNumber" :description="formatDate(pkg.placedAt)">

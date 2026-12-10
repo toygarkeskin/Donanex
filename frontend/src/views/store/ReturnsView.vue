@@ -7,6 +7,7 @@ import { money, formatDate, RETURN_STATUS, RETURN_REASONS } from "../../lib/form
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 
@@ -27,12 +28,16 @@ const SEKMELER = [
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const filters = reactive({ status: "", page: 1 });
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/stores/${storeId.value}/returns${query(filters)}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "İadeler yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -70,6 +75,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="4" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState
       v-else-if="!result.items.length"
