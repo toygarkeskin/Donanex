@@ -42,7 +42,13 @@ async function load() {
 const panel = ref(null);
 
 async function open(ticket) {
-  selected.value = await api.get(`/admin/tickets/${ticket.id}`);
+  try {
+    selected.value = await api.get(`/admin/tickets/${ticket.id}`);
+  } catch (e) {
+    // Hata olunca panel eski/boş kalır; kullanıcı satırın neden açılmadığını bilsin.
+    toast.error(e.message || "Talep açılamadı.");
+    return;
+  }
   reply.body = "";
   reply.status = selected.value.status === "closed" ? "closed" : "answered";
   // Öncelik, talebin MEVCUT değeriyle açılıyor: form gönderildiğinde

@@ -2,6 +2,7 @@
 import { onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { api, query } from "../../lib/api";
+import { useToastStore } from "../../stores/toast";
 import { formatDate, TICKET_STATUS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
@@ -11,6 +12,7 @@ import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import TalepEkleri from "../../components/TalepEkleri.vue";
 
+const toast = useToastStore();
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
 const yuklemeHatasi = ref("");
@@ -36,7 +38,14 @@ async function show(ticket) {
     return;
   }
   open.value = ticket.id;
-  detail.value = await api.get(`/me/tickets/${ticket.id}`);
+  detail.value = null;
+  try {
+    detail.value = await api.get(`/me/tickets/${ticket.id}`);
+  } catch (e) {
+    // Açılamayan satır açık kalmasın; neden açılmadığı bildirilir.
+    open.value = null;
+    toast.error(e.message || "Talep açılamadı.");
+  }
 }
 
 onMounted(load);
