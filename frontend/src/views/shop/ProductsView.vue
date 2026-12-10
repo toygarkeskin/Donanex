@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../../lib/reveal";
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { api, query } from "../../lib/api";
@@ -526,7 +527,7 @@ onMounted(async () => {
         </EmptyState>
 
         <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
-          <ProductCard v-for="product in result.items" :key="product.id" :product="product" />
+          <ProductCard v-for="(product, i) in result.items" :key="product.id" v-reveal="i % 6" :product="product" />
         </div>
 
         <PaginationBar

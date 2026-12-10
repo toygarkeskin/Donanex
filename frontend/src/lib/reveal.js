@@ -27,12 +27,19 @@ function gozlemciAl() {
       for (const kayit of kayitlar) {
         if (!kayit.isIntersecting) continue;
         const el = kayit.target;
-        el.classList.add("rv-in");
+        // Apple gibi YALNIZCA aşağı inerken oynar: öğe ekranın üstünden
+        // (yukarı kaydırırken) giriyorsa animasyonsuz, olduğu gibi gösterilir.
+        if (kayit.boundingClientRect && kayit.boundingClientRect.top < 0) {
+          el.classList.add("rv-in", "rv-aninda");
+          el.style.transitionDelay = "";
+        } else {
+          el.classList.add("rv-in");
+        }
         gozlemci.unobserve(el);
         // Animasyon bitince geçici sınıfları sök: öğenin kendi hover geçişleri
         // (kart yükselmesi gibi) bu uzun geçişin altında ezilmesin.
         setTimeout(() => {
-          el.classList.remove("rv", "rv-in");
+          el.classList.remove("rv", "rv-in", "rv-aninda");
           el.style.transitionDelay = "";
         }, 1000 + (parseInt(el.style.transitionDelay, 10) || 0));
       }
@@ -45,6 +52,7 @@ function gozlemciAl() {
 export const vReveal = {
   mounted(el, binding) {
     if (typeof IntersectionObserver === "undefined" || hareketAzalt()) return;
+    if (el.classList.contains("rv")) return; // bileşenin kökünde çift yönerge
     const sira = Math.min(8, Math.max(0, Number(binding.value) || 0));
     el.classList.add("rv");
     if (sira) el.style.transitionDelay = `${sira * 60}ms`;

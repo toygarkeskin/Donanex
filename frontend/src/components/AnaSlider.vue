@@ -150,18 +150,18 @@ onBeforeUnmount(durdur);
         v-for="(slayt, i) in slaytlar"
         :key="slayt.anahtar"
         class="col-start-1 row-start-1 grid items-center gap-6 px-6 pb-14 pt-7 transition-opacity duration-500 sm:grid-cols-[minmax(0,1fr)_220px] sm:px-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_300px]"
-        :class="i === aktif ? 'opacity-100' : 'pointer-events-none opacity-0'"
+        :class="i === aktif ? 'opacity-100' : 'slayt-pasif pointer-events-none opacity-0'"
         :aria-hidden="i !== aktif"
         role="group"
         :aria-label="`${i + 1} / ${slaytlar.length}`"
       >
         <div class="min-w-0">
-          <p v-if="slayt.ust" class="text-sm font-semibold text-night-accent">{{ slayt.ust }}</p>
-          <h2 class="mt-2 max-w-xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl xl:text-6xl">{{ slayt.baslik }}</h2>
-          <p class="mt-4 max-w-md text-base text-night-muted sm:text-xl">{{ slayt.alt }}</p>
+          <p v-if="slayt.ust" class="hg text-sm font-semibold text-night-accent">{{ slayt.ust }}</p>
+          <h2 class="hg hg-2 mt-2 max-w-xl text-balance text-4xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl xl:text-6xl">{{ slayt.baslik }}</h2>
+          <p class="hg hg-3 mt-4 max-w-md text-base text-night-muted sm:text-xl">{{ slayt.alt }}</p>
           <RouterLink
             :to="slayt.hedef"
-            class="btn-primary mt-6 px-6 py-3"
+            class="hg hg-4 btn-primary mt-6 px-6 py-3"
             :tabindex="i === aktif ? 0 : -1"
           >
             {{ slayt.dugme }}
@@ -184,7 +184,7 @@ onBeforeUnmount(durdur);
             class="aspect-video w-full rounded-xl object-cover sm:hidden"
           />
         </template>
-        <div v-else-if="slayt.gorsel" class="hidden aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(63_111_230/0.9)] sm:block">
+        <div v-else-if="slayt.gorsel" class="hg hg-3 hidden aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(63_111_230/0.9)] sm:block">
           <ProductImage :src="slayt.gorsel" alt="" padding="p-4" />
         </div>
       </div>
