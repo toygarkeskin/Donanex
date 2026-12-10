@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
@@ -17,14 +18,19 @@ const toast = useToastStore();
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const filters = reactive({ q: "", role: "", status: "", page: 1 });
 const pending = ref(null);
+const yetkiOnayi = ref(null); // { user, revoke }: sistem yöneticisi yetkisi onay bekliyor
 const busy = ref(false);
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/admin/users${query(filters)}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Kullanıcılar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -46,16 +52,26 @@ async function applyStatus() {
   }
 }
 
-async function toggleAdmin(user, revoke) {
+/** Yetki vermek/almak tek tıkla olmaz: önce kimin kime ne yaptığını söyleyen onay penceresi açılır. */
+function askAdmin(user, revoke) {
+  yetkiOnayi.value = { user, revoke };
+}
+
+async function toggleAdmin() {
+  const { user, revoke } = yetkiOnayi.value;
+  busy.value = true;
   try {
     const response = await api.post(`/admin/users/${user.id}/roles`, {
       roleCode: "SYSTEM_ADMIN",
       revoke
     });
     toast.success(response.message);
+    yetkiOnayi.value = null;
     await load();
   } catch (error) {
     toast.error(error.message);
+  } finally {
+    busy.value = false;
   }
 }
 
@@ -98,6 +114,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="4" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <EmptyState v-else-if="!result.items.length" title="Kullanıcı bulunamadı" icon="kullanicilar" />
 
     <template v-else>
@@ -148,7 +166,7 @@ onMounted(load);
                     v-if="!isAdmin(user)"
                     type="button"
                     class="btn-ghost text-xs"
-                    @click="toggleAdmin(user, false)"
+                    @click="askAdmin(user, false)"
                   >
                     Yönetici yap
                   </button>
@@ -156,7 +174,7 @@ onMounted(load);
                     v-else-if="user.id !== auth.user?.id"
                     type="button"
                     class="btn-ghost text-xs"
-                    @click="toggleAdmin(user, true)"
+                    @click="askAdmin(user, true)"
                   >
                     Yöneticiliği al
                   </button>
@@ -192,6 +210,19 @@ onMounted(load);
         @change="(next) => (filters.page = next)"
       />
     </template>
+
+    <ConfirmDialog
+      :open="Boolean(yetkiOnayi)"
+      :busy="busy"
+      :title="yetkiOnayi?.revoke ? 'Sistem yöneticiliği alınsın mı?' : 'Sistem yöneticisi yapılsın mı?'"
+      :message="yetkiOnayi?.revoke
+        ? `${auth.user?.fullName} olarak ${yetkiOnayi?.user.fullName} (${yetkiOnayi?.user.email}) kullanıcısının sistem yöneticisi yetkisini alıyorsunuz. Yönetim paneline erişimi kalkacak.`
+        : `${auth.user?.fullName} olarak ${yetkiOnayi?.user.fullName} (${yetkiOnayi?.user.email}) kullanıcısına sistem yöneticisi yetkisi veriyorsunuz. Tüm verilere ve yönetim işlemlerine erişebilecek.`"
+      :tone="yetkiOnayi?.revoke ? 'primary' : 'danger'"
+      :confirm-label="yetkiOnayi?.revoke ? 'Yetkiyi al' : 'Yönetici yap'"
+      @confirm="toggleAdmin"
+      @cancel="yetkiOnayi = null"
+    />
 
     <ConfirmDialog
       :open="Boolean(pending)"
