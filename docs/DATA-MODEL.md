@@ -163,7 +163,8 @@ Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). G�
 ## İndeksler
 
 Sorgu desenlerine göre: sipariş listeleri `(user_id, placed_at DESC)` ve
-`(store_id, created_at DESC)`, takip `(order_number, tracking_code_hash)`, vitrin
+`(store_id, created_at DESC)`, takip `(order_number, tracking_code_hash)` (açık kod ayrıca
+`orders.tracking_code_enc` sütununda AES-256-GCM ile şifreli durur; eski siparişlerde NULL), vitrin
 `(status, created_at DESC)` ve `price_cents`, süresi dolan siparişler `(status, created_at)`,
 outbox için yalnızca yayınlanmamışları kapsayan kısmi indeks, bildirimler için
 `(scope, scope_id, created_at DESC)` ve yalnızca okunmamışları kapsayan kısmi indeks — zilin

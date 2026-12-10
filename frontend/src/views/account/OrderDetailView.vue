@@ -10,6 +10,7 @@ import OrderPackages from "../../components/OrderPackages.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import KopyaliDeger from "../../components/KopyaliDeger.vue";
 import IadeTalebiFormu from "../../components/IadeTalebiFormu.vue";
 import GarantiTalebiFormu from "../../components/GarantiTalebiFormu.vue";
 
@@ -118,6 +119,12 @@ onMounted(load);
           <p v-if="order.shippingAddress.postalCode">{{ order.shippingAddress.postalCode }}</p>
           <p class="mt-2">{{ order.shippingAddress.phone }}</p>
         </address>
+
+        <template v-if="order.trackingCode">
+          <hr class="my-4 border-ink-200" />
+          <KopyaliDeger etiket="Sipariş takip kodu" :deger="order.trackingCode" />
+          <p class="mt-1 text-xs text-ink-500">Sipariş takip sayfasında sipariş numaranızla birlikte kullanılır.</p>
+        </template>
 
         <template v-if="order.note">
           <hr class="my-4 border-ink-200" />

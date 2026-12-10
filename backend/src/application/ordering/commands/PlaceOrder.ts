@@ -215,6 +215,7 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
         id: this.ids.uuid(),
         orderNumber: await repos.orders.nextOrderNumber(),
         trackingCodeHash: this.opaqueTokens.hash(trackingCode),
+        trackingCode,
         placedAt: this.clock.now(),
         // Sipariş anının komisyon oranı (sonradan değişse de bu siparişin hakedişi değişmez).
         commissionBps: this.platformCommissionBps,

@@ -6413,3 +6413,46 @@ test("giriş kodu yeniden gönderilir: yeni kod gelir, eski kod ölür, deneme s
   assert.equal(gec.status, 200, "yeniden gönderilen kodla giriş yapılır");
   assert.equal(gec.data.user.email, email);
 });
+
+/* ------------------------------------------------ takip kodu kalıcılığı */
+
+test("takip kodu şifreli saklanır; geçmişte ve detayda aynı kalır; takip sorgusu bulur", opts, async () => {
+  const product = await firstProduct(2);
+  const buyer = new Client(app.base);
+  await buyer.signIn("musteri@donanex.test", DEMO_PASSWORD);
+  await buyer.post("/api/cart/items", { productId: product.id, quantity: 1 });
+  const order = await buyer.post("/api/orders", checkout());
+  const { orderId, orderNumber, trackingCode } = order.data;
+  assert.match(trackingCode, /^[a-f0-9]{64}$/);
+
+  // Veritabanı: açık kod yok (şifreli), özet de yerinde.
+  const kayit = await app.pool.query("SELECT tracking_code_enc, tracking_code_hash FROM orders WHERE id = $1", [orderId]);
+  assert.ok(String(kayit.rows[0].tracking_code_enc).startsWith("enc:"), "kod şifreli saklanır");
+  assert.ok(!String(kayit.rows[0].tracking_code_enc).includes(trackingCode));
+  assert.match(kayit.rows[0].tracking_code_hash, /^[a-f0-9]{64}$/);
+
+  // Detay (kimlik ve numara ile) ve geçmiş aynı kodu verir; tekrar okununca değişmez.
+  for (let i = 0; i < 2; i++) {
+    assert.equal((await buyer.get(`/api/me/orders/${orderId}`)).data.trackingCode, trackingCode);
+    assert.equal((await buyer.get(`/api/me/orders/${orderNumber}`)).data.trackingCode, trackingCode);
+    const liste = await buyer.get("/api/me/orders?pageSize=50");
+    assert.equal(liste.data.items.find((o: { id: string }) => o.id === orderId).trackingCode, trackingCode);
+  }
+  assert.equal("trackingCodeEnc" in (await buyer.get(`/api/me/orders/${orderId}`)).data, false);
+
+  // Takip sayfası: kodla bulunur; yapıştırmadan gelen boşluk/büyük harf bozmaz; yanıtta kod dönmez.
+  const bulunan = await anon.post("/api/orders/track", { orderNumber, trackingCode });
+  assert.equal(bulunan.status, 200);
+  assert.equal(bulunan.data.orderNumber, orderNumber);
+  assert.equal("trackingCode" in bulunan.data, false);
+  const bozuk = await anon.post("/api/orders/track", {
+    orderNumber: ` ${orderNumber.toLowerCase()} `,
+    trackingCode: ` ${trackingCode.toUpperCase().slice(0, 32)}\n${trackingCode.toUpperCase().slice(32)} `
+  });
+  assert.equal(bozuk.status, 200, "boşluklu/büyük harfli kopya yine bulunur");
+
+  // Eski sipariş (açık kod hiç saklanmamış): kayıt durur, takip özetle sürer, kod gösterilmez.
+  await app.pool.query("UPDATE orders SET tracking_code_enc = NULL WHERE id = $1", [orderId]);
+  assert.equal((await buyer.get(`/api/me/orders/${orderId}`)).data.trackingCode, null);
+  assert.equal((await anon.post("/api/orders/track", { orderNumber, trackingCode })).status, 200);
+});
