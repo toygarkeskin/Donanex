@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
@@ -16,14 +17,18 @@ const toast = useToastStore();
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const filters = reactive({ q: "", status: route.query.durum || "", page: 1 });
 const pending = ref(null);
 const busy = ref(false);
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/admin/stores${query(filters)}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Mağazalar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -77,6 +82,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="4" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <EmptyState v-else-if="!result.items.length" title="Mağaza bulunamadı" icon="magaza" />
 
     <template v-else>

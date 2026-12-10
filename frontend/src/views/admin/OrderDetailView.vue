@@ -7,22 +7,31 @@ import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import OrderPackages from "../../components/OrderPackages.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 
 const route = useRoute();
 const order = ref(null);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     order.value = await api.get(`/admin/orders/${route.params.orderNo}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Sipariş yüklenemedi.";
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(load);
 </script>
 
 <template>
   <LoadingBlock v-if="loading" :rows="4" />
+  <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
   <div v-else-if="order">
     <PageHeader :title="order.orderNumber" :description="formatDate(order.placedAt)">

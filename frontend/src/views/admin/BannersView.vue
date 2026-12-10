@@ -5,6 +5,7 @@ import { useToastStore } from "../../stores/toast";
 import { useAuthStore } from "../../stores/auth";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import FormField from "../../components/FormField.vue";
 
@@ -23,6 +24,7 @@ const yayinlayabilir = computed(() => auth.roles.includes("SYSTEM_ADMIN"));
 const adimlar = (durum) => ADIMLAR[durum].filter(([hedef]) => hedef !== "published" || yayinlayabilir.value);
 const items = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const uploading = ref("");
 const editing = ref(null); // null = liste; "yeni" ya da banner kaydı
@@ -68,8 +70,11 @@ const goster = (iso) => (iso ? new Date(iso).toLocaleString("tr-TR") : "");
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     items.value = (await api.get("/admin/banners")).items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Bannerlar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -279,6 +284,8 @@ onMounted(load);
     </form>
 
     <LoadingBlock v-else-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <EmptyState v-else-if="!items.length" title="Henüz banner yok" description="Banner yayına alınana kadar ana sayfa kategori tabanlı kaydırıcıyı gösterir." />
     <ul v-else class="mt-4 space-y-3">
       <li v-for="b in items" :key="b.id" class="card flex flex-wrap items-center gap-4 p-4">

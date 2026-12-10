@@ -5,6 +5,7 @@ import { useToastStore } from "../../stores/toast";
 import { varsayilanFooter, footerYukle } from "../../lib/footerAyari";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
@@ -17,6 +18,7 @@ import AlertBox from "../../components/AlertBox.vue";
  */
 const toast = useToastStore();
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const kayitVar = ref(false);
 const gecmis = ref([]);
@@ -45,6 +47,7 @@ function doldur(veri) {
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const { setting, revisions } = await api.get("/admin/site-settings/footer");
     gecmis.value = revisions;
@@ -57,6 +60,8 @@ async function load() {
       doldur(varsayilanFooter());
       Object.assign(form, { status: "draft", version: 0 });
     }
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Site ayarı yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -108,6 +113,7 @@ onMounted(load);
   <div>
     <PageHeader title="Footer" description="Alt bilgi bağlantıları, güven şeridi, iletişim ve sosyal medya." />
     <LoadingBlock v-if="loading" :rows="6" />
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <form v-else class="card mt-4 max-w-3xl space-y-6 p-5" @submit.prevent="kaydet">
       <p class="text-sm text-ink-600">
         Durum: <strong>{{ DURUM[kayitVar ? form.status : "default"] }}</strong>

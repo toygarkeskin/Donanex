@@ -7,6 +7,7 @@ import { bolumleriMetneCevir } from "../../lib/sayfaMetni";
 import { sssAyristir, sssMetneCevir } from "../../lib/sssMetni";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
@@ -20,6 +21,7 @@ import AlertBox from "../../components/AlertBox.vue";
 const toast = useToastStore();
 const items = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const editing = ref(null); // null = liste; { slug }
 const gecmis = ref([]);
@@ -68,8 +70,11 @@ async function yeniSayfa() {
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     items.value = (await api.get("/admin/pages")).items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Sayfalar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -227,6 +232,8 @@ onMounted(load);
     </form>
 
     <LoadingBlock v-else-if="loading" :rows="5" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <div v-else class="table-wrap mt-4">
       <table class="table">
         <thead>

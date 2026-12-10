@@ -5,6 +5,7 @@ import { useToastStore } from "../../stores/toast";
 import { varsayilanMenu, menuYukle } from "../../lib/footerAyari";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
@@ -15,6 +16,7 @@ import AlertBox from "../../components/AlertBox.vue";
  */
 const toast = useToastStore();
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const kayitVar = ref(false);
 const gecmis = ref([]);
@@ -32,12 +34,15 @@ const kopya = (o) => JSON.parse(JSON.stringify(o));
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const { setting, revisions } = await api.get("/admin/site-settings/header");
     gecmis.value = revisions;
     kayitVar.value = setting.version > 0;
     form.links = kopya(kayitVar.value ? setting.data.links : varsayilanMenu().links);
     Object.assign(form, kayitVar.value ? { status: setting.status, version: setting.version } : { status: "draft", version: 0 });
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Üst menü yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -75,6 +80,7 @@ onMounted(load);
   <div>
     <PageHeader title="Üst menü" description="Sitenin üstündeki ve telefondaki açılır menünün bağlantıları." />
     <LoadingBlock v-if="loading" :rows="4" />
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="kaydet">
       <p class="text-sm text-ink-600">
         Durum: <strong>{{ DURUM[kayitVar ? form.status : "default"] }}</strong>
