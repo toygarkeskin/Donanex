@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
 import { money, formatDate, PACKAGE_STATUS } from "../../lib/format";
@@ -96,7 +96,16 @@ onMounted(load);
               class="cursor-pointer hover:bg-ink-50"
               @click="router.push({ name: 'store-order', params: { ...magazaParams, orderNo: pkg.orderNumber } })"
             >
-              <td class="font-medium text-ink-800">{{ pkg.orderNumber }}</td>
+              <!-- Gerçek bağlantı: klavye ve ekran okuyucu için; satırın fare tıklaması duruyor (.stop çift yönlendirmeyi önler). -->
+              <td class="font-medium text-ink-800">
+                <RouterLink
+                  :to="{ name: 'store-order', params: { ...magazaParams, orderNo: pkg.orderNumber } }"
+                  class="hover:underline focus-visible:underline"
+                  @click.stop
+                >
+                  {{ pkg.orderNumber }}
+                </RouterLink>
+              </td>
               <td>{{ pkg.customerName }}</td>
               <td class="max-w-xs">
                 <p v-for="item in pkg.items.slice(0, 2)" :key="item.productId" class="truncate text-xs text-ink-600">

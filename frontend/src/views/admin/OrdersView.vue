@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api, query } from "../../lib/api";
 import { money, formatDate, ORDER_STATUS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
@@ -99,7 +99,17 @@ onMounted(load);
               class="cursor-pointer hover:bg-ink-50"
               @click="router.push({ name: 'admin-order', params: { orderNo: order.orderNumber } })"
             >
-              <td class="font-medium text-ink-800">{{ order.orderNumber }}</td>
+              <!-- Gerçek bağlantı: klavyeyle (Tab/Enter) ve ekran okuyucuyla da açılır. Satırın fare tıklaması
+                   duruyor; .stop, bağlantıya basınca satırın da ayrıca yönlendirmesini engeller. -->
+              <td class="font-medium text-ink-800">
+                <RouterLink
+                  :to="{ name: 'admin-order', params: { orderNo: order.orderNumber } }"
+                  class="hover:underline focus-visible:underline"
+                  @click.stop
+                >
+                  {{ order.orderNumber }}
+                </RouterLink>
+              </td>
               <td>
                 <p class="text-sm">{{ order.customerName }}</p>
                 <p class="text-xs text-ink-500">

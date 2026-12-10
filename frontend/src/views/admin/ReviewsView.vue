@@ -106,7 +106,16 @@ onMounted(load);
           >
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <YildizPuan :puan="yorum.rating" :boyut="14" />
-              <span class="text-sm font-semibold text-ink-800">{{ yorum.authorName }}</span>
+              <!-- Gerçek düğme: klavye ve ekran okuyucu için; kartın fare tıklaması duruyor (.stop çift işlemi önler). -->
+              <button
+                type="button"
+                class="text-sm font-semibold text-ink-800 hover:underline focus-visible:underline"
+                :aria-label="`Yorumu incele: ${yorum.authorName}`"
+                :aria-current="selected?.id === yorum.id ? 'true' : undefined"
+                @click.stop="sec(yorum)"
+              >
+                {{ yorum.authorName }}
+              </button>
               <span class="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-semibold text-ink-700">
                 {{ DURUMLAR[yorum.status] || yorum.status }}
               </span>

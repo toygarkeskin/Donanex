@@ -357,3 +357,16 @@ describe("Mağaza: CSV ile ürün aktarma", () => {
     expect(w.findAll("tbody tr")).toHaveLength(1);
   });
 });
+
+describe("Mağaza talepleri: klavye erişimi", () => {
+  it("talep konusu gerçek bir düğmedir: tıklamak ayrıntıyı bir kez açar ve satırı işaretler", async () => {
+    const { w } = await talepler();
+    const konu = w.find("tbody tr button");
+    expect(konu.text()).toBe("Kargom gelmedi");
+    expect(konu.attributes("aria-current")).toBeUndefined();
+    await konu.trigger("click");
+    await flushPromises();
+    expect(api.get.mock.calls.filter(([y]) => y === "/stores/m1/tickets/t1")).toHaveLength(1);
+    expect(w.find("tbody tr button").attributes("aria-current")).toBe("true");
+  });
+});

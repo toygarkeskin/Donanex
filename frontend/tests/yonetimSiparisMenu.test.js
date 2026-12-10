@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { flushPromises } from "@vue/test-utils";
+import { RouterLink } from "vue-router";
 
 vi.mock("../src/lib/api", async (orijinal) => {
   const gercek = await orijinal();
@@ -57,6 +58,16 @@ describe("Yönetici: siparişler", () => {
     const { w, yonlendirici } = await siparisler();
     await w.find("tbody tr").trigger("click");
     expect(yonlendirici.push).toHaveBeenCalledWith({ name: "admin-order", params: { orderNo: "DX-501" } });
+  });
+
+  it("sipariş numarası gerçek bir bağlantıdır (klavyeyle açılır); ona basınca satır ayrıca yönlendirmez", async () => {
+    const { w, yonlendirici } = await siparisler();
+    const bag = w.findAllComponents(RouterLink).find((b) => b.text() === "DX-501");
+    expect(bag).toBeTruthy();
+    expect(bag.props("to")).toEqual({ name: "admin-order", params: { orderNo: "DX-501" } });
+    await bag.trigger("click");
+    // .stop olmasaydı satırın tıklaması da çalışıp router.push çağırırdı (çift yönlendirme).
+    expect(yonlendirici.push).not.toHaveBeenCalled();
   });
 
   it("sipariş yoksa boş durum çıkar", async () => {

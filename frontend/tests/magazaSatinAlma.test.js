@@ -284,3 +284,14 @@ describe("PurchaseOrdersView: sipariş formu", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 });
+
+describe("PurchaseOrdersView: klavye erişimi", () => {
+  it("sipariş numarası gerçek bir düğmedir: tıklamak ayrıntıyı bir kez açar", async () => {
+    const { w } = await sayfa();
+    const no = w.find("tbody tr button");
+    expect(no.text()).toBe("SA-001");
+    await no.trigger("click");
+    await flushPromises();
+    expect(api.get.mock.calls.filter(([y]) => y === "/stores/m1/purchase-orders/o1")).toHaveLength(1);
+  });
+});
