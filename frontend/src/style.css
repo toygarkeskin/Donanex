@@ -405,6 +405,23 @@ main > *:nth-child(n + 4) {
   animation-delay: 0.18s;
 }
 
+/* Telefon alt gezinme: etkin sekmenin üstünde ince marka çizgisi belirir. */
+.alt-sekme::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--color-brand-600);
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), left 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.alt-sekme-aktif::before {
+  left: 25%;
+  width: 50%;
+}
+
 /* Panelde kenar menü perdesi yumuşak belirir. */
 @keyframes perde-giris {
   from {
