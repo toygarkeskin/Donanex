@@ -9,6 +9,7 @@ import KarsilamaKarti from "../../components/KarsilamaKarti.vue";
 import StatCard from "../../components/StatCard.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import CizgiGrafik from "../../components/CizgiGrafik.vue";
 
@@ -17,10 +18,12 @@ const summary = ref(null);
 const store = ref(null);
 const recent = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const olcut = ref("orders");
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const kimlik = storeId.value;
     const [dashboard, storeInfo, orders] = await Promise.all([
@@ -31,6 +34,8 @@ async function load() {
     summary.value = dashboard;
     store.value = storeInfo;
     recent.value = orders.items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Panel yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -66,6 +71,7 @@ const bicim = (deger) => (olcut.value === "revenue" ? money(deger) : `${deger} p
     </AlertBox>
 
     <LoadingBlock v-if="loading" :rows="3" />
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <template v-else-if="summary">
       <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

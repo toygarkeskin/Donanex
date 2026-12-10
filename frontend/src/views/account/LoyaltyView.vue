@@ -5,6 +5,7 @@ import { formatDate } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 
 /*
  * Puanlarım: teslim edilen siparişin ödenen net tutarının her 10 TL'si 1 puan.
@@ -14,20 +15,28 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 const ETIKET = { earned: "Kazanıldı", reversed: "Geri alındı", spent: "Harcandı", restored: "Geri verildi" };
 const veri = ref({ balance: 0, items: [] });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     veri.value = await api.get("/me/loyalty");
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Puanlarınız yüklenemedi.";
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(load);
 </script>
 
 <template>
   <div>
     <PageHeader title="Puanlarım" description="Teslim edilen siparişlerinizde her 10 TL için 1 puan kazanırsınız; iade edilen tutarın puanı geri alınır." />
     <LoadingBlock v-if="loading" :rows="2" />
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <template v-else>
       <div class="card p-5">
         <p class="text-sm text-ink-500">Puan bakiyeniz</p>

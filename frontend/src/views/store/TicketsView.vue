@@ -7,6 +7,7 @@ import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import FormField from "../../components/FormField.vue";
@@ -18,6 +19,7 @@ const toast = useToastStore();
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const filters = reactive({ q: "", status: "", priority: "", page: 1 });
 const selected = ref(null);
 const reply = reactive({ body: "", status: "answered", priority: "normal" });
@@ -27,8 +29,11 @@ const base = () => `/stores/${storeId.value}/tickets`;
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`${base()}${query(filters)}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Destek talepleri yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -124,6 +129,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <EmptyState v-else-if="!result.items.length" title="Destek talebi yok" icon="destek" />
 
     <!--

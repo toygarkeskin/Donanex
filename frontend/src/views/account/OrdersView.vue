@@ -7,18 +7,23 @@ import PageHeader from "../../components/PageHeader.vue";
 import ProductImage from "../../components/ProductImage.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import KopyaliDeger from "../../components/KopyaliDeger.vue";
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const page = ref(1);
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/me/orders${query({ page: page.value, pageSize: 10 })}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Siparişleriniz yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -32,6 +37,8 @@ onMounted(load);
     <PageHeader title="Siparişlerim" />
 
     <LoadingBlock v-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState
       v-else-if="!result.items.length"

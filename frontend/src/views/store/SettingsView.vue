@@ -9,6 +9,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AlertBox from "../../components/AlertBox.vue";
 
 const { id: storeId } = useMagaza();
@@ -17,11 +18,13 @@ const toast = useToastStore();
 
 const store = ref(null);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const form = reactive({ name: "", description: "", contactEmail: "", phone: "" });
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     store.value = await api.get(`/stores/${storeId.value}`);
     Object.assign(form, {
@@ -30,6 +33,8 @@ async function load() {
       contactEmail: store.value.contactEmail,
       phone: store.value.phone
     });
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Mağaza ayarları yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -101,6 +106,8 @@ onMounted(load);
     <PageHeader title="Mağaza ayarları" description="Müşterilerin gördüğü bilgiler." />
 
     <LoadingBlock v-if="loading" :rows="3" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <template v-else-if="store">
       <div class="card mb-6 flex flex-wrap items-center justify-between gap-3 p-5">

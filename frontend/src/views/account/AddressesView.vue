@@ -6,12 +6,14 @@ import PageHeader from "../../components/PageHeader.vue";
 import FormField from "../../components/FormField.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
 const toast = useToastStore();
 
 const addresses = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const editing = ref(null);
 const saving = ref(false);
 const removing = ref(null);
@@ -21,8 +23,11 @@ const form = reactive(blank());
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     addresses.value = (await api.get("/me/addresses")).items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Adresleriniz yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -79,6 +84,8 @@ onMounted(load);
     </PageHeader>
 
     <LoadingBlock v-if="loading" :rows="2" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState
       v-else-if="!addresses.length && !editing"

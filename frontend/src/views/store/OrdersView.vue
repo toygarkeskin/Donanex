@@ -7,6 +7,7 @@ import { money, formatDate, PACKAGE_STATUS } from "../../lib/format";
 import PageHeader from "../../components/PageHeader.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 
@@ -15,12 +16,16 @@ const router = useRouter();
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const filters = reactive({ q: "", status: "", from: "", to: "", page: 1 });
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     result.value = await api.get(`/stores/${storeId.value}/orders${query(filters)}`);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Siparişler yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -66,6 +71,8 @@ onMounted(load);
     </div>
 
     <LoadingBlock v-if="loading" :rows="4" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <EmptyState v-else-if="!result.items.length" title="Sipariş bulunamadı" icon="kargo" />
 

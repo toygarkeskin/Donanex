@@ -8,12 +8,14 @@ import KarsilamaKarti from "../../components/KarsilamaKarti.vue";
 import StatCard from "../../components/StatCard.vue";
 import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import CizgiGrafik from "../../components/CizgiGrafik.vue";
 
 const summary = ref(null);
 const recent = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 
 /*
  * Ölçüt değiştiğinde SUNUCUYA GİDİLMİYOR: on dört günlük seri hem sipariş
@@ -21,7 +23,9 @@ const loading = ref(true);
  */
 const olcut = ref("orders");
 
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const [dashboard, orders] = await Promise.all([
       api.get("/admin/dashboard"),
@@ -29,10 +33,14 @@ onMounted(async () => {
     ]);
     summary.value = dashboard;
     recent.value = orders.items ?? [];
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Özet yüklenemedi.";
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(load);
 
 const gunler = computed(() => summary.value?.last14Days ?? []);
 const grafikSerisi = computed(() => seri(gunler.value, olcut.value));
@@ -57,6 +65,7 @@ const bicim = (deger) => (olcut.value === "revenue" ? money(deger) : `${deger} s
     </KarsilamaKarti>
 
     <LoadingBlock v-if="loading" :rows="3" />
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
 
     <template v-else-if="summary">
       <AlertBox v-if="summary.pendingStores > 0" tone="warn" class="mb-6" title="Onay bekleyen mağaza var">

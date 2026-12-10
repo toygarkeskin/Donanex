@@ -4,6 +4,7 @@ import { api } from "../../lib/api";
 import { useToastStore } from "../../stores/toast";
 import PageHeader from "../../components/PageHeader.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import FormField from "../../components/FormField.vue";
 import BrandAvatar from "../../components/BrandAvatar.vue";
@@ -17,6 +18,7 @@ import BrandAvatar from "../../components/BrandAvatar.vue";
 const toast = useToastStore();
 const items = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const saving = ref(false);
 const uploading = ref(false);
 const editing = ref(null); // null = liste; "yeni" ya da marka kaydı
@@ -24,8 +26,11 @@ const form = reactive({ name: "", description: "", logoUrl: "", verified: false,
 
 async function load() {
   loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     items.value = (await api.get("/admin/brands")).items;
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Markalar yüklenemedi.";
   } finally {
     loading.value = false;
   }
@@ -141,6 +146,8 @@ onMounted(load);
     </form>
 
     <LoadingBlock v-else-if="loading" :rows="4" />
+
+    <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
     <EmptyState v-else-if="!items.length" title="Henüz marka yok" />
     <div v-else class="table-wrap mt-4">
       <table class="table">

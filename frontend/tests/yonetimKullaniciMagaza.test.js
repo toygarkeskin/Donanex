@@ -73,16 +73,50 @@ describe("Yönetici: kullanıcılar", () => {
     expect(satirDugme(w, 1, "Askıya al")).toBeUndefined();
   });
 
-  it("yönetici yapma ve alma SYSTEM_ADMIN rolüyle revoke bayrağını doğru yollar", async () => {
-    const { w } = await kullanicilar([KULLANICI({ id: "a" }), KULLANICI({ id: "b", roles: [{ roleCode: "SYSTEM_ADMIN" }] })]);
+  it("yönetici yapma onay ister: kim kime hangi yetkiyi veriyor yazar, onaylanmadan rol çağrısı gitmez", async () => {
+    const { w } = await kullanicilar([KULLANICI({ id: "a" })]);
     api.post.mockResolvedValue({ message: "Rol güncellendi." });
     await satirDugme(w, 0, "Yönetici yap").trigger("click");
     await flushPromises();
-    expect(api.post).toHaveBeenLastCalledWith("/admin/users/a/roles", { roleCode: "SYSTEM_ADMIN", revoke: false });
-    await satirDugme(w, 1, "Yöneticiliği al").trigger("click");
+    expect(api.post).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Sistem yöneticisi yapılsın mı?");
+    expect(document.body.textContent).toContain("Yönetici olarak Ali Veli (ali@x.test) kullanıcısına sistem yöneticisi yetkisi veriyorsunuz");
+    onayDugmesi("Yönetici yap").click();
     await flushPromises();
-    expect(api.post).toHaveBeenLastCalledWith("/admin/users/b/roles", { roleCode: "SYSTEM_ADMIN", revoke: true });
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/admin/users/a/roles", { roleCode: "SYSTEM_ADMIN", revoke: false });
     expect(toasts()).toContain("Rol güncellendi.");
+    expect(document.body.textContent).not.toContain("Sistem yöneticisi yapılsın mı?");
+  });
+
+  it("yöneticiliği alma da onay ister; vazgeçilirse rol çağrısı gitmez", async () => {
+    const { w } = await kullanicilar([KULLANICI({ id: "b", roles: [{ roleCode: "SYSTEM_ADMIN" }] })]);
+    api.post.mockResolvedValue({ message: "Rol güncellendi." });
+    await satirDugme(w, 0, "Yöneticiliği al").trigger("click");
+    await flushPromises();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Sistem yöneticiliği alınsın mı?");
+    expect(document.body.textContent).toContain("Yönetici olarak Ali Veli (ali@x.test) kullanıcısının sistem yöneticisi yetkisini alıyorsunuz");
+    onayDugmesi("Vazgeç").click();
+    await flushPromises();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("Sistem yöneticiliği alınsın mı?");
+
+    await satirDugme(w, 0, "Yöneticiliği al").trigger("click");
+    await flushPromises();
+    onayDugmesi("Yetkiyi al").click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith("/admin/users/b/roles", { roleCode: "SYSTEM_ADMIN", revoke: true });
+  });
+
+  it("yetki değişikliği sunucuda reddedilirse bildirim çıkar", async () => {
+    const { w } = await kullanicilar([KULLANICI({ id: "a" })]);
+    api.post.mockRejectedValue(new Error("Yetkiniz yok."));
+    await satirDugme(w, 0, "Yönetici yap").trigger("click");
+    await flushPromises();
+    onayDugmesi("Yönetici yap").click();
+    await flushPromises();
+    expect(toasts()).toContain("Yetkiniz yok.");
   });
 
   it("askıya alma önce onay ister; onaylanınca PATCH gider, vazgeçilince gitmez", async () => {

@@ -8,6 +8,7 @@ import ProductImage from "../../components/ProductImage.vue";
 import BrandAvatar from "../../components/BrandAvatar.vue";
 import YataySerit from "../../components/YataySerit.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
+import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { money } from "../../lib/format";
 import { useAuthStore } from "../../stores/auth";
@@ -21,6 +22,7 @@ const brands = ref([]);
 const bannerlar = ref([]);
 const seritler = ref([]);
 const loading = ref(true);
+const yuklemeHatasi = ref("");
 const urunSayisi = ref(0);
 const magazaSayisi = ref(0);
 
@@ -44,7 +46,9 @@ const ADIMLAR = [
  * kategoriler, markalar, mağazalar. Ürün satırı kaldı ama KISA — sayfanın
  * tamamı değil, bir parçası.
  */
-onMounted(async () => {
+async function load() {
+  loading.value = true;
+  yuklemeHatasi.value = "";
   try {
     const [latest, storeList, categoryList, brandList, bannerList, seritList] = await Promise.all([
       api.get("/products?pageSize=12"),
@@ -65,10 +69,14 @@ onMounted(async () => {
     // kullanıcıya verilmiş boş bir sözdür.
     categories.value = (categoryList.items ?? []).filter((k) => k.productCount > 0);
     brands.value = [...(brandList.items ?? [])].sort((a, b) => b.productCount - a.productCount);
+  } catch (e) {
+    yuklemeHatasi.value = e.message || "Ana sayfa yüklenemedi.";
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(load);
 </script>
 
 <template>
@@ -159,6 +167,7 @@ onMounted(async () => {
       </div>
 
       <LoadingBlock v-if="loading" :rows="2" />
+      <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
       <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
         <ProductCard v-for="(product, i) in products" :key="product.id" v-reveal="i % 6" :product="product" gorunum="vitrin" />
       </div>
