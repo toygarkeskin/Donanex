@@ -29,17 +29,18 @@ export class TrackOrderHandler implements Handler<TrackOrderQuery, Row> {
   }
 
   async handle({ orderNumber, trackingCode }: TrackOrderQuery): Promise<Row> {
-    if (typeof orderNumber !== "string" || !/^[A-Z0-9-]{6,30}$/.test(orderNumber.trim())) {
+    // Kopyalarken eklenen boşluk/satır sonu ve harf büyüklüğü farkı eşleşmeyi bozmasın:
+    // numara büyük harfe, kod (küçük harfli onaltılık) küçük harfe ve boşluksuza çevrilir.
+    const numara = typeof orderNumber === "string" ? orderNumber.trim().toUpperCase() : "";
+    if (!/^[A-Z0-9-]{6,30}$/.test(numara)) {
       throw new ValidationError("Sipariş numarası geçersiz.");
     }
-    if (!this.opaqueTokens.isWellFormed(trackingCode)) {
+    const kod = typeof trackingCode === "string" ? trackingCode.replace(/\s+/g, "").toLowerCase() : trackingCode;
+    if (!this.opaqueTokens.isWellFormed(kod)) {
       throw new ValidationError("Takip kodu geçersiz.");
     }
 
-    const order = await this.readModel.getByTrackingCode(
-      orderNumber.trim().toUpperCase(),
-      this.opaqueTokens.hash(trackingCode as string)
-    );
+    const order = await this.readModel.getByTrackingCode(numara, this.opaqueTokens.hash(kod));
     if (!order) throw new NotFoundError("Sipariş bulunamadı veya takip kodu yanlış.");
     return order;
   }

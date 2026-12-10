@@ -111,17 +111,23 @@ export class PgOrderReadModel implements OrderReadModel {
     return sonuc;
   }
 
+  /** Sahibine açık takip kodu: şifreli sütundan çözülür; eski siparişlerde yoktur (null). */
+  private kodlu(row: Row): Row {
+    const { trackingCodeEnc, ...rest } = row;
+    return { ...rest, trackingCode: this.cipher.decrypt(trackingCodeEnc ?? null, ALAN.ORDER_TRACKING_CODE) };
+  }
+
   async listForUser(userId: string, paging: ListFilters): Promise<Row> {
     const count = await this.db.query("SELECT COUNT(*)::int AS total FROM orders WHERE user_id = $1", [userId]);
     const { rows } = await this.db.query(
-      `SELECT ${SUMMARY}, ${PACKAGES} AS packages
+      `SELECT ${SUMMARY}, o.tracking_code_enc AS "trackingCodeEnc", ${PACKAGES} AS packages
        FROM orders o
        WHERE o.user_id = $1
        ORDER BY o.placed_at DESC
        LIMIT $2 OFFSET $3`,
       [userId, paging.limit, paging.offset]
     );
-    return paginate(rows, count.rows[0].total, paging);
+    return paginate(rows.map((r) => this.kodlu(r)), count.rows[0].total, paging);
   }
 
   /** Kullanıcı kimliği sorgunun parçası: başkasının siparişi dönmez. */
@@ -129,12 +135,14 @@ export class PgOrderReadModel implements OrderReadModel {
     const { rows } = await this.db.query(
       `SELECT ${SUMMARY}, o.shipping_address AS "shippingAddress", o.note,
               o.contact_email AS "contactEmail", o.contact_full_name AS "contactFullName",
-              o.contact_phone AS "contactPhone", ${PACKAGES} AS packages
+              o.contact_phone AS "contactPhone", o.tracking_code_enc AS "trackingCodeEnc",
+              ${PACKAGES} AS packages
        FROM orders o
        WHERE ${REFERANS("o.id")} AND o.user_id = $3`,
       [ref.id, ref.number, userId]
     );
-    return this.ac(rows[0]);
+    const satir = this.ac(rows[0]);
+    return satir ? this.kodlu(satir) : null;
   }
 
   /**

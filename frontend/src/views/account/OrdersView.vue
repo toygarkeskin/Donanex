@@ -9,6 +9,7 @@ import StatusBadge from "../../components/StatusBadge.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
+import KopyaliDeger from "../../components/KopyaliDeger.vue";
 
 const result = ref({ items: [], total: 0, page: 1, pages: 1 });
 const loading = ref(true);
@@ -42,11 +43,10 @@ onMounted(load);
     </EmptyState>
 
     <div v-else class="space-y-3">
+      <div v-for="order in result.items" :key="order.id" class="card p-4 transition hover:shadow-md">
       <RouterLink
-        v-for="order in result.items"
-        :key="order.id"
         :to="{ name: 'account-order', params: { orderNo: order.orderNumber } }"
-        class="card flex flex-wrap items-center gap-4 p-4 transition hover:shadow-md"
+        class="flex flex-wrap items-center gap-4"
       >
         <div class="min-w-40 flex-1">
           <p class="font-semibold text-ink-900">{{ order.orderNumber }}</p>
@@ -67,6 +67,8 @@ onMounted(load);
         <StatusBadge :map="ORDER_STATUS" :value="order.status" />
         <p class="w-28 text-right font-bold text-ink-900">{{ money(order.total) }}</p>
       </RouterLink>
+      <KopyaliDeger v-if="order.trackingCode" class="mt-3" etiket="Takip kodu" :deger="order.trackingCode" />
+      </div>
 
       <PaginationBar
         :page="result.page"

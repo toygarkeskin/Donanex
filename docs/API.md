@@ -109,7 +109,7 @@ birleştirilir: aynı ürün varsa adetler toplanır, stok sınırı aşılmaz.
 | `POST /api/orders` | — | Sipariş verir. Misafir ise `contact` + `shippingAddress` zorunlu; yanıtta **takip kodu** döner (bir kez) |
 | `POST /api/orders/:orderId/payment` | — ya da sahiplik | Ödemeyi işler. Misafir için `trackingCode` zorunlu |
 | `POST /api/me/orders/:orderId/cancel` | sahiplik | Hazırlığa alınmamış paketleri iptal eder (ödenmişse iade kaydı, stok bir kez iade); kargodaki paket için 409 |
-| `POST /api/orders/track` | — | `{ orderNumber, trackingCode }` ile misafir siparişi sorgular |
+| `POST /api/orders/track` | — | `{ orderNumber, trackingCode }` ile misafir siparişi sorgular. Numara büyük harfe, kod boşluksuz küçük harfe normalleştirilir; yanıtta kod dönmez |
 
 Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayılır.
 
@@ -139,7 +139,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `DELETE /api/me/favorites/:productId` | Çıkarır (`{ removed }`) |
 | `GET /api/me/data-export` | Kişisel veri dökümü (JSON, `attachment`, `Cache-Control: no-store`, 15 dakikada en fazla 5). Hesap ve roller, adresler, siparişler (teslimat bilgisi çözülmüş), iade, garanti, yorum, soru-cevap, destek talepleri, bildirimler, aktif sepet, oturumlar, passkey adları ve güvenlik olayları. Parola özeti, belirteç özetleri, passkey açık anahtarları ve kurtarma kodu özetleri **yer almaz**. Her indirme `user.data_exported` olarak denetime yazılır |
 | `GET/POST /api/me/addresses` · `PUT/DELETE /api/me/addresses/:addressId` | Adres defteri |
-| `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz |
+| `GET /api/me/orders` · `GET /api/me/orders/:siparis` | Sipariş geçmişi (sahiplik sorgunun parçası). `:siparis` ya iç kimlik ya da sipariş numarasıdır (`PZ-2026-001005`, büyük/küçük harf farketmez); aynı kural mağaza ve yönetim sipariş uçlarında da geçerli. Başka biçim 400 döner — serbest metin sorguya hiç ulaşmaz. Hem liste hem detay satırında sahibine özel `trackingCode` döner (şifreli sütundan çözülür; kodu açık saklanmamış eski siparişlerde `null`) |
 | `GET /api/me/tickets` · `GET /api/me/tickets/:ticketId` | Destek talepleri (ayrıntı ekleri de listeler) |
 | `POST /api/me/tickets/:ticketId/ekler` · `GET …/ekler/:ekId` | Talep eki: ham gövde (PNG/JPEG/WebP/PDF, en fazla 5 MB, talep başına 5), dosya adı `X-Dosya-Adi` başlığında URL kodlu. Tür baytlardan doğrulanır. İndirme `attachment` olarak, yalnızca talebi görebilene. Mağaza (`/api/stores/:storeId/tickets/:id/ekler`) ve yönetim (`/api/admin/tickets/:id/ekler`) için aynı uçlar var |
 | `GET /api/me/returns` · `POST /api/me/returns` | İade talepleri (aşağıda **İade**) |

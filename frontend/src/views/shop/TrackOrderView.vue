@@ -22,7 +22,8 @@ async function submit() {
   try {
     order.value = await api.post("/orders/track", {
       orderNumber: form.orderNumber.trim().toUpperCase(),
-      trackingCode: form.trackingCode.trim()
+      // Kopyalarken eklenen boşluk/satır sonu atılır; kod küçük harfli onaltılıktır.
+      trackingCode: form.trackingCode.replace(/\s+/g, "").toLowerCase()
     });
   } catch (requestError) {
     error.value = requestError.message;
@@ -58,7 +59,7 @@ onMounted(() => {
         <input id="orderNumber" v-model="form.orderNumber" type="text" class="field" required maxlength="30" />
       </FormField>
       <FormField id="trackingCode" label="Takip kodu" required hint="Sipariş sonrası size verilen uzun kod.">
-        <input id="trackingCode" v-model="form.trackingCode" type="text" class="field font-mono" required maxlength="64" />
+        <input id="trackingCode" v-model="form.trackingCode" type="text" class="field font-mono" required maxlength="100" autocomplete="off" spellcheck="false" />
       </FormField>
       <button type="submit" class="btn-primary" :disabled="loading">
         {{ loading ? "Sorgulanıyor…" : "Siparişi sorgula" }}

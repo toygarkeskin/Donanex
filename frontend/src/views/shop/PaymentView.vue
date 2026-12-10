@@ -7,6 +7,7 @@ import { useCartStore } from "../../stores/cart";
 import { useToastStore } from "../../stores/toast";
 import AlertBox from "../../components/AlertBox.vue";
 import PageHeader from "../../components/PageHeader.vue";
+import KopyaliDeger from "../../components/KopyaliDeger.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -17,7 +18,6 @@ const toast = useToastStore();
 const saved = ref(null);
 const result = ref(null);
 const processing = ref(false);
-const copied = ref(false);
 /** "simulated" (benzetim) ya da "iyzico" (gerçek ödeme formu); sunucu söyler. */
 const mod = ref(null);
 
@@ -45,6 +45,17 @@ const tekrarDenenebilir = computed(() => ["basarisiz", "hata"].includes(route.qu
 onMounted(async () => {
   const stored = sessionStorage.getItem(`donanex.order.${route.params.orderId}`);
   if (stored) saved.value = JSON.parse(stored);
+  else if (auth.isSignedIn) {
+    // Sekme yenilenmiş/yeni açılmış olabilir: hesap sahibi kodu sunucudan (şifreli kayıttan) alır.
+    try {
+      const siparis = await api.get(`/me/orders/${route.params.orderId}`);
+      if (siparis?.orderNumber) {
+        saved.value = { orderNumber: siparis.orderNumber, trackingCode: siparis.trackingCode ?? null };
+      }
+    } catch {
+      /* kod gösterilemez; ödeme akışı hesapla devam eder */
+    }
+  }
   cart.load().catch(() => {});
   try {
     mod.value = (await api.get("/payments/methods")).mode;
@@ -89,16 +100,6 @@ async function pay(outcome) {
     processing.value = false;
   }
 }
-
-async function copyCode() {
-  try {
-    await navigator.clipboard.writeText(saved.value.trackingCode);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 2500);
-  } catch {
-    toast.info("Kodu seçip kopyalayabilirsiniz.");
-  }
-}
 </script>
 
 <template>
@@ -115,18 +116,12 @@ async function copyCode() {
       <p class="font-semibold">{{ donus.metin }}</p>
     </AlertBox>
 
-    <div v-if="saved" class="card mt-6 p-5">
-      <h2 class="text-sm font-semibold uppercase tracking-wide text-ink-500">Sipariş takip kodunuz</h2>
-      <div class="mt-2 flex flex-wrap items-center gap-2">
-        <code class="flex-1 break-all rounded-lg bg-ink-100 px-3 py-2 font-mono text-sm">
-          {{ saved.trackingCode }}
-        </code>
-        <button type="button" class="btn-secondary" @click="copyCode">
-          {{ copied ? "Kopyalandı" : "Kopyala" }}
-        </button>
-      </div>
-      <p class="mt-2 text-xs text-ink-500">
-        Bu kodu saklayın. Üye değilseniz siparişinizi görmek için sipariş numarası ile birlikte gerekir.
+    <div v-if="saved" class="card mt-6 space-y-4 p-5">
+      <KopyaliDeger etiket="Sipariş numaranız" :deger="saved.orderNumber" dugme="Numarayı kopyala" hata="Numarayı seçip kopyalayabilirsiniz." />
+      <KopyaliDeger v-if="saved.trackingCode" etiket="Sipariş takip kodunuz" :deger="saved.trackingCode" />
+      <p class="text-xs text-ink-500">
+        Bu kodu saklayın. Siparişinizi sipariş takip sayfasında sipariş numaranız ve bu kodla sorgulayabilirsiniz;
+        üyeler kodu siparişlerim sayfasında da görür.
       </p>
     </div>
 

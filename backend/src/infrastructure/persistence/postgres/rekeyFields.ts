@@ -27,7 +27,8 @@ const SUTUNLAR: readonly Sutun[] = [
   { tablo: "user_addresses", sutun: "line", aad: ALAN.ADDRESS_LINE },
   { tablo: "user_addresses", sutun: "postal_code", aad: ALAN.ADDRESS_POSTAL },
   { tablo: "orders", sutun: "contact_phone", aad: ALAN.ORDER_PHONE },
-  { tablo: "orders", sutun: "shipping_address", aad: ALAN.ORDER_ADDRESS, json: true }
+  { tablo: "orders", sutun: "shipping_address", aad: ALAN.ORDER_ADDRESS, json: true },
+  { tablo: "orders", sutun: "tracking_code_enc", aad: ALAN.ORDER_TRACKING_CODE }
 ];
 
 const GRUP = 200;

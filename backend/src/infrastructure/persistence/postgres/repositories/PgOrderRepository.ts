@@ -47,8 +47,8 @@ export class PgOrderRepository implements OrderRepository {
       `INSERT INTO orders
          (id, order_number, user_id, contact_email, contact_full_name, contact_phone,
           shipping_address, note, total_cents, status, tracking_code_hash, placed_at, discount_cents,
-          loyalty_points_used, loyalty_discount_cents)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+          loyalty_points_used, loyalty_discount_cents, tracking_code_enc)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
        RETURNING id, order_number AS "orderNumber", status, total_cents AS "totalCents"`,
       [
         order.id,
@@ -65,7 +65,9 @@ export class PgOrderRepository implements OrderRepository {
         order.placedAt,
         order.discount?.cents ?? 0,
         order.loyaltyPoints ?? 0,
-        order.loyaltyDiscount?.cents ?? 0
+        order.loyaltyDiscount?.cents ?? 0,
+        // Açık kod yalnızca şifreli saklanır; özet (yukarıda) sorgu içindir.
+        this.cipher.encrypt(order.trackingCode ?? null, ALAN.ORDER_TRACKING_CODE)
       ]
     );
     const saved = rows[0];
