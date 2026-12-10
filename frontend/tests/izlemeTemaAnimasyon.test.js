@@ -322,6 +322,22 @@ describe("Kaydırınca belirme (v-reveal)", () => {
     expect(el.style.transitionDelay).toBe("");
   });
 
+  it("yukarı kaydırırken (öğe ekranın üstünden girerken) animasyonsuz gösterilir", async () => {
+    const v = await taze();
+    const yukari = document.createElement("div");
+    const asagi = document.createElement("div");
+    v.mounted(yukari, { value: 2 });
+    v.mounted(asagi, { value: 2 });
+    geriCagri([
+      { isIntersecting: true, target: yukari, boundingClientRect: { top: -40 } },
+      { isIntersecting: true, target: asagi, boundingClientRect: { top: 300 } }
+    ]);
+    expect(yukari.classList.contains("rv-aninda")).toBe(true);
+    expect(yukari.style.transitionDelay).toBe("");
+    expect(asagi.classList.contains("rv-aninda")).toBe(false);
+    expect(asagi.classList.contains("rv-in")).toBe(true);
+  });
+
   it("'hareketi azalt' tercihinde ya da gözlemci yoksa öğe hiç gizlenmez", async () => {
     const a = document.createElement("div");
     (await taze({ hareketAzalt: true })).mounted(a, { value: 1 });

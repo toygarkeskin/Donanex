@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../lib/reveal";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import AppIcon from "./AppIcon.vue";
@@ -55,6 +56,7 @@ const trendMetni = computed(() => {
 
 <template>
   <component
+    v-reveal
     :is="to ? RouterLink : 'article'"
     :to="to || undefined"
     class="card min-w-0 p-3.5 sm:p-5"

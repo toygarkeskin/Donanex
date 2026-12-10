@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../lib/reveal";
 import AppIcon from "./AppIcon.vue";
 
 /*
@@ -23,7 +24,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="card flex flex-col items-center gap-2 px-6 py-14 text-center">
+  <div v-reveal class="card flex flex-col items-center gap-2 px-6 py-14 text-center">
     <span class="flex size-12 items-center justify-center rounded-full bg-ink-100 text-ink-400" aria-hidden="true">
       <AppIcon :name="icon" :size="24" />
     </span>

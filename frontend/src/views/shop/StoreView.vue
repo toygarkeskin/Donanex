@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../../lib/reveal";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { api, query } from "../../lib/api";
@@ -63,7 +64,7 @@ onMounted(load);
     <LoadingBlock v-if="loading" :rows="3" />
     <EmptyState v-else-if="!result.items.length" title="Bu mağazada henüz ürün yok" icon="etiket" />
     <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
-      <ProductCard v-for="product in result.items" :key="product.id" :product="product" />
+      <ProductCard v-for="(product, i) in result.items" :key="product.id" v-reveal="i % 6" :product="product" />
     </div>
 
     <PaginationBar

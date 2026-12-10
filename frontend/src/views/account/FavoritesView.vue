@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../../lib/reveal";
 import { onMounted, ref } from "vue";
 import { api } from "../../lib/api";
 import { useFavoriStore } from "../../stores/favori";
@@ -38,7 +39,7 @@ onMounted(load);
       description="Bir ürünün üstündeki kalbe basarak buraya ekleyebilirsiniz."
     />
     <div v-else class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
-      <ProductCard v-for="u in gorunen()" :key="u.id" :product="u" />
+      <ProductCard v-for="(u, i) in gorunen()" :key="u.id" v-reveal="i % 6" :product="u" />
     </div>
   </div>
 </template>

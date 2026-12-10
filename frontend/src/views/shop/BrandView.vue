@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../../lib/reveal";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { api } from "../../lib/api";
@@ -141,7 +142,7 @@ watch(() => route.params.slug, yukle);
         icon="arama"
       />
       <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
-        <ProductCard v-for="urun in urunler" :key="urun.id" :product="urun" />
+        <ProductCard v-for="(urun, i) in urunler" :key="urun.id" v-reveal="i % 6" :product="urun" />
       </div>
     </section>
   </div>

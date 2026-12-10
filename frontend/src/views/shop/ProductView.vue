@@ -1,4 +1,5 @@
 <script setup>
+import { vReveal } from "../../lib/reveal";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { api } from "../../lib/api";
@@ -483,7 +484,7 @@ function varyantSec(eksen, deger) {
     <section v-if="benzerler.length" class="lg:col-span-2">
       <h2 class="pinli bolum-baslik mb-5">Benzer ürünler</h2>
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <ProductCard v-for="benzer in benzerler" :key="benzer.id" :product="benzer" />
+        <ProductCard v-for="(benzer, i) in benzerler" :key="benzer.id" v-reveal="i % 6" :product="benzer" />
       </div>
     </section>
   </div>
