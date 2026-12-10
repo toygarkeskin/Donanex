@@ -352,6 +352,21 @@ describe("Mağaza ürünleri", () => {
     expect(satirlar[1].find("span.text-amber-700").exists()).toBe(false);
   });
 
+  it("'Yayınla'ya art arda iki kez basılınca tek istek gider; sürerken düğme kapalı, bitince açılır", async () => {
+    const { w } = await liste([urun("p1", { status: "draft" })]);
+    let bitir;
+    api.patch.mockImplementation(() => new Promise((r) => { bitir = () => r({}); }));
+    const d = dugme(w, "Yayınla");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.patch).toHaveBeenCalledTimes(1);
+    expect(dugme(w, "Yayınla").element.disabled).toBe(true);
+    bitir();
+    await flushPromises();
+    expect(dugme(w, "Yayınla").element.disabled).toBe(false);
+  });
+
   it("taslak ürün yayına alınır, yayındaki ürün taslağa çekilir; liste yenilenir", async () => {
     api.patch.mockResolvedValue({});
     const { w, pinia } = await liste([urun("p1", { status: "draft" }), urun("p2")]);

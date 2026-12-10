@@ -126,7 +126,10 @@ async function kaydet() {
 const yeniTedarikci = reactive({ name: "", taxNumber: "", note: "", email: "" });
 const tedarikciHata = ref("");
 
+const tedarikciEkleniyor = ref(false);
 async function tedarikciEkle() {
+  if (tedarikciEkleniyor.value) return;
+  tedarikciEkleniyor.value = true;
   tedarikciHata.value = "";
   try {
     const t = await api.post(`/stores/${storeId.value}/suppliers`, {
@@ -141,16 +144,24 @@ async function tedarikciEkle() {
     if (!kabul.supplierId) kabul.supplierId = t.id;
   } catch (e) {
     tedarikciHata.value = e.message;
+  } finally {
+    tedarikciEkleniyor.value = false;
   }
 }
 
+/* Tedarikçi başına tek işlem: açıp kapama çift tıklamayla eski haline dönmesin. */
+const tedarikciDegisen = reactive({});
 async function tedarikciDurumu(t) {
+  if (tedarikciDegisen[t.id]) return;
+  tedarikciDegisen[t.id] = true;
   try {
     const r = await api.patch(`/stores/${storeId.value}/suppliers/${t.id}`, { active: !t.active });
     toast.success(r.message);
     await tedarikcileriYukle();
   } catch (e) {
     toast.error(e.message);
+  } finally {
+    delete tedarikciDegisen[t.id];
   }
 }
 
@@ -336,7 +347,7 @@ onMounted(() => Promise.all([kabulleriYukle(), tedarikcileriYukle()]));
             <input id="tNot" v-model="yeniTedarikci.note" type="text" class="field" maxlength="500" />
           </FormField>
         </div>
-        <button type="submit" class="btn-primary mt-4">Tedarikçiyi ekle</button>
+        <button type="submit" class="btn-primary mt-4" :disabled="tedarikciEkleniyor">Tedarikçiyi ekle</button>
       </form>
 
       <EmptyState v-if="!tedarikciler.length" title="Henüz tedarikçi yok" description="Mal kabul için önce tedarikçi ekleyin." icon="kullanicilar" />
@@ -352,7 +363,7 @@ onMounted(() => Promise.all([kabulleriYukle(), tedarikcileriYukle()]));
               <template v-if="t.lastReceiptAt"> · son {{ formatDate(t.lastReceiptAt) }}</template>
             </p>
           </div>
-          <button type="button" class="btn-secondary text-sm" @click="tedarikciDurumu(t)">
+          <button type="button" class="btn-secondary text-sm" :disabled="tedarikciDegisen[t.id]" @click="tedarikciDurumu(t)">
             {{ t.active ? "Pasife al" : "Etkinleştir" }}
           </button>
         </li>

@@ -179,3 +179,49 @@ describe("Risk incelemesi", () => {
     expect(w.find("textarea").exists()).toBe(true);
   });
 });
+
+describe("Sağlayıcı iadeleri: çift tıklama", () => {
+  const bekleyenPost = () => {
+    const o = {};
+    api.post.mockImplementation(() => new Promise((r) => { o.bitir = () => r({ message: "Tamam." }); }));
+    return o;
+  };
+
+  it("'Yeniden dene'ye art arda iki kez basılınca sağlayıcıya tek istek gider", async () => {
+    const { w } = await iadeler([IADE()]);
+    const bekle = bekleyenPost();
+    const d = dugme(w, "Yeniden dene");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    bekle.bitir();
+    await flushPromises();
+  });
+
+  it("'Tamamlandı işaretle'ye art arda iki kez basılınca tek istek gider", async () => {
+    const { w } = await iadeler([IADE({ status: "needs_review" })]);
+    const bekle = bekleyenPost();
+    const d = dugme(w, "Tamamlandı işaretle");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    bekle.bitir();
+    await flushPromises();
+  });
+
+  it("bir iadenin işlemi sürerken başka bir iade engellenmez (bayrak iade başına)", async () => {
+    const { w } = await iadeler([IADE({ refundId: "r1" }), IADE({ refundId: "r2", orderNumber: "DX-2" })]);
+    bekleyenPost();
+    const dugmeler = w.findAll("button").filter((b) => b.text() === "Yeniden dene");
+    expect(dugmeler).toHaveLength(2);
+    dugmeler[0].element.click();
+    dugmeler[1].element.click();
+    await flushPromises();
+    expect(api.post.mock.calls.map(([y]) => y).sort()).toEqual([
+      "/admin/provider-refunds/r1/retry",
+      "/admin/provider-refunds/r2/retry"
+    ]);
+  });
+});

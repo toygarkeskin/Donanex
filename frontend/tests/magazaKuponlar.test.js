@@ -198,3 +198,21 @@ describe("CouponsView: kupon oluşturma", () => {
     expect(w.find("button[type=submit]").attributes("disabled")).toBeUndefined();
   });
 });
+
+describe("CouponsView: çift tıklama", () => {
+  it("'Kapat'a art arda iki kez basılınca tek PATCH gider (kupon eski haline dönmez); sürerken düğme kapalı", async () => {
+    const { w } = await ekran([kupon({ active: true })]);
+    let bitir;
+    api.patch.mockImplementation(() => new Promise((r) => { bitir = () => r({ message: "Kupon kapatıldı." }); }));
+    const d = dugme(w, "Kapat");
+    // İki tıklama Vue düğmeyi kapatmadan önce, aynı senkron adımda: işlevin kendi koruması sınanır.
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.patch).toHaveBeenCalledTimes(1);
+    expect(dugme(w, "Kapat").element.disabled).toBe(true);
+    bitir();
+    await flushPromises();
+    expect(dugme(w, "Kapat").element.disabled).toBe(false);
+  });
+});

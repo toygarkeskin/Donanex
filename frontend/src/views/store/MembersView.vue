@@ -20,6 +20,7 @@ const yuklemeHatasi = ref("");
 const form = reactive({ email: "", roleCode: "STORE_STAFF" });
 const adding = ref(false);
 const removing = ref(null);
+const removeBusy = ref(false);
 
 async function load() {
   loading.value = true;
@@ -34,6 +35,7 @@ async function load() {
 }
 
 async function add() {
+  if (adding.value) return;
   adding.value = true;
   try {
     const result = await api.post(`/stores/${storeId.value}/members`, { ...form });
@@ -48,6 +50,9 @@ async function add() {
 }
 
 async function remove() {
+  // Onay penceresindeki "Çıkar" çift tıklanırsa ikinci istek, null'a dönmüş `removing` üzerinde patlardı.
+  if (removeBusy.value || !removing.value) return;
+  removeBusy.value = true;
   try {
     const result = await api.post(`/stores/${storeId.value}/members`, {
       userId: removing.value.id,
@@ -60,6 +65,7 @@ async function remove() {
     toast.error(error.message);
   } finally {
     removing.value = null;
+    removeBusy.value = false;
   }
 }
 
@@ -143,6 +149,7 @@ onMounted(load);
       title="Çalışan çıkarılsın mı?"
       :message="`${removing?.fullName} bu mağazadaki yetkisini kaybedecek.`"
       confirm-label="Çıkar"
+      :busy="removeBusy"
       @confirm="remove"
       @cancel="removing = null"
     />
