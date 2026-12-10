@@ -104,15 +104,15 @@ onMounted(() => cart.load().catch(() => {}));
         <article
           v-for="item in cart.items"
           :key="item.productId"
-          class="card flex flex-wrap items-center gap-4 p-4"
+          class="card flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4"
           :class="{ 'border-amber-400 bg-amber-400/10': !item.available }"
         >
-          <div v-if="item.imageUrl" class="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-urun">
+          <div v-if="item.imageUrl" class="h-20 w-20 shrink-0 sm:h-24 sm:w-24 overflow-hidden rounded-xl bg-urun">
             <ProductImage :src="item.imageUrl" :alt="item.name" padding="p-1.5" />
           </div>
-          <div v-else class="h-24 w-24 shrink-0 rounded-xl bg-ink-100" />
+          <div v-else class="h-20 w-20 shrink-0 rounded-xl bg-ink-100 sm:h-24 sm:w-24" />
 
-          <div class="min-w-50 flex-1">
+          <div class="min-w-40 flex-1 sm:min-w-50">
             <RouterLink
               v-if="item.slug"
               :to="{ name: 'product', params: { storeSlug: item.storeSlug, productSlug: item.slug } }"
@@ -153,7 +153,7 @@ onMounted(() => cart.load().catch(() => {}));
             </button>
           </div>
 
-          <p v-if="item.lineTotal" class="w-28 text-right text-sm font-bold text-ink-900">
+          <p v-if="item.lineTotal" class="ml-auto text-right text-sm font-bold text-ink-900 sm:w-28">
             {{ money(item.lineTotal) }}
           </p>
 
@@ -170,7 +170,7 @@ onMounted(() => cart.load().catch(() => {}));
         <button type="button" class="btn-ghost text-red-600" @click="confirmClear = true">Sepeti boşalt</button>
       </div>
 
-      <aside class="card h-fit p-5">
+      <aside class="card h-fit p-5 lg:sticky lg:top-36">
         <h2 class="text-base font-semibold text-ink-900">Sipariş özeti</h2>
         <dl class="mt-4 space-y-2 text-sm">
           <div class="flex justify-between">
@@ -231,7 +231,7 @@ onMounted(() => cart.load().catch(() => {}));
     -->
     <div
       v-if="cart.items.length"
-      class="fixed inset-x-0 bottom-16 z-30 border-t border-ink-200 bg-surface px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"
+      class="fixed inset-x-0 bottom-16 z-30 border-t border-ink-200/70 bg-surface/80 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       <div class="flex items-center gap-3">
         <div class="min-w-0">
