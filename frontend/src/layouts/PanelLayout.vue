@@ -236,8 +236,8 @@ async function signOut() {
       zemini ve soldaki şeritle belli olur. Geniş ekranda simgelere daraltılabilir.
     -->
     <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-200 bg-surface transition-[transform,width] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
-      :class="[sidebarOpen ? 'translate-x-0' : '', dar ? 'lg:w-[4.75rem]' : '']"
+      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-200 bg-surface transition-[transform,width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+      :class="[sidebarOpen ? 'translate-x-0 shadow-2xl' : '', dar ? 'lg:w-[4.75rem]' : '']"
     >
       <RouterLink
         :to="{ name: 'home' }"
@@ -262,7 +262,7 @@ async function signOut() {
             v-for="link in bolum.baglantilar"
             :key="link.name"
             :to="{ name: link.name, params: link.params }"
-            class="relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition"
+            class="relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition duration-200 active:scale-[0.98]"
             :class="[
               aktifMi(link) ? 'bg-brand-50 font-bold text-brand-700' : 'font-medium text-ink-600 hover:bg-ink-100 hover:text-ink-900',
               dar ? 'lg:justify-center lg:px-0' : ''
@@ -331,7 +331,7 @@ async function signOut() {
       </div>
     </aside>
 
-    <div v-if="sidebarOpen" class="fixed inset-0 z-30 bg-night/50 backdrop-blur-sm lg:hidden" @click="sidebarOpen = false" />
+    <div v-if="sidebarOpen" class="perde-giris fixed inset-0 z-30 bg-night/50 backdrop-blur-sm lg:hidden" @click="sidebarOpen = false" />
 
     <div class="flex min-w-0 flex-1 flex-col">
       <!--
@@ -343,7 +343,7 @@ async function signOut() {
         bildirim paneli telefonda BU başlığa göre konumlanıyor.
       -->
       <header
-        class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-ink-200 bg-surface/95 px-4 backdrop-blur lg:px-6"
+        class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-ink-200 bg-surface/80 px-4 backdrop-blur-xl lg:px-6"
       >
         <button
           type="button"
