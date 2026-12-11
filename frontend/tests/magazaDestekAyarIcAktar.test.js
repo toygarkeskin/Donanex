@@ -274,6 +274,16 @@ const ice = () => ac(ProductImportView, { params: P, kullanici: SAHIP });
 const aktar = (w) => w.findAll("button").find((b) => /ürünü aktar$/.test(b.text()));
 
 describe("Mağaza: CSV ile ürün aktarma", () => {
+  it("Vazgeç dosya girdisini de sıfırlar: aynı dosya yeniden seçilince change tetiklenebilsin", async () => {
+    const { w } = await ice();
+    await csvSec(w, "ad;fiyat\nA;10");
+    const yazilan = [];
+    Object.defineProperty(w.find("#csv").element, "value", { get: () => "", set: (v) => { yazilan.push(v); }, configurable: true });
+    await w.findAll("button").find((b) => b.text() === "Vazgeç").trigger("click");
+    expect(yazilan).toEqual([""]);
+    expect(w.text()).not.toContain("Seçilen dosya");
+  });
+
   it("geçerli dosya: satırlar hazır görünür, düğme adedi söyler; gönderimde yalnız dolu alanlar gider ve ürünlere dönülür", async () => {
     const { w, yonlendirici } = await ice();
     await csvSec(w, "ad;fiyat;stok;stok kodu;kategori;marka\nKlavye;1299,90;5;KB-1;Klavye;Logi\nFare;499.5;;;;");

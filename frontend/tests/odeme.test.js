@@ -34,7 +34,15 @@ async function doldur(w, ek = {}) {
   for (const [secici, deger] of Object.entries(alanlar)) await w.find(secici).setValue(deger);
 }
 
+const AUTOCOMPLETE = { "#city": "address-level1", "#district": "address-level2", "#postalCode": "postal-code", "#line": "street-address" };
+
 describe("CheckoutView: sipariş oluşturma", () => {
+  it("adres alanları tarayıcının otomatik doldurması için autocomplete taşır", async () => {
+    yanitla(api, { "/cart": SEPET });
+    const { w } = await ac(CheckoutView);
+    for (const [secici, deger] of Object.entries(AUTOCOMPLETE)) expect(w.find(secici).attributes("autocomplete")).toBe(deger);
+  });
+
   it("siparişi beklenen toplam, adres ve Idempotency-Key ile gönderir; takip kodunu saklar ve ödemeye yönlenir", async () => {
     yanitla(api, { "/cart": SEPET });
     api.post.mockResolvedValue({ orderId: "o1", trackingCode: "TK-123", orderNumber: "DX-1" });

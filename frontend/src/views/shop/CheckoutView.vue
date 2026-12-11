@@ -236,17 +236,17 @@ onMounted(async () => {
               <input id="fullName" v-model="form.fullName" type="text" class="field" required maxlength="150" autocomplete="name" />
             </FormField>
             <FormField id="city" label="İl" required>
-              <input id="city" v-model="form.city" type="text" class="field" required maxlength="80" />
+              <input id="city" v-model="form.city" type="text" class="field" required maxlength="80" autocomplete="address-level1" />
             </FormField>
             <FormField id="district" label="İlçe" required>
-              <input id="district" v-model="form.district" type="text" class="field" required maxlength="80" />
+              <input id="district" v-model="form.district" type="text" class="field" required maxlength="80" autocomplete="address-level2" />
             </FormField>
             <FormField id="postalCode" label="Posta kodu">
-              <input id="postalCode" v-model="form.postalCode" type="text" class="field" maxlength="20" />
+              <input id="postalCode" v-model="form.postalCode" type="text" class="field" maxlength="20" autocomplete="postal-code" />
             </FormField>
             <div class="sm:col-span-2">
               <FormField id="line" label="Açık adres" required>
-                <textarea id="line" v-model="form.line" rows="3" class="field" required maxlength="500" />
+                <textarea id="line" v-model="form.line" rows="3" class="field" required maxlength="500" autocomplete="street-address" />
               </FormField>
             </div>
             <div class="sm:col-span-2">

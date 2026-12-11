@@ -77,6 +77,7 @@ onMounted(load);
         <button
           type="button"
           class="flex w-full flex-wrap items-center gap-3 p-4 text-left hover:bg-ink-50"
+          :aria-expanded="open === ticket.id"
           @click="show(ticket)"
         >
           <span class="font-mono text-xs text-ink-500">{{ ticket.reference }}</span>

@@ -128,11 +128,15 @@ function syncUrl() {
   });
 }
 
+// Hızlı filtre değişiminde yavaş eski yanıt yenisinin üzerine yazmasın.
+let istekNo = 0;
+
 async function load() {
+  const no = ++istekNo;
   loading.value = true;
   yuklemeHatasi.value = "";
   try {
-    result.value = await api.get(
+    const yanit = await api.get(
       `/products${query({
         q: filters.q,
         category: filters.category.join(","),
@@ -146,10 +150,11 @@ async function load() {
         pageSize: SAYFA_BASINA
       })}`
     );
+    if (no === istekNo) result.value = yanit;
   } catch (e) {
-    yuklemeHatasi.value = e.message || "Ürünler yüklenemedi.";
+    if (no === istekNo) yuklemeHatasi.value = e.message || "Ürünler yüklenemedi.";
   } finally {
-    loading.value = false;
+    if (no === istekNo) loading.value = false;
   }
 }
 
