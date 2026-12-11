@@ -258,7 +258,7 @@ onMounted(async () => {
         </section>
       </div>
 
-      <aside class="card h-fit p-5">
+      <aside class="card h-fit p-5 lg:sticky lg:top-36">
         <h2 class="text-base font-semibold text-ink-900">Özet</h2>
         <ul class="mt-4 space-y-3 text-sm">
           <li v-for="item in cart.items" :key="item.productId" class="flex justify-between gap-3">
