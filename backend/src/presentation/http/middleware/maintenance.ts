@@ -29,9 +29,10 @@ export function maintenance(queries: QueryBus<UseCaseContext>): RequestHandler {
     try {
       ayar = (await queries.ask(new GetPublishedSiteSettingQuery({ key: "maintenance" }), {})) as { data?: { message?: string } };
     } catch {
-      return next(); // ayar yok (404) ya da okunamadı: bakım açık sayılmaz, site çalışmaya devam eder
+      return next(); // ayar okunamadı: bakım açık sayılmaz, site çalışmaya devam eder
     }
-    if (!ayar) return next();
+    // Yayında kayıt yoksa sorgu 404 değil `data: null` döner: bu bakım AÇIK demek değildir.
+    if (!ayar || ayar.data == null) return next();
     res.set("Retry-After", "300");
     return res.status(503).json({ error: "maintenance", message: ayar.data?.message ?? "Site kısa süreli bakımda." });
   };

@@ -76,7 +76,7 @@ export function catalogRoutes({ queries }: Pick<RouteContext, "queries">): Route
     res.json(await queries.ask(new GetPublishedPageQuery({ slug: yol(req, "slug") })));
   });
 
-  // Footer vb. site ayarı: yayındaysa panelden girilen; yoksa 404 (istemci koddaki varsayılana döner).
+  // Footer vb. site ayarı: yayındaysa panelden girilen; yoksa `data: null` (istemci koddaki varsayılana döner).
   router.get("/site-settings/:key", async (req, res) => {
     res.json(await queries.ask(new GetPublishedSiteSettingQuery({ key: yol(req, "key") })));
   });
