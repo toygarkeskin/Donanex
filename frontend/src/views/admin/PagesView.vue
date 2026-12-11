@@ -63,7 +63,8 @@ async function yeniSayfa() {
     yeniHata.value = "Bu adreste zaten bir sayfa var; listeden düzenleyin.";
     return;
   }
-  await duzenle(adres);
+  // Sayfa açılamadıysa "yeni sayfa" formu açık kalır; kullanıcı yeniden deneyebilir.
+  if (!(await duzenle(adres))) return;
   yeniAcik.value = false;
   yeniAdres.value = "";
 }
@@ -80,8 +81,16 @@ async function load() {
   }
 }
 
+/** Sayfayı forma açar; açılamazsa bildirim gösterir ve false döner. */
 async function duzenle(slug) {
-  const { page, revisions } = await api.get(`/admin/pages/${slug}`);
+  let yanit;
+  try {
+    yanit = await api.get(`/admin/pages/${slug}`);
+  } catch (e) {
+    toast.error(e.message || "Sayfa açılamadı.");
+    return false;
+  }
+  const { page, revisions } = yanit;
   const varsayilan = BILGI_SAYFALARI[slug];
   gecmis.value = revisions;
   if (page.version === 0) {
@@ -98,6 +107,7 @@ async function duzenle(slug) {
   }
   editing.value = { slug, ornek: Boolean(varsayilan?.ornekMetin), ozel: !varsayilan };
   sssHazirla();
+  return true;
 }
 
 function surumuYukle(r) {
