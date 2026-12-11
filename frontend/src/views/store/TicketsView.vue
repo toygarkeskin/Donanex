@@ -161,7 +161,17 @@ onMounted(load);
                 @click="open(ticket)"
               >
                 <td class="font-mono text-xs text-ink-500">{{ ticket.reference }}</td>
-                <td class="font-medium text-ink-800">{{ ticket.subject }}</td>
+                <td class="font-medium text-ink-800">
+                  <!-- Gerçek düğme: klavye ve ekran okuyucu için; satırın fare tıklaması duruyor (.stop çift işlemi önler). -->
+                  <button
+                    type="button"
+                    class="text-left hover:underline focus-visible:underline"
+                    :aria-current="selected?.id === ticket.id ? 'true' : undefined"
+                    @click.stop="open(ticket)"
+                  >
+                    {{ ticket.subject }}
+                  </button>
+                </td>
                 <td>
                   <p class="text-sm">{{ ticket.fullName }}</p>
                   <p class="text-xs text-ink-500">{{ formatDate(ticket.createdAt, false) }}</p>

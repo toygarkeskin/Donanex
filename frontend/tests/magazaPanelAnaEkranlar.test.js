@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
+import { RouterLink } from "vue-router";
 
 vi.mock("../src/lib/api", async (orijinal) => {
   const gercek = await orijinal();
@@ -326,6 +327,15 @@ describe("Mağaza siparişleri", () => {
     expect(w.text()).toContain("+2 ürün daha");
     await w.find("tbody tr").trigger("click");
     expect(yonlendirici.push).toHaveBeenCalledWith({ name: "store-order", params: { storeSlug: "ilk", orderNo: "D-7" } });
+  });
+
+  it("sipariş numarası gerçek bir bağlantıdır (klavyeyle açılır); ona basınca satır ayrıca yönlendirmez", async () => {
+    const { w, yonlendirici } = await liste();
+    const bag = w.findAllComponents(RouterLink).find((b) => b.text() === "D-1");
+    expect(bag).toBeTruthy();
+    expect(bag.props("to")).toEqual({ name: "store-order", params: { storeSlug: "ilk", orderNo: "D-1" } });
+    await bag.trigger("click");
+    expect(yonlendirici.push).not.toHaveBeenCalled();
   });
 
   it("sipariş yoksa boş durum yazılır", async () => {
