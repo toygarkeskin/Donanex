@@ -18,9 +18,9 @@ Bu rapor ilk yazıldığında salt okunurdu; aşağıdaki maddeler sonradan ayr�
 | F4 çift tıklama koruması | Kapandı | #81 |
 | F2 100+ ürünlü mağazada düzenleme | Kapandı | #82 |
 | F8 talep ayrıntısı eski içerik | Kapandı (kodda `detail` sıfırlanıyor, `try/catch` var) | — |
-| F15 (7 yönetim ekranı), F16 (bakım ve yorum reddi onayı) | Önerildi | #84 |
-| F17, F18 (kısmen), F19 (kısmen) | Önerildi | #85 |
-| L1 vitrin ayarı 404 gürültüsü | Önerildi (API sözleşmesi değişir) | #86 |
+| F15 (7 yönetim ekranı), F16 (bakım ve yorum reddi onayı) | Kapandı | #84 |
+| F17, F18 (kısmen), F19 (kısmen) | Kapandı | #85 |
+| L1 vitrin ayarı 404 gürültüsü | Kapandı (API sözleşmesi değişti; bakım ara katmanı da uyarlandı) | #86 |
 
 **Bilerek yapılmayanlar (gerekçeyle):**
 - **F14** (tarih/para biçimi birleştirme): görünen metni değiştirir ve test beklentilerini kırar; ayrı bir tasarım kararı.
