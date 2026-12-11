@@ -46,7 +46,13 @@ async function load() {
 const panel = ref(null);
 
 async function open(ticket) {
-  selected.value = await api.get(`${base()}/${ticket.id}`);
+  try {
+    selected.value = await api.get(`${base()}/${ticket.id}`);
+  } catch (e) {
+    // Hata olunca panel eski/boş kalır; kullanıcı satırın neden açılmadığını bilsin.
+    toast.error(e.message || "Talep açılamadı.");
+    return;
+  }
   reply.body = "";
   reply.status = selected.value.status === "closed" ? "closed" : "answered";
   // Öncelik, talebin MEVCUT değeriyle açılıyor: form gönderildiğinde
@@ -161,7 +167,17 @@ onMounted(load);
                 @click="open(ticket)"
               >
                 <td class="font-mono text-xs text-ink-500">{{ ticket.reference }}</td>
-                <td class="font-medium text-ink-800">{{ ticket.subject }}</td>
+                <td class="font-medium text-ink-800">
+                  <!-- Gerçek düğme: klavye ve ekran okuyucu için; satırın fare tıklaması duruyor (.stop çift işlemi önler). -->
+                  <button
+                    type="button"
+                    class="text-left hover:underline focus-visible:underline"
+                    :aria-current="selected?.id === ticket.id ? 'true' : undefined"
+                    @click.stop="open(ticket)"
+                  >
+                    {{ ticket.subject }}
+                  </button>
+                </td>
                 <td>
                   <p class="text-sm">{{ ticket.fullName }}</p>
                   <p class="text-xs text-ink-500">{{ formatDate(ticket.createdAt, false) }}</p>

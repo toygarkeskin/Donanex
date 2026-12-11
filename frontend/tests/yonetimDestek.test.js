@@ -158,3 +158,18 @@ describe("Yönetici: destek talebi — yanıt", () => {
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 });
+
+describe("Yönetici talepleri: klavye erişimi", () => {
+  it("talep konusu gerçek bir düğmedir: tıklamak ayrıntıyı bir kez açar ve satırı işaretler", async () => {
+    const { w } = await sayfa();
+    const konu = w.find("tbody tr button");
+    expect(konu.text()).toBe("Kargom gelmedi");
+    expect(konu.attributes("aria-current")).toBeUndefined();
+    await konu.trigger("click");
+    await flushPromises();
+    // .stop olmasaydı satırın tıklaması da çalışır, ayrıntı iki kez istenirdi.
+    expect(api.get.mock.calls.filter(([y]) => y === "/admin/tickets/t1")).toHaveLength(1);
+    expect(w.text()).toContain("Araştırıyoruz");
+    expect(w.find("tbody tr button").attributes("aria-current")).toBe("true");
+  });
+});

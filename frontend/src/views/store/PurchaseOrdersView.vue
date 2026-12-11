@@ -346,7 +346,10 @@ watch([storeId, durum], yukle);
         <thead class="text-xs uppercase text-ink-500"><tr><th class="p-3">No</th><th class="p-3">Tedarikçi</th><th class="p-3">Durum</th><th class="p-3">Kalem</th><th class="p-3">Tutar</th><th class="p-3">Beklenen</th></tr></thead>
         <tbody class="divide-y divide-ink-200">
           <tr v-for="o in liste" :key="o.id" class="cursor-pointer hover:bg-ink-50" @click="ac(o)">
-            <td class="p-3 font-medium text-brand-700">{{ o.reference }}</td>
+            <td class="p-3 font-medium text-brand-700">
+              <!-- Gerçek düğme: klavye ve ekran okuyucu için; satırın fare tıklaması duruyor (.stop çift işlemi önler). -->
+              <button type="button" class="hover:underline focus-visible:underline" @click.stop="ac(o)">{{ o.reference }}</button>
+            </td>
             <td class="p-3">{{ o.supplier }}</td>
             <td class="p-3">{{ DURUM[o.status] }}</td>
             <td class="p-3">{{ o.lineCount }}</td>

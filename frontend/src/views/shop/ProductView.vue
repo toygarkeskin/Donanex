@@ -164,7 +164,18 @@ async function addToCart() {
 }
 
 onMounted(load);
-watch(() => route.fullPath, load);
+/*
+ * Yalnızca ürünün kimliği değişince yeniden yükle. Eskiden `route.fullPath`
+ * izleniyordu: "#yorumlar" gibi bir bağlantı hash'i değiştirince ürün baştan
+ * yükleniyor (iskelet ekran, 2 gereksiz istek), sayfa da yorumlara inmiyordu.
+ * Sayfadan çıkarken parametreler kalkar; o durumda istek atılmaz.
+ */
+watch(
+  () => `${route.params.storeSlug}/${route.params.productSlug}`,
+  () => {
+    if (route.params.storeSlug && route.params.productSlug) load();
+  }
+);
 
 /*
  * Varyant seçici. Her varyant ayrı bir ürün (kendi SKU'su, stoğu, fiyatı);
@@ -432,7 +443,7 @@ function varyantSec(eksen, deger) {
             <p class="font-semibold text-ink-800">Kargo ücretsiz</p>
             <p class="mt-0.5 text-ink-500">
               Ürün <strong class="font-medium text-ink-700">{{ product.storeName }}</strong> tarafından gönderilir.
-              Siparişinizi kargoya verildikten sonra takip edebilirsiniz.
+              Siparişiniz kargoya verildikten sonra takip edebilirsiniz.
             </p>
           </div>
         </div>

@@ -216,3 +216,15 @@ describe("Yönetici: bakım modu", () => {
     expect(w.text()).toContain("kapalı");
   });
 });
+
+describe("Yönetici yorumları: klavye erişimi", () => {
+  it("yazar adı gerçek bir düğmedir: tıklamak yorumu seçer ve kartı işaretler", async () => {
+    const { w } = await yorumlar();
+    const yazar = w.find("ul li button");
+    expect(yazar.text()).toBe("Ali");
+    expect(yazar.attributes("aria-label")).toBe("Yorumu incele: Ali");
+    expect(yazar.attributes("aria-current")).toBeUndefined();
+    await yazar.trigger("click");
+    expect(w.find("ul li button").attributes("aria-current")).toBe("true");
+  });
+});
