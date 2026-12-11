@@ -33,7 +33,7 @@ function yeni() {
   return ac(ProductFormView, { params: { storeSlug: "teknoloji-evi" }, kullanici: KULLANICI });
 }
 function duzenle(urun = MEVCUT) {
-  yanitla(api, { "/categories": KATEGORILER, "/brands": MARKALAR, "/stores/m1/products?pageSize": { items: [urun] }, "/": bos });
+  yanitla(api, { "/categories": KATEGORILER, "/brands": MARKALAR, [`/stores/m1/products/${urun.id}`]: (yol) => (yol === `/stores/m1/products/${urun.id}` ? urun : bos), "/": bos });
   return ac(ProductFormView, { params: { storeSlug: "teknoloji-evi", productId: urun.id }, kullanici: KULLANICI });
 }
 function dosyaSec(alan, dosyalar) {
@@ -108,10 +108,27 @@ describe("ProductFormView: düzenleme", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("listede olmayan ürün için 'Ürün bulunamadı' uyarısı çıkar ve form çizilmez", async () => {
-    yanitla(api, { "/categories": KATEGORILER, "/brands": MARKALAR, "/stores/m1/products?pageSize": { items: [] }, "/": bos });
+  const hatali = (status) => Object.assign(new Error("sunucu yanıtı"), { status });
+
+  it("ürün 404 dönerse 'Ürün bulunamadı' uyarısı çıkar", async () => {
+    yanitla(api, { "/categories": KATEGORILER, "/brands": MARKALAR, "/stores/m1/products/yok": (yol) => { if (yol === "/stores/m1/products/yok") throw hatali(404); return bos; }, "/": bos });
     const { w } = await ac(ProductFormView, { params: { storeSlug: "teknoloji-evi", productId: "yok" }, kullanici: KULLANICI });
     expect(w.text()).toContain("Ürün bulunamadı.");
+  });
+
+  it("ürün tek uçtan okunur: 100 ürünlük liste sınırına bağlı değildir", async () => {
+    await duzenle();
+    const yollar = api.get.mock.calls.map(([y]) => y);
+    expect(yollar).toContain("/stores/m1/products/p1");
+    expect(yollar.some((y) => y.includes("pageSize"))).toBe(false);
+  });
+
+  it("404 dışındaki hata 'bulunamadı' diye gizlenmez; yükleme hatası olarak görünür", async () => {
+    yanitla(api, { "/categories": KATEGORILER, "/brands": MARKALAR, "/stores/m1/products/p1": (yol) => { if (yol === "/stores/m1/products/p1") throw hatali(500); return bos; }, "/": bos });
+    const { w } = await ac(ProductFormView, { params: { storeSlug: "teknoloji-evi", productId: "p1" }, kullanici: KULLANICI });
+    expect(w.text()).toContain("sunucu yanıtı");
+    expect(w.text()).not.toContain("Ürün bulunamadı.");
+    expect(w.find("form").exists()).toBe(false);
   });
 });
 

@@ -210,9 +210,15 @@ async function load() {
     brands.value = (await api.get("/brands?tumu=1")).items ?? [];
 
     if (isEdit.value) {
-      // Panel listesi üzerinden ürünü bul: ayrı bir uç açmadan düzenleme.
-      const result = await api.get(`/stores/${storeId.value}/products?pageSize=100`);
-      const product = result.items.find((item) => item.id === route.params.productId);
+      // Tek ürün ucu: liste en çok 100 kayıt döndürdüğü için 100'den fazla ürünü
+      // olan mağazada eski ürünler listeden bulunamıyordu. Yalnızca "yok" (404)
+      // ürün bulunamadı demektir; başka hata yükleme hatası olarak görünür.
+      let product;
+      try {
+        product = await api.get(`/stores/${storeId.value}/products/${route.params.productId}`);
+      } catch (e) {
+        if (e.status !== 404) throw e;
+      }
       if (!product) {
         error.value = "Ürün bulunamadı.";
         return;

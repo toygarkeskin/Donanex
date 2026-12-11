@@ -112,7 +112,7 @@ const SAYFALAR = [
   ["mağaza: ürün formu (düzenleme)", ProductFormStore, { kullanici: SAHIP, params: { ...MAGAZA, productId: "p1" } }, {
     "/categories": LISTE, "/brands": LISTE,
     "/stores/m1/products/p1/": LISTE,
-    "/stores/m1/products": { items: [{ id: "p1", name: "SSD", description: "d", price: para(1000), stock: 1, imageUrl: "", galleryUrls: [], status: "active" }], total: 1, page: 1, pages: 1 }
+    "/stores/m1/products/p1": { id: "p1", name: "SSD", description: "d", price: para(1000), stock: 1, imageUrl: "", galleryUrls: [], status: "active" }
   }],
   ["mağaza: ürünler", ProductsStore, { kullanici: SAHIP, params: MAGAZA }, LISTE],
   ["mağaza: iadeler", ReturnsStore, { kullanici: SAHIP, params: MAGAZA }, LISTE],
