@@ -285,6 +285,52 @@ describe("PurchaseOrdersView: sipariş formu", () => {
   });
 });
 
+describe("PurchaseOrdersView: çift tıklama", () => {
+  const bekleyenPost = () => {
+    const o = {};
+    api.post.mockImplementation(() => new Promise((r) => { o.bitir = (v) => r(v); }));
+    return o;
+  };
+  const posts = (yol) => api.post.mock.calls.filter(([y]) => y === yol);
+
+  it("'Kalanı mal kabul et'e art arda iki kez basılınca tek mal kabul gider (çift stok girişi olmaz)", async () => {
+    const { w } = await sayfa({ detay: DETAY({ status: "ordered" }) });
+    await detayAc(w);
+    const bekle = bekleyenPost();
+    const d = dugme(w, "Kalanı mal kabul et");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(posts("/stores/m1/goods-receipts")).toHaveLength(1);
+    expect(dugme(w, "Kalanı mal kabul et").element.disabled).toBe(true);
+    bekle.bitir({ reference: "MK-1", unitCount: 6 });
+    await flushPromises();
+  });
+
+  it("'Tedarikçiye e-postayla gönder'e art arda iki kez basılınca tek e-posta isteği gider", async () => {
+    const { w } = await sayfa({ detay: DETAY({ status: "ordered" }) });
+    await detayAc(w);
+    const bekle = bekleyenPost();
+    const d = dugme(w, "Tedarikçiye e-postayla gönder");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(posts("/stores/m1/purchase-orders/o1/send")).toHaveLength(1);
+    bekle.bitir({});
+    await flushPromises();
+  });
+
+  it("bir işlem sürerken diğer işlem de başlamaz: tek bayrak tüm panel işlemlerini kapsar", async () => {
+    const { w } = await sayfa({ detay: DETAY({ status: "ordered" }) });
+    await detayAc(w);
+    bekleyenPost();
+    dugme(w, "Kalanı mal kabul et").element.click();
+    dugme(w, "Tedarikçiye e-postayla gönder").element.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("PurchaseOrdersView: klavye erişimi", () => {
   it("sipariş numarası gerçek bir düğmedir: tıklamak ayrıntıyı bir kez açar", async () => {
     const { w } = await sayfa();

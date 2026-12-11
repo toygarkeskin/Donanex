@@ -37,6 +37,7 @@ async function load() {
 }
 
 async function applyStatus() {
+  if (busy.value || !pending.value) return;
   busy.value = true;
   try {
     const response = await api.patch(`/admin/users/${pending.value.user.id}/status`, {
@@ -58,6 +59,8 @@ function askAdmin(user, revoke) {
 }
 
 async function toggleAdmin() {
+  // Onay penceresindeki düğmeye çift tıklanırsa ikinci çağrı, null'a dönmüş yetkiOnayi'nı okuyup patlardı.
+  if (busy.value || !yetkiOnayi.value) return;
   const { user, revoke } = yetkiOnayi.value;
   busy.value = true;
   try {

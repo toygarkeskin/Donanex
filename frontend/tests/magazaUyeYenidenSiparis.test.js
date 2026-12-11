@@ -158,3 +158,21 @@ describe("Mağaza: satın alma önerisi", () => {
     expect(toasts()).toContain("Öneri hesaplanamadı");
   });
 });
+
+describe("Mağaza çalışanları: çift tıklama", () => {
+  it("onay penceresinde 'Çıkar'a art arda iki kez basılınca tek istek gider (ikinci çağrı patlamaz)", async () => {
+    const { w } = await uyeler();
+    await w.find("tbody button").trigger("click");
+    let bitir;
+    api.post.mockImplementation(() => new Promise((r) => { bitir = () => r({ message: "Çalışan çıkarıldı." }); }));
+    await flushPromises();
+    const d = onayDugmesi("Çıkar");
+    d.click();
+    d.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    bitir();
+    await flushPromises();
+    expect(toasts()).toContain("Çalışan çıkarıldı.");
+  });
+});

@@ -40,23 +40,41 @@ async function yukle() {
   }
 }
 
-async function yenidenDene(r) {
+/*
+ * İade başına tek işlem: sağlayıcıya giden istek çift tıklamayla iki kez atılmasın
+ * (yeniden dene / tamamlandı işaretle). Başka bir iadenin işlemi bu iadeyi engellemez.
+ */
+const isleniyor = reactive({});
+async function iadeIslemi(r, is) {
+  if (isleniyor[r.refundId]) return;
+  isleniyor[r.refundId] = true;
   try {
-    toast.success((await api.post(`/admin/provider-refunds/${r.refundId}/retry`, {})).message);
-    await yukle();
-  } catch (e) {
-    toast.error(e.message);
+    await is();
+  } finally {
+    delete isleniyor[r.refundId];
   }
 }
 
-async function tamamla(r) {
-  try {
-    toast.success((await api.post(`/admin/provider-refunds/${r.refundId}/resolve`, { note: notlar[r.refundId] || "" })).message);
-    await yukle();
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
+const yenidenDene = (r) =>
+  iadeIslemi(r, async () => {
+    try {
+      toast.success((await api.post(`/admin/provider-refunds/${r.refundId}/retry`, {})).message);
+      await yukle();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
+
+const tamamla = (r) =>
+  iadeIslemi(r, async () => {
+    try {
+      // Notun zorunluluğunu sunucu denetler (boş not olduğu gibi gider, sunucunun hatası toast olur).
+      toast.success((await api.post(`/admin/provider-refunds/${r.refundId}/resolve`, { note: notlar[r.refundId] || "" })).message);
+      await yukle();
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
 
 watch(() => filtre.status, yukle);
 onMounted(yukle);
@@ -91,7 +109,7 @@ onMounted(yukle);
         <p v-if="r.note" class="mt-1 text-xs text-ink-600">Not: {{ r.note }}</p>
 
         <div v-if="r.status === 'failed'" class="mt-3">
-          <button type="button" class="btn-secondary text-sm" @click="yenidenDene(r)">Yeniden dene</button>
+          <button type="button" class="btn-secondary text-sm" :disabled="isleniyor[r.refundId]" @click="yenidenDene(r)">Yeniden dene</button>
         </div>
         <div v-if="r.status === 'needs_review' || r.status === 'failed'" class="mt-3 flex flex-wrap items-end gap-2">
           <input
@@ -102,7 +120,7 @@ onMounted(yukle);
             placeholder="Sağlayıcı panelinde ne görüldü (zorunlu)"
             :aria-label="`${r.orderNumber} için not`"
           />
-          <button type="button" class="btn-secondary text-sm" @click="tamamla(r)">Tamamlandı işaretle</button>
+          <button type="button" class="btn-secondary text-sm" :disabled="isleniyor[r.refundId]" @click="tamamla(r)">Tamamlandı işaretle</button>
         </div>
       </li>
     </ul>

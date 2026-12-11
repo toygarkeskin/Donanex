@@ -228,3 +228,21 @@ describe("Yönetici: mağazalar", () => {
     expect(api.get.mock.calls[0][0]).toContain("status=pending");
   });
 });
+
+describe("Yönetici kullanıcılar: çift tıklama", () => {
+  it("yönetici yetkisi onayında art arda iki tıklama tek rol isteği yollar", async () => {
+    const { w } = await kullanicilar([KULLANICI({ id: "a" })]);
+    let bitir;
+    api.post.mockImplementation(() => new Promise((r) => { bitir = () => r({ message: "Rol güncellendi." }); }));
+    await satirDugme(w, 0, "Yönetici yap").trigger("click");
+    await flushPromises();
+    const d = onayDugmesi("Yönetici yap");
+    d.click();
+    d.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    bitir();
+    await flushPromises();
+    expect(toasts()).toContain("Rol güncellendi.");
+  });
+});

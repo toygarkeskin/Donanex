@@ -194,6 +194,33 @@ describe("GoodsReceiptsView: tedarikçiler", () => {
     expect(toasts()).toContain("Tedarikçi pasife alındı.");
   });
 
+  it("'Pasife al'a art arda iki kez basılınca tek istek gider (durum eski haline dönmez)", async () => {
+    const { w } = await tedarikcilerde();
+    let bitir;
+    api.patch.mockImplementation(() => new Promise((r) => { bitir = () => r({ message: "Tedarikçi pasife alındı." }); }));
+    const d = dugme(w, "Pasife al");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.patch).toHaveBeenCalledTimes(1);
+    bitir();
+    await flushPromises();
+  });
+
+  it("tedarikçi formu art arda iki kez gönderilince tek tedarikçi eklenir", async () => {
+    const { w } = await tedarikcilerde();
+    let bitir;
+    api.post.mockImplementation(() => new Promise((r) => { bitir = () => r({ id: "t9", name: "Yeni Ltd." }); }));
+    await w.find("#tAd").setValue("Yeni Ltd.");
+    const form = w.find("#tAd").element.closest("form");
+    form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    bitir();
+    await flushPromises();
+  });
+
   it("tedarikçi eklenir: boş isteğe bağlı alanlar atlanır, form temizlenir", async () => {
     const { w } = await tedarikcilerde();
     api.post.mockResolvedValue({ id: "t9", name: "Yeni Ltd." });

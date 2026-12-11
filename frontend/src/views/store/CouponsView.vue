@@ -80,13 +80,22 @@ async function olustur() {
   }
 }
 
+/*
+ * Kupon başına tek işlem: açıp kapama çift tıklamayla iki kez gönderilirse kupon
+ * eski haline döner (aç → kapat). İşlem sürerken o kuponun düğmesi kapalıdır.
+ */
+const degisen = reactive({});
 async function durumDegistir(kupon) {
+  if (degisen[kupon.id]) return;
+  degisen[kupon.id] = true;
   try {
     const sonuc = await api.patch(`/stores/${storeId.value}/coupons/${kupon.id}`, { active: !kupon.active });
     toast.success(sonuc.message);
     await load();
   } catch (e) {
     toast.error(e.message);
+  } finally {
+    delete degisen[kupon.id];
   }
 }
 
@@ -188,7 +197,7 @@ onMounted(load);
             <template v-if="k.endsAt"> · son gün {{ formatDate(k.endsAt) }}</template>
           </p>
         </div>
-        <button type="button" class="btn-secondary text-sm" @click="durumDegistir(k)">
+        <button type="button" class="btn-secondary text-sm" :disabled="degisen[k.id]" @click="durumDegistir(k)">
           {{ k.active ? "Kapat" : "Aç" }}
         </button>
       </li>

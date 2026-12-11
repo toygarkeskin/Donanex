@@ -27,6 +27,22 @@ const loading = ref(true);
 const durum = ref("");
 const secili = ref(null);
 
+/*
+ * Tek seferde tek işlem. Eskiden bu işlemlerin hiçbirinde meşgul bayrağı yoktu: çift tıklama
+ * iki taslak sipariş, tedarikçiye iki e-posta ya da iki mal kabul (çift stok girişi) üretebilirdi.
+ * Biri sürerken diğerleri de başlamaz; ilgili düğmeler `isleniyor` ile kapanır.
+ */
+const isleniyor = ref(false);
+async function tek(is) {
+  if (isleniyor.value) return;
+  isleniyor.value = true;
+  try {
+    await is();
+  } finally {
+    isleniyor.value = false;
+  }
+}
+
 async function yukle() {
   loading.value = true;
   try {
@@ -52,15 +68,16 @@ async function ac(o) {
   }
 }
 
-async function durumVer(hedef) {
-  try {
-    await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/status`, { status: hedef });
-    toast.success(hedef === "ordered" ? "Sipariş verildi olarak işaretlendi." : "Sipariş iptal edildi.");
-    await Promise.all([yukle(), ac(secili.value)]);
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
+const durumVer = (hedef) =>
+  tek(async () => {
+    try {
+      await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/status`, { status: hedef });
+      toast.success(hedef === "ordered" ? "Sipariş verildi olarak işaretlendi." : "Sipariş iptal edildi.");
+      await Promise.all([yukle(), ac(secili.value)]);
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
 
 const gerekliOnay = computed(
   () => secili.value?.status === "draft" && secili.value.approvalThresholdCents != null && secili.value.total.cents >= secili.value.approvalThresholdCents
@@ -70,15 +87,16 @@ const gerekliOnay = computed(
 const kendiSiparisim = computed(() => Boolean(secili.value && auth.user?.id && secili.value.createdBy === auth.user.id));
 const onayBekliyor = computed(() => gerekliOnay.value && !secili.value.approvedAt);
 
-async function onayla() {
-  try {
-    await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/approve`, {});
-    toast.success("Sipariş onaylandı.");
-    await ac(secili.value);
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
+const onayla = () =>
+  tek(async () => {
+    try {
+      await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/approve`, {});
+      toast.success("Sipariş onaylandı.");
+      await ac(secili.value);
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
 
 // Erişim jetonu bellekte: düz bağlantı 401 alır, dosya jetonla çekilir.
 async function pdfIndir() {
@@ -103,30 +121,32 @@ async function esikKaydet() {
   }
 }
 
-async function tedarikciyeGonder() {
-  try {
-    await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/send`, {});
-    toast.success("Sipariş tedarikçiye gönderildi.");
-    await ac(secili.value);
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
+const tedarikciyeGonder = () =>
+  tek(async () => {
+    try {
+      await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/send`, {});
+      toast.success("Sipariş tedarikçiye gönderildi.");
+      await ac(secili.value);
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
 
-async function kalaniKabulEt() {
-  const kalemler = secili.value.items.filter((k) => k.remaining > 0);
-  try {
-    const s = await api.post(`/stores/${storeId.value}/goods-receipts`, {
-      supplierId: secili.value.supplierId,
-      purchaseOrderId: secili.value.id,
-      items: kalemler.map((k) => ({ productId: k.productId, quantity: k.remaining, unitCost: String((k.unitCost.cents ?? 0) / 100) }))
-    });
-    toast.success(`${s.reference}: ${s.unitCount} adet stoğa girdi.`);
-    await Promise.all([yukle(), ac(secili.value)]);
-  } catch (e) {
-    toast.error(e.message);
-  }
-}
+const kalaniKabulEt = () =>
+  tek(async () => {
+    const kalemler = secili.value.items.filter((k) => k.remaining > 0);
+    try {
+      const s = await api.post(`/stores/${storeId.value}/goods-receipts`, {
+        supplierId: secili.value.supplierId,
+        purchaseOrderId: secili.value.id,
+        items: kalemler.map((k) => ({ productId: k.productId, quantity: k.remaining, unitCost: String((k.unitCost.cents ?? 0) / 100) }))
+      });
+      toast.success(`${s.reference}: ${s.unitCount} adet stoğa girdi.`);
+      await Promise.all([yukle(), ac(secili.value)]);
+    } catch (e) {
+      toast.error(e.message);
+    }
+  });
 
 /* ---------------- yeni / taslak düzenleme ---------------- */
 
@@ -206,7 +226,9 @@ function taslakDuzenle() {
   formAcik.value = true;
 }
 
-async function kaydet() {
+const kaydet = () => tek(kaydetGercek);
+
+async function kaydetGercek() {
   hata.value = "";
   if (!satirlar.value.length) {
     hata.value = "En az bir ürün ekleyin.";
@@ -298,7 +320,7 @@ watch([storeId, durum], yukle);
         Toplam: <strong>{{ money(formDokum.toplam) }}</strong>
       </p>
       <div class="flex gap-2">
-        <button type="submit" class="btn-primary">Taslağı kaydet</button>
+        <button type="submit" class="btn-primary" :disabled="isleniyor">{{ isleniyor ? "Kaydediliyor…" : "Taslağı kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="formAcik = false">Vazgeç</button>
       </div>
     </form>
@@ -363,13 +385,13 @@ watch([storeId, durum], yukle);
       <div class="flex flex-wrap gap-2">
         <template v-if="secili.status === 'draft'">
           <button type="button" class="btn-secondary" @click="taslakDuzenle">Düzenle</button>
-          <button v-if="onayBekliyor && !kendiSiparisim" type="button" class="btn-secondary" @click="onayla">Onayla</button>
-          <button type="button" class="btn-primary" :disabled="onayBekliyor" :title="onayBekliyor ? 'Önce başka bir yetkili onaylamalı' : undefined" @click="durumVer('ordered')">Siparişi ver</button>
+          <button v-if="onayBekliyor && !kendiSiparisim" type="button" class="btn-secondary" :disabled="isleniyor" @click="onayla">Onayla</button>
+          <button type="button" class="btn-primary" :disabled="onayBekliyor || isleniyor" :title="onayBekliyor ? 'Önce başka bir yetkili onaylamalı' : undefined" @click="durumVer('ordered')">Siparişi ver</button>
         </template>
         <button v-if="secili.status !== 'draft'" type="button" class="btn-secondary" @click="pdfIndir">PDF indir</button>
-        <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
-        <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" @click="kalaniKabulEt">Kalanı mal kabul et</button>
-        <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" @click="durumVer('cancelled')">İptal et</button>
+        <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" :disabled="isleniyor" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
+        <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" :disabled="isleniyor" @click="kalaniKabulEt">Kalanı mal kabul et</button>
+        <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" :disabled="isleniyor" @click="durumVer('cancelled')">İptal et</button>
       </div>
     </section>
   </div>

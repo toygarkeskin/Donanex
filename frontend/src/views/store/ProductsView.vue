@@ -37,17 +37,24 @@ async function load() {
   }
 }
 
+/* Ürün başına tek işlem: çift tıklamayla yayına al/kaldır iki kez gitmesin. */
+const durumDegisen = reactive({});
 async function setStatus(product, status) {
+  if (durumDegisen[product.id]) return;
+  durumDegisen[product.id] = true;
   try {
     await api.patch(`/stores/${storeId.value}/products/${product.id}/status`, { status });
     toast.success(status === "active" ? "Ürün yayına alındı." : "Ürün durumu güncellendi.");
     await load();
   } catch (error) {
     toast.error(error.message);
+  } finally {
+    delete durumDegisen[product.id];
   }
 }
 
 async function remove() {
+  if (busy.value || !removing.value) return;
   busy.value = true;
   try {
     const result = await api.delete(`/stores/${storeId.value}/products/${removing.value.id}`);
@@ -162,6 +169,7 @@ onMounted(load);
                     v-if="product.status !== 'active'"
                     type="button"
                     class="btn-ghost text-xs text-emerald-700"
+                    :disabled="durumDegisen[product.id]"
                     @click="setStatus(product, 'active')"
                   >
                     Yayınla
@@ -170,6 +178,7 @@ onMounted(load);
                     v-else
                     type="button"
                     class="btn-ghost text-xs"
+                    :disabled="durumDegisen[product.id]"
                     @click="setStatus(product, 'draft')"
                   >
                     Yayından kaldır
