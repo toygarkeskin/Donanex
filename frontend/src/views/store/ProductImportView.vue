@@ -100,7 +100,11 @@ function ornekIndir() {
   URL.revokeObjectURL(adres);
 }
 
+// Dosya girdisi de sıfırlanmalı: aynı dosya yeniden seçilirse `change` tetiklenmez.
+const dosyaGirdisi = ref(null);
+
 function temizle() {
+  if (dosyaGirdisi.value) dosyaGirdisi.value.value = "";
   satirlar.value = [];
   dosyaAdi.value = "";
   okumaHatasi.value = "";
@@ -173,7 +177,7 @@ async function gonder() {
 
     <div class="card mb-6 p-5">
       <label for="csv" class="field-label">CSV dosyası</label>
-      <input id="csv" type="file" accept=".csv,text/csv" class="field" @change="dosyaSecildi" />
+      <input id="csv" ref="dosyaGirdisi" type="file" accept=".csv,text/csv" class="field" @change="dosyaSecildi" />
       <p v-if="dosyaAdi" class="mt-2 text-xs text-ink-500">Seçilen dosya: {{ dosyaAdi }}</p>
     </div>
 

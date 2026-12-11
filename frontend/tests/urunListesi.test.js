@@ -92,6 +92,26 @@ describe("ProductsView: başlık ve rozetler", () => {
 });
 
 describe("ProductsView: sonuçlar", () => {
+  it("hızlı sıralama değişiminde geç gelen ESKİ yanıt yenisinin üzerine yazmaz", async () => {
+    const bekleyen = [];
+    yanitla(api, { "/categories": KATEGORILER, "/storefront/stores": MAGAZALAR, "/brands": MARKALAR, "/products": URUNLER });
+    const varsayilan = api.get.getMockImplementation();
+    api.get.mockImplementation((yol) => (yol.startsWith("/products")
+      ? new Promise((r) => bekleyen.push({ yol, bitir: r }))
+      : varsayilan(yol)));
+    const { w } = await ac(ProductsView, {});
+    await w.find("select[aria-label=Sıralama]").setValue("price_desc");
+    await flushPromises();
+    expect(bekleyen).toHaveLength(2);
+    const urun = (ad) => ({ items: [{ id: ad, name: ad, slug: ad, storeSlug: "m", storeName: "Mağaza", price: para(1000), stock: 5, imageUrl: "/a.png" }], total: 1, page: 1, pages: 1 });
+    bekleyen[1].bitir(urun("Yeni Sıralama Ürünü"));
+    await flushPromises();
+    bekleyen[0].bitir(urun("Eski Yanıt Ürünü"));
+    await flushPromises();
+    expect(w.text()).toContain("Yeni Sıralama Ürünü");
+    expect(w.text()).not.toContain("Eski Yanıt Ürünü");
+  });
+
   it("sonuç sayısı ve ürün kartları çizilir", async () => {
     const { w } = await liste();
     expect(w.text()).toContain("45 ürün");

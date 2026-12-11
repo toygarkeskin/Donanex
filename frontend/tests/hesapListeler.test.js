@@ -60,6 +60,16 @@ describe("Hesabım: destek taleplerim", () => {
     expect(api.get.mock.calls.length).toBe(once);
   });
 
+  it("talep düğmesi açık/kapalı durumunu ekran okuyucuya bildirir (aria-expanded)", async () => {
+    const { w } = await talepler();
+    expect(w.find("article button").attributes("aria-expanded")).toBe("false");
+    await w.find("article button").trigger("click");
+    await flushPromises();
+    expect(w.find("article button").attributes("aria-expanded")).toBe("true");
+    await w.find("article button").trigger("click");
+    expect(w.find("article button").attributes("aria-expanded")).toBe("false");
+  });
+
   it("yanıt yoksa bunu söyler; yanıtlar 'Destek ekibi' ve 'Siz' olarak ayrışır", async () => {
     const yok = await talepler();
     await yok.w.find("article button").trigger("click");

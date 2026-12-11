@@ -12,16 +12,20 @@ const search = ref("");
 const loading = ref(true);
 const yuklemeHatasi = ref("");
 
+// Hızlı arama değişiminde yavaş eski yanıt yenisinin üzerine yazmasın.
+let istekNo = 0;
+
 async function load() {
+  const no = ++istekNo;
   loading.value = true;
   yuklemeHatasi.value = "";
   try {
     const result = await api.get(`/storefront/stores${query({ q: search.value })}`);
-    stores.value = result.items;
+    if (no === istekNo) stores.value = result.items;
   } catch (e) {
-    yuklemeHatasi.value = e.message || "Mağazalar yüklenemedi.";
+    if (no === istekNo) yuklemeHatasi.value = e.message || "Mağazalar yüklenemedi.";
   } finally {
-    loading.value = false;
+    if (no === istekNo) loading.value = false;
   }
 }
 

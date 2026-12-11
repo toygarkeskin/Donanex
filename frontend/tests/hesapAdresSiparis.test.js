@@ -51,6 +51,13 @@ describe("Adreslerim", () => {
     expect(dugme(bos.w, "Adres ekle")).toBeDefined();
   });
 
+  it("adres formu alanları tarayıcının otomatik doldurması için autocomplete taşır", async () => {
+    const { w } = await adresler();
+    await dugme(w, "+ Yeni adres").trigger("click");
+    const beklenen = { "#addressName": "name", "#addressPhone": "tel", "#city": "address-level1", "#district": "address-level2", "#postalCode": "postal-code", "#line": "street-address" };
+    for (const [secici, deger] of Object.entries(beklenen)) expect(w.find(secici).attributes("autocomplete")).toBe(deger);
+  });
+
   it("yeni adres boş forma açılır, POST gider; boş posta kodu null olur", async () => {
     const { w } = await adresler();
     await dugme(w, "+ Yeni adres").trigger("click");
