@@ -8,6 +8,7 @@ import LoadingBlock from "../../components/LoadingBlock.vue";
 import YuklemeHatasi from "../../components/YuklemeHatasi.vue";
 import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
 /*
  * Bakım modu (platform). "Yayında" = bakım AÇIK: ziyaretçiler siteyi gezebilir,
@@ -21,6 +22,9 @@ const yuklemeHatasi = ref("");
 const saving = ref(false);
 const kayitVar = ref(false);
 const gecmis = ref([]);
+const acikOnayi = ref(false);
+// Sunucudaki durum: onay yalnızca bakımı AÇARKEN istenir (kapatmak güvenli yöndür).
+const eskiAcik = ref(false);
 const form = reactive({ message: "", acik: false, version: 0 });
 const VARSAYILAN = "Kısa bir bakım çalışması yapıyoruz. Sepet ve sipariş işlemleri geçici olarak kapalı; birazdan tekrar deneyin.";
 
@@ -34,6 +38,7 @@ async function load() {
     form.message = kayitVar.value ? setting.data.message : VARSAYILAN;
     form.acik = kayitVar.value && setting.status === "published";
     form.version = kayitVar.value ? setting.version : 0;
+    eskiAcik.value = form.acik;
   } catch (e) {
     yuklemeHatasi.value = e.message || "Bakım ayarı yüklenemedi.";
   } finally {
@@ -41,7 +46,15 @@ async function load() {
   }
 }
 
+// Bakım açılınca müşteriler sipariş veremez: etkisi geniş olduğu için onay ister.
+function gonder() {
+  if (form.acik && !eskiAcik.value) acikOnayi.value = true;
+  else kaydet();
+}
+
 async function kaydet() {
+  if (saving.value) return;
+  acikOnayi.value = false;
   saving.value = true;
   try {
     await api.put("/admin/site-settings/maintenance", {
@@ -54,7 +67,7 @@ async function kaydet() {
     await bakimYukle();
   } catch (error) {
     toast.error(error.message);
-    if (/değiştirildi|bulunamadı/.test(error.message)) await load();
+    if ([404, 409].includes(error.status)) await load();
   } finally {
     saving.value = false;
   }
@@ -68,7 +81,7 @@ onMounted(load);
     <PageHeader title="Bakım modu" description="Açıkken ziyaretçiler gezebilir ama sepet ve sipariş geçici olarak kapanır." />
     <LoadingBlock v-if="loading" :rows="3" />
     <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
-    <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="kaydet">
+    <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="gonder">
       <p class="text-sm text-ink-600">
         Durum: <strong>{{ form.acik ? "Bakım AÇIK" : "Kapalı" }}</strong>
         <span v-if="kayitVar"> · sürüm {{ form.version }}</span>
@@ -91,5 +104,15 @@ onMounted(load);
         </ul>
       </div>
     </form>
+
+    <ConfirmDialog
+      :open="acikOnayi"
+      :busy="saving"
+      title="Bakım modu açılsın mı?"
+      message="Açılınca müşteriler sepet, sipariş ve hesap işlemlerini yapamaz. Yönetim paneli ve giriş açık kalır."
+      confirm-label="Bakımı aç"
+      @confirm="kaydet"
+      @cancel="acikOnayi = false"
+    />
   </div>
 </template>

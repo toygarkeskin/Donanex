@@ -103,6 +103,11 @@ describe("Yönetici: yorum moderasyonu", () => {
     const once = api.get.mock.calls.length;
     await dugme(w, "Reddet").trigger("click");
     await flushPromises();
+    // Geri alınamaz: onay penceresi çıkar, onaylanana kadar sunucuya gitmez.
+    expect(api.post).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Yorum reddedilsin mi?");
+    [...document.body.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Reddet").at(-1).click();
+    await flushPromises();
     expect(api.post).toHaveBeenCalledWith("/admin/reviews/y1/moderate", { action: "reject", reason: "abuse" });
     expect(toasts()).toContain("Yorum reddedildi.");
     expect(w.text()).not.toContain("Karar ver");
@@ -176,9 +181,29 @@ describe("Yönetici: bakım modu", () => {
     await acik(w).setValue(true);
     await w.find("form").trigger("submit");
     await flushPromises();
+    // Açmak müşterileri sipariş veremez hale getirir: onaylanana kadar kaydedilmez.
+    expect(api.put).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain("Bakım modu açılsın mı?");
+    [...document.body.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Bakımı aç").at(-1).click();
+    await flushPromises();
     expect(api.put.mock.calls[0][0]).toBe("/admin/site-settings/maintenance");
     expect(api.put.mock.calls[0][1]).toEqual({ version: undefined, status: "published", data: { message: VARSAYILAN_MESAJ } });
     expect(toasts()).toContain("Bakım modu AÇIK.");
+  });
+
+  it("onay penceresinde vazgeçilirse bakım açılmaz; zaten açık bakımı güncellemek onay istemez", async () => {
+    const { w } = await bakim();
+    api.put.mockResolvedValue({});
+    await acik(w).setValue(true);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    [...document.body.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Vazgeç").at(-1).click();
+    await flushPromises();
+    expect(api.put).not.toHaveBeenCalled();
+    const acikZaten = await bakim({ version: 4, status: "published" });
+    await acikZaten.w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.put).toHaveBeenCalledTimes(1);
   });
 
   it("kayıtlı sürümde sürüm numarası gider; kapatınca 'kapalı' bildirilir ve vitrin durumu yenilenir", async () => {
@@ -200,7 +225,7 @@ describe("Yönetici: bakım modu", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(say()).toBe(once);
-    api.put.mockRejectedValueOnce(new Error("Ayar siz düzenlerken değiştirildi."));
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Ayar siz düzenlerken değiştirildi."), { status: 409 }));
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(say()).toBe(once + 1);

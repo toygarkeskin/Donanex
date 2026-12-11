@@ -92,7 +92,7 @@ describe("Yönetici: site ayarları (footer)", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(sayac()).toBe(once);
-    api.put.mockRejectedValueOnce(new Error("Ayar siz düzenlerken değiştirildi."));
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Ayar siz düzenlerken değiştirildi."), { status: 409 }));
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(sayac()).toBe(once + 1);

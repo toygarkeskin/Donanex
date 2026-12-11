@@ -100,7 +100,7 @@ async function kaydet() {
     await footerYukle(true);
   } catch (error) {
     toast.error(error.message);
-    if (/değiştirildi|bulunamadı/.test(error.message)) await load();
+    if ([404, 409].includes(error.status)) await load();
   } finally {
     saving.value = false;
   }

@@ -137,7 +137,7 @@ async function kaydet() {
     await load();
   } catch (error) {
     toast.error(error.message);
-    if (/değiştirildi|bulunamadı/.test(error.message)) {
+    if ([404, 409].includes(error.status)) {
       editing.value = null;
       await load();
     }
