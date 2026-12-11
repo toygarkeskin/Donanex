@@ -7,7 +7,7 @@ const auth = useAuthStore();
 
 // Telefonda hap biçimli sekme, geniş ekranda menü satırı.
 const OGE =
-  "flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-ink-200 bg-surface px-3.5 py-2 text-sm font-semibold text-ink-600 hover:border-brand-500/50 lg:gap-3 lg:rounded-xl lg:border-transparent lg:px-3 lg:py-2.5 lg:hover:bg-ink-100";
+  "flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border border-ink-200 bg-surface px-4 py-2 text-sm font-semibold text-ink-600 transition duration-200 hover:border-brand-500/50 active:scale-95 lg:gap-3 lg:rounded-xl lg:border-transparent lg:px-3 lg:py-2.5 lg:hover:bg-ink-100";
 
 const links = [
   { name: "account-orders", label: "Siparişlerim", icon: "kargo" },
@@ -33,7 +33,7 @@ const links = [
         </span>
       </div>
       <nav
-        class="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-b-2xl lg:border lg:border-t-0 lg:border-ink-200 lg:bg-surface lg:p-2"
+        class="-mx-4 flex snap-x gap-2 overflow-x-auto scroll-smooth px-4 pb-1 [mask-image:linear-gradient(to_right,transparent,#000_1rem,#000_calc(100%-2rem),transparent)] [scrollbar-width:none] lg:[mask-image:none] lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-b-2xl lg:border lg:border-t-0 lg:border-ink-200 lg:bg-surface lg:p-2"
         aria-label="Hesap menüsü"
       >
         <RouterLink v-for="link in links" :key="link.name" :to="{ name: link.name }" :class="OGE" active-class="secili">
