@@ -1,12 +1,15 @@
 "use strict";
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError } from "../../../domain/shared/errors";
 import { requireSiteSettingKey } from "../../../domain/content/SiteSettings";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, ContentReadModel, Row } from "../../shared/contracts";
 
-/** Vitrin: yayındaki ayar. Yoksa 404; istemci koddaki varsayılana döner. */
+/**
+ * Vitrin: yayındaki ayar. Yayında kayıt yoksa 404 DEĞİL, `data: null` döner: bu normal
+ * bir durumdur (istemci koddaki varsayılana düşer) ve 404 her sayfa açılışında
+ * tarayıcı konsoluna üç kırmızı hata yazıp gerçek 404'leri gizliyordu.
+ */
 export class GetPublishedSiteSettingQuery extends Query {
   readonly key: unknown;
   constructor(input?: { key?: unknown }) {
@@ -33,7 +36,7 @@ export class GetPublishedSiteSettingHandler implements Handler<GetPublishedSiteS
       ayar = kayit && kayit.status === "published" ? kayit : { yok: true };
       await this.cache.set(anahtar, ayar, 60);
     }
-    if ("yok" in ayar) throw new NotFoundError("Ayar bulunamadı.");
+    if ("yok" in ayar) return { key, data: null, updatedAt: null };
     // Yönetim alanlarını (sürüm, kim) vitrine taşıma.
     return { key: ayar.key, data: ayar.data, updatedAt: ayar.updatedAt };
   }

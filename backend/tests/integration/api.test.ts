@@ -5973,21 +5973,23 @@ test("banner yerleşimi: şerit banner'ı yalnız kendi alanında görünür, bi
   assert.ok(!hero.some((x) => x.title === "Serit Test"));
 });
 
-test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken 404 (varsayılan)", opts, async () => {
+test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görünür, taslağa çekilince düşer; boşken data:null (varsayılan)", opts, async () => {
   const admin = await adminGirisi();
-  // Panel boşken vitrin 404 verir: istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.
-  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+  // Panel boşken vitrin 200 ve data:null verir (404 değil: konsolu kirletmesin); istemci koddaki varsayılan footer'a döner. Yönetimde "varsayılan" gelir.
+  const bosVitrin = await anon.get("/api/site-settings/footer");
+  assert.equal(bosVitrin.status, 200);
+  assert.equal(bosVitrin.data.data, null);
   assert.equal((await anon.get("/api/site-settings/bilinmeyen")).status, 400);
   const bos = (await admin.get("/api/admin/site-settings/footer")).data;
   assert.equal(bos.setting.status, "default");
   assert.equal(bos.setting.version, 0);
   assert.equal((await admin.put("/api/admin/site-settings/bilinmeyen", { data: FOOTER_ORNEK })).status, 400);
 
-  // Taslak: vitrinde yok. (404 önbelleğe girmiş olabilir; yayın sonrası görünmesi önbellek temizliğini kanıtlar.)
+  // Taslak: vitrinde yok. (Boş yanıt önbelleğe girmiş olabilir; yayın sonrası görünmesi önbellek temizliğini kanıtlar.)
   const taslak = await admin.put("/api/admin/site-settings/footer", { data: FOOTER_ORNEK });
   assert.equal(taslak.status, 200, JSON.stringify(taslak.data));
   assert.equal(taslak.data.version, 1);
-  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+  assert.equal((await anon.get("/api/site-settings/footer")).data.data, null);
 
   const yayin = await admin.put("/api/admin/site-settings/footer", { version: 1, status: "published", data: FOOTER_ORNEK });
   assert.equal(yayin.status, 200, JSON.stringify(yayin.data));
@@ -6016,7 +6018,7 @@ test("içerik: footer ayarı panelden yazılır, yayınlanınca vitrinde görün
 
   // Taslağa çekilince vitrin hemen varsayılana düşer; geçmiş tutulur.
   assert.equal((await admin.put("/api/admin/site-settings/footer", { version: 3, status: "draft", data: degisik })).status, 200);
-  assert.equal((await anon.get("/api/site-settings/footer")).status, 404);
+  assert.equal((await anon.get("/api/site-settings/footer")).data.data, null);
   const detay = (await admin.get("/api/admin/site-settings/footer")).data;
   assert.deepEqual(detay.revisions.map((r: Row) => r.version), [4, 3, 2, 1]);
 });
@@ -6048,7 +6050,7 @@ test("içerik: SSS soru-cevap metni panelden yayınlanır (## soru biçimi), tas
 
 test("içerik: üst menü panelden yayınlanır, vitrinde hemen görünür; dış adres ve boş menü reddedilir; yetkisiz erişim engellenir", opts, async () => {
   const admin = await adminGirisi();
-  assert.equal((await anon.get("/api/site-settings/header")).status, 404);
+  assert.equal((await anon.get("/api/site-settings/header")).data.data, null);
   const menu = { links: [{ label: "Tüm ürünler", href: "/urunler", icon: "urunler" }, { label: "Takip", href: "/siparis-takip", icon: "kargo" }] };
   assert.equal((await admin.put("/api/admin/site-settings/header", { status: "published", data: { links: [] } })).status, 400);
   assert.equal((await admin.put("/api/admin/site-settings/header", { status: "published", data: { links: [{ label: "X", href: "https://kotu.example.com" }] } })).status, 400);
@@ -6061,7 +6063,7 @@ test("içerik: üst menü panelden yayınlanır, vitrinde hemen görünür; dı�
   assert.equal((await anon.get("/api/site-settings/header")).data.data.links[0].label, "Yeni");
   assert.equal((await admin.put("/api/admin/site-settings/header", { version: 1, status: "published", data: menu })).status, 409);
   assert.equal((await admin.put("/api/admin/site-settings/header", { version: 2, status: "draft", data: menu })).status, 200);
-  assert.equal((await anon.get("/api/site-settings/header")).status, 404);
+  assert.equal((await anon.get("/api/site-settings/header")).data.data, null);
   const magaza = new Client(app.base);
   assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
   assert.equal((await magaza.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 403);
