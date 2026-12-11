@@ -37,7 +37,13 @@ onMounted(() => {
   for (let i = 0; i < sessionStorage.length; i++) {
     const key = sessionStorage.key(i);
     if (!key?.startsWith("donanex.order.")) continue;
-    const saved = JSON.parse(sessionStorage.getItem(key));
+    let saved;
+    try {
+      saved = JSON.parse(sessionStorage.getItem(key));
+    } catch {
+      continue; // bozuk kayıt: atla
+    }
+    if (!saved) continue;
     if (!form.orderNumber || saved.orderNumber === form.orderNumber) {
       form.orderNumber = saved.orderNumber;
       form.trackingCode = saved.trackingCode;
