@@ -9,6 +9,7 @@ import EmptyState from "../../components/EmptyState.vue";
 import PaginationBar from "../../components/PaginationBar.vue";
 import FormField from "../../components/FormField.vue";
 import YildizPuan from "../../components/YildizPuan.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
 /* Yorum moderasyonu: durum süzgeci, gerekçeli reddet/gizle, yayına al. */
 const toast = useToastStore();
@@ -52,7 +53,20 @@ function sec(yorum) {
   karar.reason = "";
 }
 
+const redOnayi = ref(false);
+
+// Reddedilen yorum geri açılamaz: gerekçe seçildikten sonra ayrıca onay ister.
+function reddetIste() {
+  if (!karar.reason) {
+    toast.error("Reddetmek ya da gizlemek için bir gerekçe seçin.");
+    return;
+  }
+  redOnayi.value = true;
+}
+
 async function uygula(action) {
+  redOnayi.value = false;
+  if (karar.saving) return;
   if ((action === "reject" || action === "hide") && !karar.reason) {
     toast.error("Reddetmek ya da gizlemek için bir gerekçe seçin.");
     return;
@@ -154,7 +168,7 @@ onMounted(load);
           </FormField>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" class="btn-secondary" :disabled="karar.saving" @click="uygula('hide')">Gizle</button>
-            <button type="button" class="btn-secondary" :disabled="karar.saving" @click="uygula('reject')">Reddet</button>
+            <button type="button" class="btn-secondary" :disabled="karar.saving" @click="reddetIste">Reddet</button>
           </div>
           <button type="button" class="btn-primary w-full" :disabled="karar.saving" @click="uygula('publish')">
             {{ selected.status === "reported" ? "Raporu reddet, yayında kalsın" : "Yayına al" }}
@@ -163,5 +177,15 @@ onMounted(load);
         </form>
       </aside>
     </div>
+
+    <ConfirmDialog
+      :open="redOnayi"
+      :busy="karar.saving"
+      title="Yorum reddedilsin mi?"
+      message="Reddedilen yorum geri açılamaz. Yorum sahibine bildirim gider."
+      confirm-label="Reddet"
+      @confirm="uygula('reject')"
+      @cancel="redOnayi = false"
+    />
   </div>
 </template>

@@ -154,7 +154,7 @@ async function kaydet() {
     await load();
   } catch (error) {
     toast.error(error.message);
-    if (/değiştirildi/.test(error.message)) {
+    if (error.status === 409) {
       editing.value = null;
       await load();
     }

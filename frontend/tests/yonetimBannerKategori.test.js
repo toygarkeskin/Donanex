@@ -164,12 +164,28 @@ describe("Yönetici: bannerlar — form", () => {
     const { w } = await bannerlar();
     await dugme(w, "Düzenle").trigger("click");
     await flushPromises();
-    api.put.mockRejectedValue(new Error("Banner siz düzenlerken değiştirildi."));
+    api.put.mockRejectedValue(Object.assign(new Error("Banner siz düzenlerken değiştirildi."), { status: 409 }));
     const onceki = api.get.mock.calls.length;
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(w.find("form").exists()).toBe(false);
     expect(api.get.mock.calls.length).toBeGreaterThan(onceki);
+  });
+
+  it("çakışma durum koduyla (409) anlaşılır: mesaj metni değişse de form kapanır, metin 409 değilse kapanmaz", async () => {
+    const { w } = await bannerlar();
+    await dugme(w, "Düzenle").trigger("click");
+    await flushPromises();
+    // Metinde "değiştirildi" geçse bile 409 değilse çakışma sayılmaz.
+    api.put.mockRejectedValueOnce(new Error("Banner değiştirildi."));
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("form").exists()).toBe(true);
+    // Sunucu mesajı başka yazılsa da 409 çakışmadır.
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Kayıt güncel değil."), { status: 409 }));
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(w.find("form").exists()).toBe(false);
   });
 
   it("başka bir kayıt hatasında form açık kalır", async () => {
@@ -267,7 +283,7 @@ describe("Yönetici: kategoriler", () => {
     const { w } = await kategoriler([KAT()]);
     await dugme(w, "Düzenle").trigger("click");
     expect(w.text()).toContain("?kategori=bilgisayar");
-    api.put.mockRejectedValueOnce(new Error("Kategori değiştirildi."));
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Kategori değiştirildi."), { status: 409 }));
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(api.put.mock.calls[0][0]).toBe("/admin/categories/k1");

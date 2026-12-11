@@ -210,7 +210,7 @@ describe("Yönetici: üst menü", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(say()).toBe(once);
-    api.put.mockRejectedValueOnce(new Error("Menü siz düzenlerken değiştirildi."));
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Menü siz düzenlerken değiştirildi."), { status: 409 }));
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(say()).toBe(once + 1);

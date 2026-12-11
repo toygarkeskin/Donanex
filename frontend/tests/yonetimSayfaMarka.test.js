@@ -90,7 +90,7 @@ describe("Yönetici: sayfalar", () => {
     const { w } = await sayfalar([SAYFA()], { hakkimizda: DETAY({ version: 2, title: "t", body: "b" }) });
     await duzenleDugmesi(w).trigger("click");
     await flushPromises();
-    api.put.mockRejectedValue(new Error("Sayfa siz düzenlerken değiştirildi."));
+    api.put.mockRejectedValue(Object.assign(new Error("Sayfa siz düzenlerken değiştirildi."), { status: 409 }));
     const onceki = api.get.mock.calls.length;
     await w.find("form").trigger("submit");
     await flushPromises();
@@ -247,7 +247,7 @@ describe("Yönetici: markalar", () => {
     await w.find("form").trigger("submit");
     await flushPromises();
     expect(w.find("form").exists()).toBe(true);
-    api.put.mockRejectedValueOnce(new Error("Marka değiştirildi."));
+    api.put.mockRejectedValueOnce(Object.assign(new Error("Marka değiştirildi."), { status: 409 }));
     const onceki = api.get.mock.calls.length;
     await w.find("form").trigger("submit");
     await flushPromises();
