@@ -38,7 +38,13 @@ export class PgWarrantyRepository implements WarrantyRepository {
               COALESCE((
                 SELECT SUM(ri.quantity)::int FROM return_items ri
                 JOIN return_requests rr ON rr.id = ri.return_id
-                WHERE rr.package_id = $1 AND rr.status = 'completed' AND ri.product_id = oi.product_id
+                WHERE rr.package_id = $1 AND rr.status <> 'rejected' AND ri.product_id = oi.product_id
+              ), 0)
+              -- Garantiyle parası iade edilen adet artık müşteride sayılmaz (çift iade olmaz).
+              -- Onarım ve değişim düşülmez: o ürün yeniden arızalanabilir.
+              + COALESCE((
+                SELECT SUM(wr.quantity)::int FROM warranty_claims wr
+                WHERE wr.package_id = $1 AND wr.product_id = oi.product_id AND wr.resolution = 'refunded'
               ), 0) AS returned,
               COALESCE((
                 SELECT SUM(wc.quantity)::int FROM warranty_claims wc

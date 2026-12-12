@@ -71,6 +71,14 @@ export class ResolveWarrantyClaimHandler implements Handler<ResolveWarrantyClaim
       }
       if (resolution === WarrantyResolution.REFUNDED) {
         iade = Number(talep.unitPriceCents) * talep.quantity;
+        // Paket için ödenenden fazlası iade edilemez (ör. paket elle "iade edildi" yapılmışsa).
+        const pkg = await repos.orders.lockPackageForStore({ id: talep.packageId, number: null }, storeId);
+        if (!pkg) throw new NotFoundError("Paket bulunamadı.");
+        const kalan =
+          Number(pkg.subtotalCents) - Number(pkg.discountCents ?? 0) - (await repos.returns.refundedCents(pkg.id));
+        if (iade > kalan) {
+          throw new ConflictError("Bu paketin ödenen tutarı zaten iade edilmiş; yeniden para iadesi yapılamaz.");
+        }
         if (iade > 0) {
           await repos.returns.recordRefund({
             id: this.ids.uuid(),

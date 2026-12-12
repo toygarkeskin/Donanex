@@ -982,6 +982,23 @@ test("yenileme jetonu döner ve tekrar kullanımı oturumu kapatır", opts, asyn
   assert.equal(afterReuse.status, 401, "hırsızlık tespit edilince aile iptal edilir");
 });
 
+test("aynı yenileme jetonuyla eşzamanlı istekler tek bir yeni jeton üretir", opts, async () => {
+  const client = new Client(app.base);
+  assert.ok((await client.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  const jeton = client.cookies.dnx_rt;
+  const yanitlar = await Promise.all(
+    Array.from({ length: 8 }, () =>
+      new Client(app.base).form("/oauth/token", { grant_type: "refresh_token", client_id: "donanex-web", refresh_token: jeton })
+    )
+  );
+  assert.equal(
+    yanitlar.filter((y) => y.status === 200).length,
+    1,
+    "döndürme tek kullanımlık: " + yanitlar.map((y) => y.status).join(",")
+  );
+  assert.ok(yanitlar.every((y) => y.status === 200 || y.status === 401));
+});
+
 test("çıkış oturumu sunucuda iptal eder", opts, async () => {
   const client = new Client(app.base);
   await client.signIn("musteri@donanex.test", DEMO_PASSWORD);
@@ -3317,13 +3334,26 @@ test("garanti: talep, ret, kabul; onarım / değişim (stoktan düşer) / para i
     [["warranty", 4000, stoksuz.data.id]]
   );
 
+  // Parası iade edilen adet için ne yeni garanti talebi ne cayma iadesi açılabilir (çift iade).
+  assert.equal((await talepAc({ productId: b.urun.id, description: ariza })).status, 409, "iade edilen adet yeniden garanti istemez");
+  await app.pool.query("UPDATE order_packages SET delivered_at = NOW() - INTERVAL '2 days' WHERE id = $1", [paketId]);
+  const cayma = (productId: string) =>
+    musteri.post("/api/me/returns", { packageId: paketId, reason: "changed_mind", items: [{ productId, quantity: 1 }] });
+  const caymaB = await cayma(b.urun.id);
+  assert.equal(caymaB.status, 409, "iade edilen adet yeniden iade edilemez: " + JSON.stringify(caymaB.data));
+  // Açık garanti talebindeki adet için de cayma iadesi açılamaz (ikisi birden para iadesiyle kapanabilirdi).
+  const acikA = await talepAc({ productId: a.urun.id, quantity: 3, description: ariza });
+  assert.equal(acikA.status, 201, JSON.stringify(acikA.data));
+  const caymaA = await cayma(a.urun.id);
+  assert.equal(caymaA.status, 409, "açık garanti talebindeki adet iade edilemez: " + JSON.stringify(caymaA.data));
+
   // Listeler ve sipariş detayı.
   const liste = (await magazaci.get(`/api/stores/${storeId}/warranty-claims?status=resolved`)).data;
   assert.equal(liste.items.filter((r: Row) => r.orderNumber === no).length, 3);
   const detay = (await musteri.get(`/api/me/orders/${no}`)).data.packages[0];
-  assert.equal(detay.warrantyClaims.length, 4);
+  assert.equal(detay.warrantyClaims.length, 5);
   assert.equal(detay.refunded.cents, 4000);
-  assert.equal((await musteri.get("/api/me/warranty-claims")).data.total, 4);
+  assert.equal((await musteri.get("/api/me/warranty-claims")).data.total, 5);
   assert.equal((await new Client(app.base).get("/api/me/warranty-claims")).status, 401);
 });
 
@@ -4501,8 +4531,14 @@ test("iyzico: ödeme formu imzalı istekle açılır, sonuç sağlayıcıya soru
     assert.match((await geriDonus(inc.token)).headers.get("location") ?? "", /sonuc=inceleme$/);
     assert.equal(await durum(s3.orderId), "pending_payment");
     // İnceleme sonucu onaylanınca webhook gelir: sonuç yeniden sorulur ve ödenir.
-    sahte.sonucAyarla(inc.token, "success");
     const onay = { iyziEventType: "CHECKOUT_FORM_AUTH", iyziPaymentId: Number(inc.paymentId), token: inc.token, paymentConversationId: inc.istek.conversationId, status: "SUCCESS", iyziEventTime: Date.now() };
+    // İnceleme sürerken gelen bildirim olayı "tüketmez": aynı olay sonradan işlenebilmeli.
+    assert.equal((await kanca(onay, sahte.webhookImzasi(onay))).status, 200);
+    assert.equal(await durum(s3.orderId), "pending_payment");
+    // Sağlayıcıya sorulamazsa bildirim başarısız döner; tekrarı "zaten işlendi" sayılıp yutulmaz.
+    sahte.sonucAyarla(inc.token, "outage");
+    assert.notEqual((await kanca(onay, sahte.webhookImzasi(onay))).status, 200);
+    sahte.sonucAyarla(inc.token, "success");
     assert.equal((await kanca(onay, sahte.webhookImzasi(onay))).status, 200);
     assert.equal(await durum(s3.orderId), "paid");
 

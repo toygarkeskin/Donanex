@@ -87,8 +87,17 @@ export class PgOAuthRepository implements OAuthRepository {
     return rows[0] || null;
   }
 
-  async markRefreshTokenUsed(id: string, now: Date): Promise<void> {
-    await this.db.query("UPDATE oauth_refresh_tokens SET used_at = $1 WHERE id = $2", [now, id]);
+  /**
+   * Jetonu harcar; yalnızca HENÜZ harcanmamış ve iptal edilmemişse. Koşul sorgunun
+   * içinde: aynı jetonla gelen eşzamanlı iki istekten ikincisi satır kilidini bekler
+   * ve false alır, böylece bir jetondan iki yeni zincir doğmaz.
+   */
+  async markRefreshTokenUsed(id: string, now: Date): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      "UPDATE oauth_refresh_tokens SET used_at = $1 WHERE id = $2 AND used_at IS NULL AND revoked_at IS NULL",
+      [now, id]
+    );
+    return (rowCount ?? 0) > 0;
   }
 
   /** Jeton tekrar kullanıldığında tüm zinciri iptal eder. */

@@ -62,18 +62,27 @@ export const setUnauthorizedHandler = (handler) => {
  * Yenileme isteği aynı anda birden çok kez gönderilmez: ilk çağrı sözü
  * paylaşır. Aksi halde eş zamanlı 401 yanıtları jeton zincirini bozardı —
  * sunucu tekrar kullanımı hırsızlık sayıp oturumu tamamen kapatır.
+ *
+ * Aynı kural SEKMELER arasında da geçerli: iki sekme aynı çerezle aynı anda
+ * yenilerse biri reddedilir. Web Locks destekleniyorsa sekmeler sıraya girer,
+ * ikinci sekme birincinin yazdığı yeni çerezle yeniler.
  */
+const sekmelerArasiSirayla = (is) =>
+  globalThis.navigator?.locks?.request ? navigator.locks.request("donanex-jeton-yenileme", is) : is();
+
 export async function refreshAccessToken() {
   if (refreshing) return refreshing;
 
   refreshing = (async () => {
     try {
-      const response = await fetch("/oauth/token", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ grant_type: "refresh_token", client_id: "donanex-web" })
-      });
+      const response = await sekmelerArasiSirayla(() =>
+        fetch("/oauth/token", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ grant_type: "refresh_token", client_id: "donanex-web" })
+        })
+      );
       if (!response.ok) {
         izYaz(false);
         return null;
