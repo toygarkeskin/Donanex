@@ -28,5 +28,7 @@ export class ConflictError extends DomainError {}
 export class UnauthorizedError extends DomainError {}
 /** Kimlik doğrulandı ama yetki yok. */
 export class ForbiddenError extends DomainError {}
+/** Aynı iş art arda çok denendi; `details.retryAfterSeconds` sonra yeniden denenebilir. */
+export class TooManyAttemptsError extends DomainError {}
 /** Sunucu ayarları eksik. */
 export class ConfigurationError extends DomainError {}

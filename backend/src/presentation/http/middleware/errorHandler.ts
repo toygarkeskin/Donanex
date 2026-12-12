@@ -8,6 +8,7 @@ import {
   ConflictError,
   UnauthorizedError,
   ForbiddenError,
+  TooManyAttemptsError,
   ConfigurationError
 } from "../../../domain/shared/errors";
 
@@ -19,6 +20,7 @@ const STATUS_BY_ERROR: readonly (readonly [ErrorClass, number, string])[] = [
   [ForbiddenError, 403, "forbidden"],
   [NotFoundError, 404, "not_found"],
   [ConflictError, 409, "conflict"],
+  [TooManyAttemptsError, 429, "too_many_attempts"],
   [ConfigurationError, 503, "service_unavailable"]
 ];
 
@@ -76,6 +78,9 @@ const temelHataYakalayici: ErrorRequestHandler = (error: HttpishError, req: Requ
 
   const known = classify(error);
   if (known) {
+    if (error instanceof TooManyAttemptsError) {
+      res.setHeader("Retry-After", String(error.details?.retryAfterSeconds ?? 60));
+    }
     return res.status(known.status).json({
       error: known.code,
       message: error.message,

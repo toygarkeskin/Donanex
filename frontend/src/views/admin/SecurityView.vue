@@ -24,6 +24,7 @@ const toast = useToastStore();
 const OLAY = {
   "user.signin_failed": "Hatalı parola",
   "user.signin_blocked": "Askıdaki hesaba giriş denemesi",
+  "user.signin_throttled": "Çok fazla deneme: giriş bekletildi",
   "user.login_code_locked": "Giriş kodu kilitlendi",
   "user.passkey_failed": "Başarısız passkey denemesi",
   "user.signed_in": "Giriş yapıldı",
@@ -44,7 +45,7 @@ const OLAY = {
   "role.assigned": "Rol atandı",
   "role.revoked": "Rol kaldırıldı"
 };
-const UYARI = new Set(["user.signin_failed", "user.signin_blocked", "user.login_code_locked", "user.passkey_failed"]);
+const UYARI = new Set(["user.signin_failed", "user.signin_blocked", "user.signin_throttled", "user.login_code_locked", "user.passkey_failed"]);
 
 const pano = ref(null);
 const panoHata = ref("");

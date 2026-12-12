@@ -8,6 +8,7 @@ import type { ListFilters, Row, SecurityReadModel } from "../../../../applicatio
 export const SECURITY_ACTIONS = [
   "user.signin_failed",
   "user.signin_blocked",
+  "user.signin_throttled",
   "user.login_code_locked",
   "user.passkey_failed",
   "user.signed_in",
@@ -30,7 +31,7 @@ export const SECURITY_ACTIONS = [
 ] as const;
 
 /** Başarısızlık sayılanlar: hedef alınan hesap ve kaynak IP sıralaması bunlardan. */
-const FAILURES = "('user.signin_failed', 'user.signin_blocked', 'user.login_code_locked', 'user.passkey_failed')";
+const FAILURES = "('user.signin_failed', 'user.signin_blocked', 'user.signin_throttled', 'user.login_code_locked', 'user.passkey_failed')";
 
 /**
  * Yönetici güvenlik panosu: sistem geneli sayılar, en çok hedef alınan

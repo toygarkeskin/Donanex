@@ -85,6 +85,29 @@ export class RedisCache implements Cache {
     }
   }
 
+  async increment(key: string, ttlSeconds: number): Promise<number> {
+    if (!this.available) return 0;
+    try {
+      const [sayi] = await this.client.multi().incr(key).expire(key, ttlSeconds).exec();
+      return Number(sayi);
+    } catch {
+      return 0;
+    }
+  }
+
+  async add(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    if (!this.available) return true;
+    try {
+      const yazildi = await this.client.set(key, JSON.stringify(value), {
+        EX: Math.max(1, Math.floor(ttlSeconds)),
+        NX: true
+      });
+      return yazildi !== null;
+    } catch {
+      return true;
+    }
+  }
+
   /** SCAN ile ilerler; KEYS kullanılmaz çünkü büyük veride sunucuyu kilitler. */
   async deleteByPrefix(prefix: string): Promise<void> {
     if (!this.available) return;
@@ -130,6 +153,20 @@ export class InMemoryCache implements Cache {
     const value = await this.get<T>(key);
     this.store.delete(key);
     return value;
+  }
+
+  async increment(key: string, ttlSeconds: number): Promise<number> {
+    const entry = this.store.get(key);
+    const onceki = entry && entry.expiresAt > Date.now() ? (entry.value as number) : 0;
+    this.store.set(key, { value: onceki + 1, expiresAt: Date.now() + ttlSeconds * 1000 });
+    return onceki + 1;
+  }
+
+  async add(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
+    const entry = this.store.get(key);
+    if (entry && entry.expiresAt > Date.now()) return false;
+    this.store.set(key, { value: structuredClone(value), expiresAt: Date.now() + ttlSeconds * 1000 });
+    return true;
   }
 
   async deleteByPrefix(prefix: string): Promise<void> {

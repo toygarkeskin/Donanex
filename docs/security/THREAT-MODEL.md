@@ -17,7 +17,7 @@ mağaza hakedişi · imzalama ve şifreleme anahtarları · yedekler.
 
 | Tehdit | Önlem | Kalan risk |
 |---|---|---|
-| Parola deneme / doldurma | IP hız sınırı, e-posta kodu, passkey | Dağıtık deneme: hesap başına sınır yok (A2) |
+| Parola deneme / doldurma | IP hız sınırı, hesap başına artan bekleme, e-posta kodu, passkey | Saldırgan sahibini bekletebilir (güvenilen cihaz, passkey ve parola sıfırlama açık kalır); önbellek yoksa hesap sınırı uygulanmaz |
 | Yenileme jetonu hırsızlığı | Döndürme, yeniden kullanımda aile iptali, koşullu güncelleme | Çalınan jeton ilk kullanan olursa sahibi yenileyene kadar geçerlidir |
 | Yetkisiz kayda erişim (IDOR) | Sahiplik sorgunun parçası, mağaza kapsamlı izin | Yeni uç eklerken izin ve test unutulabilir |
 | Fiyat / toplam oynama | Sunucuda hesap, fiyat değişiminde onay | |

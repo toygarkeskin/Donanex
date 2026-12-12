@@ -1205,6 +1205,10 @@ export interface Cache {
    * değeri iki eşzamanlı istek birden alamaz (passkey töreni).
    */
   take<T = any>(key: string): Promise<T | null>;
+  /** Sayacı atomik artırır ve ömrünü yeniler. Önbellek erişilemezse 0 döner. */
+  increment(key: string, ttlSeconds: number): Promise<number>;
+  /** Yalnızca anahtar yoksa yazar (atomik). Önbellek erişilemezse true döner. */
+  add(key: string, value: unknown, ttlSeconds: number): Promise<boolean>;
 }
 
 /**

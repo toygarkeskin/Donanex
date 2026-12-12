@@ -281,7 +281,7 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**406 arka uç testi** (12 Aralık 2026) ve ayrıca arayüz testleri: gerçek PostgreSQL ve Redis ile uçtan uca API testleri, birim testleri ve mimari testleri.
+**412 arka uç testi** (13 Aralık 2026) ve ayrıca arayüz testleri: gerçek PostgreSQL ve Redis ile uçtan uca API testleri, birim testleri ve mimari testleri.
 Tek kullanımlık veritabanı kullanılır; gerçek veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,
@@ -292,7 +292,6 @@ jeton hırsızlığı tespiti, mağazalar arası erişim, CSRF, SQL enjeksiyonu,
 ## Bilinen sınırlar
 
 - Gerçek tahsilat yapılmaz; iyzico bağlantısı yalnızca sahte sunucuyla test edildi.
-- Giriş hız sınırı IP başınadır, hesap başına değildir.
 - Sadakat puanı kullanılan siparişin iade kaydı puan indirimini düşmez ([ayrıntı](docs/audit/INITIAL-FINDINGS.md#açık-bulgular)).
 - Yük testi ve bağımsız sızma testi yapılmadı. Arayüz yalnızca Türkçedir.
 

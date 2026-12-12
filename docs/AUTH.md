@@ -183,6 +183,13 @@ parola listesinde olmamak, e-posta adını içermemek.
 
 `client_credentials` makineden makineye entegrasyon içindir ve yalnızca gizli istemcilere açıktır.
 
+## Hatalı giriş sınırı
+
+IP sınırına ek olarak aynı e-postaya art arda hatalı denemede bekleme girer: altıncı denemeden sonra 30 sn,
+her yeni denemede iki katı, en çok 15 dk. Hesap kilitlenmez; sayaç bir saat sessizlikten, doğru paroladan ya da
+parola sıfırlamadan sonra silinir. Kayıtsız adres aynı davranır. Güvenilen cihazdaki sahibi ve passkey girişi
+etkilenmez. Yanıt `429 too_many_attempts` ve `Retry-After` taşır.
+
 ## Parola sıfırlama
 
 Bağlantı tek kullanımlıktır ve 30 dakika geçerlidir. Veritabanında yalnızca HMAC özeti tutulur.

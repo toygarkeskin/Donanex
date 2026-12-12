@@ -66,6 +66,7 @@ const OLAY = {
   "user.trusted_devices_forgotten": "Hatırlanan cihazlar unutturuldu",
   "user.signin_failed": "Hatalı parolayla giriş denemesi",
   "user.signin_blocked": "Askıdaki hesaba giriş denemesi",
+  "user.signin_throttled": "Çok fazla deneme: giriş bekletildi",
   "user.sessions_revoked_by_admin": "Yönetici bütün oturumları kapattı",
   "user.recovery_codes_generated": "Kurtarma kodları yenilendi",
   "user.data_exported": "Kişisel veriler indirildi",
@@ -74,7 +75,7 @@ const OLAY = {
   "user.device_pairing_denied": "QR giriş isteği reddedildi"
 };
 const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu", qr: "QR ile cihaz onayı" };
-const UYARI = new Set(["user.login_code_locked", "user.passkey_failed", "user.signin_failed", "user.signin_blocked"]);
+const UYARI = new Set(["user.login_code_locked", "user.passkey_failed", "user.signin_failed", "user.signin_blocked", "user.signin_throttled"]);
 
 const seviye = computed(() =>
   veri.value?.level === "iyi"

@@ -5,6 +5,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- Aynı e-postaya art arda hatalı girişte giderek uzayan bekleme (en çok 15 dakika); hesap kilitlenmez.
+
 ### Düzeltildi
 - Aynı ürün adedi için hem garanti hem iade yoluyla para iadesi alınamaz.
 - İşlenemeyen ya da incelemedeki iyzico webhook'u artık "tekrar" sayılmaz; yeniden gönderim işlenir.

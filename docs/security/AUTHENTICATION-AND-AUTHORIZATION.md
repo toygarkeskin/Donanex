@@ -20,4 +20,4 @@ yenilemeyi tek uçuşta yapmalıdır (web arayüzü ve mobil uygulama böyle yap
 ## Sınırlar
 
 Resmi OAuth 2.1 / OpenID Connect uyumluluk testi yapılmadı; "uyumlu" iddiası yoktur. İki adımlı doğrulama hiçbir
-rol için zorunlu değildir. Hesap başına giriş sınırı yoktur.
+rol için zorunlu değildir.
