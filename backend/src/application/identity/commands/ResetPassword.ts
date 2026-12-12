@@ -3,6 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ValidationError } from "../../../domain/shared/errors";
 import { assertPasswordStrength } from "../../../domain/identity/User";
+import { clearSignInAttempts } from "../services/loginThrottle";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
 
@@ -56,7 +57,7 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
     assertPasswordStrength(newPassword);
     const passwordHash = await this.passwordHasher.hash(newPassword as string);
 
-    const userId = await this.unitOfWork.run(async (repos) => {
+    const { userId, email } = await this.unitOfWork.run(async (repos) => {
       const claimed = await repos.verificationTokens.consume(
         "password_reset",
         this.opaqueTokens.hash(token as string),
@@ -75,10 +76,13 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
         resourceId: claimed.userId,
         context
       });
-      return claimed.userId as string;
+      const user = await repos.users.findById(claimed.userId);
+      return { userId: claimed.userId as string, email: user?.email as string | undefined };
     });
 
     await this.cache.delete(`policy:${userId}`);
+    // Parolasını sıfırlayan sahibi, başkasının tetiklediği beklemeye takılmasın.
+    if (email) await clearSignInAttempts(this.cache, this.opaqueTokens.hash(email.toLowerCase()));
     return { reset: true };
   }
 }

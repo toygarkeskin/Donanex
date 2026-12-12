@@ -29,6 +29,7 @@ Jetonun nasıl alındığı: [AUTH.md](AUTH.md). Yenileme jetonu başlıkla değ
 | 409 | `conflict` | Çakışma (e-posta kayıtlı, durum geçişi geçersiz) |
 | 413 | `payload_too_large` | Gövde sınırı aşıldı (64 KB; toplu ürün içe aktarmada 1 MB) |
 | 429 | `rate_limited` | Hız sınırı aşıldı |
+| 429 | `too_many_attempts` | Aynı e-postaya çok hatalı giriş; `Retry-After` saniye sonra denenir |
 | 500 | `internal_error` | Ayrıntı **gizlenir**, günlüğe `RequestId` ile yazılır |
 | 503 | `service_unavailable` | Yapılandırma eksik |
 

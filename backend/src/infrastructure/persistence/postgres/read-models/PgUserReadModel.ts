@@ -103,7 +103,7 @@ export class PgUserReadModel implements UserReadModel {
                          'user.device_pairing_approved', 'user.device_pairing_denied', 'user.data_exported')))
           -- Hatalı parola ve yönetici işlemleri kullanıcı adına değil, kullanıcı ÜZERİNDE kaydediliyor.
           OR (resource_type = 'user' AND resource_id = $1::text
-              AND action IN ('user.signin_failed', 'user.signin_blocked', 'user.sessions_revoked_by_admin'))
+              AND action IN ('user.signin_failed', 'user.signin_blocked', 'user.signin_throttled', 'user.sessions_revoked_by_admin'))
        ORDER BY created_at DESC LIMIT $2`,
       [userId, limit]
     );

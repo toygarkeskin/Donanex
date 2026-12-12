@@ -1600,6 +1600,60 @@ test("parola sıfırlama tek kullanımlıktır ve hesap varlığını ele vermez
   assert.equal((await new Client(app.base).signIn(email, "YeniSifre12")).ok, true);
 });
 
+/* ------------------------------------------------ hesap başına giriş sınırı */
+
+const hataliGiris = async (email: string, kez: number) => {
+  const durumlar: number[] = [];
+  for (let i = 0; i < kez; i++) {
+    durumlar.push((await new Client(app.base).post("/api/auth/sign-in", { email, password: "Yanlis12345" })).status);
+  }
+  return durumlar;
+};
+
+test("hesap sınırı: art arda hatalı girişten sonra doğru parola da bekler; parola sıfırlamak açar", opts, async () => {
+  const email = `bekle${Date.now()}@example.com`;
+  await new Client(app.base).post("/api/auth/register", { fullName: "Bekleme", email, password: "BeklemeParola1" });
+
+  assert.deepEqual(await hataliGiris(email, 6), [401, 401, 401, 401, 401, 401]);
+
+  const yanit = await new Client(app.base).post("/api/auth/sign-in", { email, password: "BeklemeParola1" });
+  assert.equal(yanit.status, 429);
+  assert.equal(yanit.data.error, "too_many_attempts");
+  assert.ok(Number(header(yanit, "retry-after")) > 0, "ne kadar bekleneceği bildirilir");
+
+  // Büyük harfle yazmak sınırı atlatmaz.
+  assert.deepEqual(await hataliGiris(email.toUpperCase(), 1), [429]);
+
+  await new Client(app.base).post("/api/auth/password/forgot", { email });
+  const mail = await app.outbox.waitFor((m) => m.to === email && m.subject.includes("Parola"));
+  const token = mail!.text.match(/#token=([a-f0-9]{64})/)![1];
+  assert.equal((await new Client(app.base).post("/api/auth/password/reset", { token, password: "YeniBekleme12" })).status, 200);
+  assert.equal((await new Client(app.base).post("/api/auth/sign-in", { email, password: "YeniBekleme12" })).status, 200);
+});
+
+test("hesap sınırı: kayıtsız adres de aynı davranır; eşzamanlı denemeler sınırı aşamaz", opts, async () => {
+  const email = `yok${Date.now()}@example.com`;
+  const yanitlar = await Promise.all(
+    Array.from({ length: 16 }, () => new Client(app.base).post("/api/auth/sign-in", { email, password: "Yanlis12345" }))
+  );
+  assert.equal(yanitlar.filter((y) => y.status === 401).length, 6);
+  assert.equal(yanitlar.filter((y) => y.status === 429).length, 10);
+});
+
+test("hesap sınırı: güvenilen cihazdaki sahibi beklemez", opts, async () => {
+  const email = `sahip${Date.now()}@example.com`;
+  await new Client(app.base).post("/api/auth/register", { fullName: "Sahip", email, password: "SahipParola1" });
+  const tarayici = new Client(app.base);
+  const { yanit, sira } = await parolaAdimi(tarayici, email, "SahipParola1");
+  const code = await tarayici.loginCode(email, sira);
+  await tarayici.post("/api/auth/sign-in/verify", { challengeId: yanit.data.challengeId, code, rememberDevice: true });
+
+  // Saldırgan bekletmeyi tetikler.
+  await hataliGiris(email, 7);
+
+  assert.equal((await tarayici.post("/api/auth/sign-in", { email, password: "SahipParola1" })).status, 200);
+});
+
 /* ------------------------------------------------------- mağaza başvurusu */
 
 test("başvuru onaylanınca mağaza sahibi yetkisi verilir", opts, async () => {
@@ -1814,7 +1868,8 @@ test("hız sınırı hatalı girişleri durdurur", opts, async () => {
 
   for (let attempt = 0; attempt < 13; attempt++) {
     const response = await limited.post("/api/auth/sign-in", {
-      email: "musteri@donanex.test",
+      // Her denemede başka adres: hesap başına bekleme devreye girmesin, IP sınırı sınansın.
+      email: `ip-siniri-${attempt}@donanex.test`,
       password: "YanlisParola1"
     });
     statuses.push(response.status);

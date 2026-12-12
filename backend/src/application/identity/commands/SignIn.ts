@@ -1,12 +1,13 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { UnauthorizedError, ForbiddenError } from "../../../domain/shared/errors";
+import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../../domain/shared/errors";
 import { UserStatus } from "../../../domain/identity/User";
 import { requireEmail } from "../../../domain/shared/guards";
 import { finishSignIn, maskEmail, sendLoginCode, type SignedIn } from "../services/loginCode";
+import { acquireSignInAttempt, clearSignInAttempts } from "../services/loginThrottle";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Clock, IdGenerator, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, IdGenerator, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
 
 export class SignInCommand extends Command {
   readonly email: unknown;
@@ -49,6 +50,8 @@ export interface SignInCodeRequired {
  *  - Kod adımı ancak parola DOĞRUYSA başlar: kod e-postası, parolayı bilmeyen
  *    birinin başkasının kutusunu doldurmasına yaramaz.
  *  - "Bu cihazı hatırla" çerezi yalnızca AYNI kullanıcı için geçer.
+ *  - Aynı e-postaya art arda hatalı denemede bekleme girer (bkz. loginThrottle);
+ *    güvenilen cihazdaki sahibi bundan etkilenmez.
  */
 export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCodeRequired, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
@@ -56,25 +59,29 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
   private readonly opaqueTokens: OpaqueTokens;
   private readonly clock: Clock;
   private readonly ids: IdGenerator;
+  private readonly cache: Cache;
 
   constructor({
     unitOfWork,
     passwordHasher,
     opaqueTokens,
     clock,
-    ids
+    ids,
+    cache
   }: {
     unitOfWork: UnitOfWork;
     passwordHasher: PasswordHasher;
     opaqueTokens: OpaqueTokens;
     clock: Clock;
     ids: IdGenerator;
+    cache: Cache;
   }) {
     this.unitOfWork = unitOfWork;
     this.passwordHasher = passwordHasher;
     this.opaqueTokens = opaqueTokens;
     this.clock = clock;
     this.ids = ids;
+    this.cache = cache;
   }
 
   async handle(
@@ -113,11 +120,32 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
 
     const user = await this.unitOfWork.run(({ users }) => users.findCredentialsByEmail(normalizedEmail));
 
+    const guvenilir =
+      user !== null &&
+      this.opaqueTokens.isWellFormed(trustedDeviceToken) &&
+      (await this.unitOfWork.run(({ loginChallenges }) =>
+        loginChallenges.isTrustedDevice(user.id, this.opaqueTokens.hash(trustedDeviceToken), this.clock.now())
+      ));
+
+    // Anahtar e-postanın özeti: önbellekte açık adres tutulmaz.
+    const sinirAnahtari = this.opaqueTokens.hash(normalizedEmail);
+    if (!guvenilir) {
+      const saniye = await acquireSignInAttempt(this.cache, this.clock, sinirAnahtari);
+      if (saniye > 0) {
+        await denemeKaydet("user.signin_throttled", user?.id ?? null, { email: maskEmail(normalizedEmail), knownAccount: Boolean(user) });
+        throw new TooManyAttemptsError(
+          `Çok fazla hatalı giriş denemesi. ${saniye} saniye sonra tekrar deneyin ya da parolanızı sıfırlayın.`,
+          { retryAfterSeconds: saniye }
+        );
+      }
+    }
+
     const ok = user ? await this.passwordHasher.verify(password, user.passwordHash) : await this.passwordHasher.verifyDummy(password);
     if (!user || !ok) {
       await denemeKaydet("user.signin_failed", user?.id ?? null, { email: maskEmail(normalizedEmail), knownAccount: Boolean(user) });
       throw invalid();
     }
+    await clearSignInAttempts(this.cache, sinirAnahtari);
 
     if (user.status === UserStatus.SUSPENDED) {
       await denemeKaydet("user.signin_blocked", user.id, { email: maskEmail(normalizedEmail) });
@@ -130,10 +158,6 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
       if (this.passwordHasher.needsRehash(user.passwordHash)) {
         await repos.users.updatePasswordHash(user.id, await this.passwordHasher.hash(password));
       }
-
-      const guvenilir =
-        this.opaqueTokens.isWellFormed(trustedDeviceToken) &&
-        (await repos.loginChallenges.isTrustedDevice(user.id, this.opaqueTokens.hash(trustedDeviceToken), this.clock.now()));
 
       if (guvenilir) {
         return finishSignIn(repos, {

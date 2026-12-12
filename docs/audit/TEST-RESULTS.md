@@ -19,6 +19,9 @@
 - iyzico: kesinti sonrası yeniden gönderilen webhook "tekrar" sayıldı (D2).
 - Yenileme: aynı jetonla 8 eşzamanlı istekten 4'ü başarılı oldu (D3).
 
+Hesap başına giriş sınırı eklendikten sonra (13 Aralık 2026) Docker paketi: 412 test, **411 geçti, 0 başarısız, 1 atlandı**;
+arayüz yine 1316 test geçti.
+
 ## Arayüz
 
 | Komut | Sonuç |
