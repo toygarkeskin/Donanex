@@ -25,7 +25,7 @@ import type { Row } from "../../src/application/shared/contracts";
 export const FAKE_API_KEY = "sandbox-test-api-key";
 export const FAKE_SECRET_KEY = "sandbox-test-secret-key";
 
-type Sonuc = "success" | "failure" | "review" | "wrong_amount" | "fraud_reject";
+type Sonuc = "success" | "failure" | "review" | "wrong_amount" | "fraud_reject" | "outage";
 
 const kurus = (v: unknown) => Math.round(Number(v) * 100);
 
@@ -105,6 +105,10 @@ export async function startFakeIyzico() {
       if (path === "/payment/iyzipos/checkoutform/auth/ecom/detail") {
         const o = oturumlar.get(String(body.token));
         if (!o) return yaz(200, { status: "failure", errorMessage: "token bulunamadı" });
+        if (o.sonuc === "outage") {
+          res.writeHead(502, { "Content-Type": "text/plain" });
+          return res.end("Bad Gateway");
+        }
         if (o.sonuc === "failure") {
           return yaz(200, { status: "success", paymentStatus: "FAILURE", token: body.token, errorMessage: "Kart reddedildi" });
         }

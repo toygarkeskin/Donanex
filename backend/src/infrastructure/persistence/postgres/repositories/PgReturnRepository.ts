@@ -51,6 +51,13 @@ export class PgReturnRepository implements ReturnRepository {
                 SELECT SUM(ri.quantity)::int FROM return_items ri
                 JOIN return_requests rr ON rr.id = ri.return_id
                 WHERE rr.package_id = $1 AND ri.product_id = oi.product_id AND rr.status <> 'rejected'
+              ), 0)
+              -- Açık garanti talebindeki ve garantiyle parası iade edilen adet de düşülür:
+              -- aynı adet iki ayrı yoldan iade alınamaz.
+              + COALESCE((
+                SELECT SUM(wc.quantity)::int FROM warranty_claims wc
+                WHERE wc.package_id = $1 AND wc.product_id = oi.product_id
+                  AND (wc.status IN ('requested', 'approved') OR wc.resolution = 'refunded')
               ), 0) AS claimed
        FROM order_items oi
        WHERE oi.package_id = $1

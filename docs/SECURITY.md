@@ -129,9 +129,8 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
 - **İki adımlı doğrulama isteğe bağlıdır.** E-posta kodu, passkey ve kurtarma kodları çalışır; ama hiçbir rol için zorunlu değildir (bkz. yukarıdaki 4. madde).
 - **Rol kataloğu koddan gelir.** Arayüzden yeni rol/izin tanımlanamaz; değişiklik için dağıtım gerekir.
 - **Denetim kaydı arayüzden görüntülenemez.** `audit_log` tablosu dolar ama ekranı yoktur.
-- **İade akışı kısmidir.** Paket "iade edildi" yapılabilir ve stok döner; para iadesi gerçek ödeme
-  sağlayıcısına bağlı olmadığı için yoktur.
-- **Mağaza komisyonu/ödeşme yok.** Çok satıcılı bir donanexın mali tarafı modellenmedi.
+- **Ödeme sağlayıcısı doğrulanmadı.** İade, komisyon ve hakediş akışları vardır; iyzico bağlantısı yalnızca
+  sahte sunucuyla test edildi.
 - **Hukuki metinler yok.** KVKK aydınlatma metni, mesafeli satış sözleşmesi, iade koşulları
   işletmeden gelmelidir.
 - **KVKK: erişim ve silme.** Kişi verisinin dökümünü Ayarlar → Verilerim'den indirir, hesabını

@@ -369,9 +369,20 @@ export class HandlePaymentWebhookHandler implements Handler<HandlePaymentWebhook
       }
     }
     const anahtar = [payload.iyziEventType, payload.iyziPaymentId, payload.token, payload.paymentConversationId, payload.status].join(":");
-    const yeni = await this.unitOfWork.run((repos) => repos.payments.rememberWebhookEvent(this.paymentGateway.provider, anahtar));
-    if (!yeni) return { duplicate: true };
-    if (typeof payload.token !== "string") return { ignored: true };
-    return this.complete.handle(new CompleteCheckoutFormCommand({ token: payload.token, source: "webhook" }), context);
+    const saglayici = this.paymentGateway.provider;
+    if (await this.unitOfWork.run((repos) => repos.payments.seenWebhookEvent(saglayici, anahtar))) {
+      return { duplicate: true };
+    }
+    // Olay ANCAK işlendikten sonra "görüldü" yazılır: sağlayıcıya ulaşılamazsa ya da sonuç
+    // henüz incelemedeyse tekrar gelen bildirim yeniden işlenmeli, yutulmamalı. Aynı anda
+    // gelen iki bildirim zararsız: tamamlama kilitli ve tekrarlanabilir.
+    const sonuc: Row =
+      typeof payload.token === "string"
+        ? await this.complete.handle(new CompleteCheckoutFormCommand({ token: payload.token, source: "webhook" }), context)
+        : { ignored: true };
+    if (sonuc.outcome !== "review") {
+      await this.unitOfWork.run((repos) => repos.payments.rememberWebhookEvent(saglayici, anahtar));
+    }
+    return sonuc;
   }
 }

@@ -100,7 +100,7 @@ export function validateReturnRequest(
     const izin = kalan.get(productId);
     if (izin === undefined) throw new ValidationError("Seçilen ürün bu pakette yok.");
     if (quantity > izin) {
-      throw new ConflictError(izin === 0 ? "Bu ürün için zaten iade talebi var." : `Bu üründen en fazla ${izin} adet iade edilebilir.`);
+      throw new ConflictError(izin === 0 ? "Bu ürün için zaten iade ya da garanti talebi var." : `Bu üründen en fazla ${izin} adet iade edilebilir.`);
     }
   }
   return { reason, note, lines: [...birlesik].map(([productId, quantity]) => ({ productId, quantity })) };

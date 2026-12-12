@@ -5,6 +5,15 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- Aynı ürün adedi için hem garanti hem iade yoluyla para iadesi alınamaz.
+- İşlenemeyen ya da incelemedeki iyzico webhook'u artık "tekrar" sayılmaz; yeniden gönderim işlenir.
+- Aynı yenileme jetonuyla eşzamanlı isteklerden yalnızca biri yeni jeton alır; tarayıcı sekmeleri yenilemeyi sıraya sokar.
+
+### Değişti
+- GitHub Actions commit SHA ile sabitlendi; CI artık Docker imajlarının derlenmesini de dener.
+- Denetim belgeleri eklendi (`docs/audit/`, `docs/security/`).
+
 ## [0.1.0] - 2026-12-06
 
 İlk işaretlenmiş sürüm. Proje bir portföy çalışmasıdır; ödemeler benzetimdir.

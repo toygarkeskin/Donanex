@@ -1,5 +1,7 @@
 # İlerleme günlüğü (otonom çalışma)
 
+> Tarihsel çalışma notu. Güncel dal akışı: özellik dalı → PR → `main` (bkz. [CONTRIBUTING.md](../CONTRIBUTING.md)).
+
 Bağlam kaybolursa buradan devam edilir. Kurallar: dal akışı test → uat → main (aynı sha'ya hızlı ileri sarma); push öncesi tam test paketi
 (`docker compose -p donanex-banner -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests`, sonra `down -v`);
 commitlerde Claude katkı satırı yok; .env, bootstrap-admin dosyası ve admin parolasına dokunulmaz.

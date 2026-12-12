@@ -133,6 +133,14 @@ export class PgPaymentRepository implements PaymentRepository {
     }
   }
 
+  async seenWebhookEvent(provider: string, eventKey: string): Promise<boolean> {
+    const { rowCount } = await this.db.query("SELECT 1 FROM payment_webhook_events WHERE provider = $1 AND event_key = $2", [
+      provider,
+      eventKey.slice(0, 200)
+    ]);
+    return (rowCount ?? 0) > 0;
+  }
+
   /** Olay ilk kez görülüyorsa true; tekrar ise false. */
   async rememberWebhookEvent(provider: string, eventKey: string): Promise<boolean> {
     const { rowCount } = await this.db.query(

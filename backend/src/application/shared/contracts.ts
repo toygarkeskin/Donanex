@@ -114,7 +114,8 @@ export interface OAuthRepository {
   consumeAuthorizationCode(codeHash: string, now: Date): Promise<Row | null>;
   saveRefreshToken(token: Row): Promise<void>;
   findRefreshTokenByHash(tokenHash: string): Promise<Row | null>;
-  markRefreshTokenUsed(id: string, now: Date): Promise<void>;
+  /** false: jeton bu arada harcanmış ya da iptal edilmiş; yeni jeton üretilmemeli. */
+  markRefreshTokenUsed(id: string, now: Date): Promise<boolean>;
   /** Çalınan jeton tespitinde tüm aileyi iptal eder. */
   revokeRefreshTokenFamily(familyId: string): Promise<void>;
   revokeRefreshTokensForUser(userId: string): Promise<void>;
@@ -990,6 +991,9 @@ export interface PaymentRepository {
       subMerchantPriceCents?: number | null;
     }[]
   ): Promise<void>;
+  /** Bu olay daha önce işlenip kaydedildi mi? */
+  seenWebhookEvent(provider: string, eventKey: string): Promise<boolean>;
+  /** Olayı işlenmiş olarak kaydeder; ilk kayıtsa true. */
   rememberWebhookEvent(provider: string, eventKey: string): Promise<boolean>;
 }
 

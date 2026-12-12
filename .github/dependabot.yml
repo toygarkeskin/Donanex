@@ -1,7 +1,7 @@
 # Dependabot: bağımlılık güncellemelerini GÜNLÜK çekme isteği olarak önerir (güvenlik açıkları ayrıca anında).
 # Kendi başına birleştirmez; her öneri CI'dan geçmeli ve elle onaylanmalı.
-# NOT: Önerileri PR olarak birleştirmek "dependabot[bot]"u katkıda bulunanlara ekler;
-# bu depoda güncellemeler depo sahibinin kendi commit'iyle uygulanıyor, PR'lar bilgi amaçlı.
+# PR'lar varsayılan dala (main) açılır. Önceden "test" dalını hedefliyordu; o dal
+# geride kaldığı için öneriler eski koda karşı açılıyordu.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -9,7 +9,6 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 5
-    target-branch: test
     ignore:
       # Ana sürüm atlamaları (redis 6, vite 8, pinia 4, vue-router 5…) kırıcı değişiklik
       # içerebilir; elle, ayrı bir işte yapılıyor. Yama ve küçük sürümler önerilmeye devam eder.
@@ -24,7 +23,6 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 5
-    target-branch: test
     ignore:
       # Ana sürüm atlamaları (redis 6, vite 8, pinia 4, vue-router 5…) kırıcı değişiklik
       # içerebilir; elle, ayrı bir işte yapılıyor. Yama ve küçük sürümler önerilmeye devam eder.
@@ -38,16 +36,13 @@ updates:
     directory: /
     schedule:
       interval: daily
-    target-branch: test
 
   - package-ecosystem: docker
     directory: /backend
     schedule:
       interval: daily
-    target-branch: test
 
   - package-ecosystem: docker
     directory: /frontend
     schedule:
       interval: daily
-    target-branch: test

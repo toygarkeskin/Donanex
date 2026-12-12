@@ -207,7 +207,12 @@ export class ExchangeTokenHandler implements Handler<ExchangeTokenCommand, Token
       if (!session) throw new UnauthorizedError("Oturum sonlandırılmış. Lütfen yeniden giriş yapın.");
 
       const { user, policy } = await this.loadActor(repos, stored.userId);
-      await repos.oauth.markRefreshTokenUsed(stored.id, this.clock.now());
+      // Eşzamanlı ikinci istek: yukarıdaki denetimden geçmiş olsa da jetonu harcayamaz.
+      // Aile burada iptal EDİLMEZ (aynı tarayıcının iki sekmesi olabilir); jeton
+      // sonradan yeniden sunulursa yukarıdaki tekrar kullanım tespiti iptal eder.
+      if (!(await repos.oauth.markRefreshTokenUsed(stored.id, this.clock.now()))) {
+        throw new UnauthorizedError("Yenileme jetonu daha önce kullanılmış. Lütfen yeniden giriş yapın.");
+      }
 
       return issueTokenSet(repos, {
         user,
