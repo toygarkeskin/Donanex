@@ -44,4 +44,5 @@ doğrulanmadı.
 ## Çalıştırılmayanlar
 
 Gerçek iyzico, gerçek SMTP, yük testi, sızma testi, gerçek tarayıcıda uçtan uca akış, mobil cihaz denemesi.
-Değiştirilen GitHub Actions dosyaları GitHub üzerinde henüz çalışmadı.
+Sürüm akışı (`release.yml`) yalnızca sürüm yayımlanınca çalışır; sabitlenmiş sürümleriyle henüz denenmedi.
+CI ve CodeQL akışları [PR #91](https://github.com/toygarkeskin/Donanex/pull/91) üzerinde geçti (imaj derleme işi dahil).

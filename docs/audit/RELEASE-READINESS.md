@@ -16,7 +16,8 @@ Portföy ve gösterim amacıyla yayımlanabilir. **Gerçek satışa hazır deği
 | Hesap başına giriş sınırı | NOT IMPLEMENTED |
 | iyzico ödeme ve pazaryeri | IMPLEMENTED (yalnız sahte sunucu) |
 | Gerçek tahsilat | BLOCKED (sağlayıcı hesabı) |
-| Güncellenen CI akışları | IMPLEMENTED (GitHub'da henüz çalışmadı) |
+| CI ve CodeQL akışları | VERIFIED (PR #91) |
+| Sürüm akışı (`release.yml`) | IMPLEMENTED (değişiklikten sonra çalışmadı) |
 | Yük testi, bağımsız sızma testi | NOT IMPLEMENTED |
 | Belgeler | VERIFIED (yerel bağlantılar denetlendi) |
 
