@@ -21,6 +21,18 @@ Donanex'in teknik ve işletme belgeleri. Başlamak için [ana README](../README.
 | [SIFRELEME.md](SIFRELEME.md) | Alan şifreleme (AES-256-GCM), anahtar yönetimi |
 | [YEDEKLEME.md](YEDEKLEME.md) | Şifreli yedek, geri yükleme, doğrulama |
 
+## Denetim (12 Aralık 2026)
+
+| Belge | Ne anlatır |
+|---|---|
+| [RELEASE-READINESS.md](audit/RELEASE-READINESS.md) | Yayın hazırlığı durumu ve kalan işler |
+| [INITIAL-FINDINGS.md](audit/INITIAL-FINDINGS.md) | Düzeltilen ve açık bulgular |
+| [FEATURE-VERIFICATION.md](audit/FEATURE-VERIFICATION.md) | Özellik bazında doğrulama durumu |
+| [SECURITY-AUDIT.md](audit/SECURITY-AUDIT.md) · [THREAT-MODEL.md](security/THREAT-MODEL.md) | Güvenlik denetimi ve tehdit modeli |
+| [AUTHENTICATION-AND-AUTHORIZATION.md](security/AUTHENTICATION-AND-AUTHORIZATION.md) | Kimlik ve yetki: kanıt özeti |
+| [TEST-RESULTS.md](audit/TEST-RESULTS.md) · [QUALITY-REPORT.md](audit/QUALITY-REPORT.md) | Çalıştırılan komutlar ve kalite |
+| [REPOSITORY-INVENTORY.md](audit/REPOSITORY-INVENTORY.md) | Depo envanteri |
+
 ## İş akışları
 
 | Belge | Ne anlatır |

@@ -19,7 +19,7 @@ docker compose -f docker-compose.test.yml down -v
 
 ## Katman kuralları (testler zorlar)
 
-`backend/tests/architecture/architecture.test.js` şunları kırılma noktası yapar:
+`backend/tests/architecture/architecture.test.ts` şunları kırılma noktası yapar:
 
 | Kural | Neden |
 |---|---|
@@ -45,7 +45,7 @@ Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
    `container.js` değişmez.
 4. Rotayı `backend/src/presentation/http/routes/` altına yazın ve yetkiyi
    `requirePermission(...)` ile belirtin.
-5. Test yazın: iş kuralı için `tests/unit/`, uçtan uca davranış için `tests/integration/api.test.js`.
+5. Test yazın: iş kuralı için `tests/unit/`, uçtan uca davranış için `tests/integration/api.test.ts`.
 
 ## Yeni bağlam (bounded context) eklemek
 

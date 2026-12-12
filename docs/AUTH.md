@@ -71,6 +71,8 @@ Algoritma jeton doğrulamasında sabittir: `alg: none` ya da HMAC'e düşürme s
 Her yenilemede yeni bir yenileme jetonu verilir, eskisi harcanmış işaretlenir. Jetonlar bir **aile**
 (`family_id`) altında zincirlenir.
 
+Aynı jetonla eşzamanlı gelen isteklerden yalnızca biri yeni jeton alır; diğerleri 401 döner.
+
 Harcanmış bir jeton ikinci kez kullanılırsa, bu jetonun çalındığı anlamına gelir: **tüm aile ve
 oturum iptal edilir**. İptal kendi transaction'ında kalıcı yapılır, hata sonra fırlatılır — aksi
 halde geri alma iptali de silerdi.
@@ -105,13 +107,14 @@ yetkili kalırdı. İzinler her istekte sunucuda çözülür (Redis'te 5 dk önb
 
 ## Roller ve izinler
 
-Dört sistem rolü vardır. Roller silinemez; yeni rol eklenebilir.
+Beş sistem rolü vardır. Roller silinemez; yeni rol eklenebilir.
 
 | Rol | Kapsam | Ne yapar |
 |---|---|---|
 | `SYSTEM_ADMIN` | sistem geneli | Her şey |
 | `STORE_OWNER` | **mağazaya bağlı** | Kendi mağazasının ürünleri, siparişleri, çalışanları, ayarları |
 | `STORE_STAFF` | **mağazaya bağlı** | Ürün ve sipariş işler; mağaza ayarına ve çalışanlara dokunamaz |
+| `CONTENT_EDITOR` | sistem geneli | Vitrin içeriği hazırlar; banner'ı yayına alamaz |
 | `CUSTOMER` | sistem geneli | Yönetim izni yok; kendi verisine sahiplik üzerinden erişir |
 
 Rol ataması `user_roles` tablosundadır ve `store_id` taşıyabilir. Mağazaya bağlı bir atama

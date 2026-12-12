@@ -1,0 +1,47 @@
+# Test sonuçları
+
+12 Aralık 2026, `7f441d8` + bu denetimin değişiklikleri. Windows 11, Docker Desktop.
+
+## Arka uç
+
+| Komut | Sonuç |
+|---|---|
+| `docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests` | 406 test: **405 geçti, 0 başarısız, 1 atlandı** (nginx/Caddy ayar testi kapsayıcıda depo kökünü bulamaz) |
+| `npm test` (yerel, tek kullanımlık PostgreSQL ve Redis) | 406 test: 405 geçti, **1 başarısız**: yedekleme testi, yerelde `pg_dump` yok (`ENOENT`) |
+| `npx tsc -p tsconfig.json` | hata yok |
+| `npm audit` | 0 açık |
+
+İki koşunun birleşiminde 406 testin her biri en az bir ortamda geçti.
+
+### Düzeltmelerden önce başarısız olan testler
+
+- Garanti: iade edilen adet için yeniden talep 409 beklerken 201 döndü (D1).
+- iyzico: kesinti sonrası yeniden gönderilen webhook "tekrar" sayıldı (D2).
+- Yenileme: aynı jetonla 8 eşzamanlı istekten 4'ü başarılı oldu (D3).
+
+## Arayüz
+
+| Komut | Sonuç |
+|---|---|
+| `npm run lint` | temiz |
+| `npm test` | 60 dosya, **1316 test geçti** |
+| `npm run build` | başarılı |
+| `npm run rota-denetimi` | başarılı |
+| `npm audit`, `npm audit --omit=dev` | 0 açık |
+
+Denetimin başında, makine yük altındayken yapılan ilk koşuda 691 testin 3'ü başarısız olmuştu. Başarısız
+testlerin adları kaydedilmedi; sonraki tam koşuda hepsi geçti. Neden büyük olasılıkla zaman aşımıdır,
+doğrulanmadı.
+
+## İmajlar ve mobil uyum
+
+| Komut | Sonuç |
+|---|---|
+| `docker build --target runtime backend` | başarılı |
+| `docker build frontend` | başarılı |
+| Mobil uygulama çağrıları ile arka uç rotalarının eşleştirilmesi (tek seferlik betik) | 76 çağrı, 229 rota, eşleşmeyen yok |
+
+## Çalıştırılmayanlar
+
+Gerçek iyzico, gerçek SMTP, yük testi, sızma testi, gerçek tarayıcıda uçtan uca akış, mobil cihaz denemesi.
+Değiştirilen GitHub Actions dosyaları GitHub üzerinde henüz çalışmadı.

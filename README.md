@@ -216,7 +216,7 @@ kullanıcı ve rol yönetimi, tüm siparişler, tüm destek talepleri
 `domain`'e ve port sözleşmelerine bakar; somut altyapı (PostgreSQL, Redis, RabbitMQ, SMTP) yalnızca
 `bootstrap/container.js` içinde bağlanır.
 
-**CQRS:** 61 komut, 36 sorgu — toplam **97 kullanım senaryosu**, her biri kendi dosyasında.
+**CQRS:** yazma (komut) ve okuma (sorgu) senaryoları ayrı handler'larda.
 Komut handler'ı read model'e, sorgu handler'ı unit of work'e dokunamaz.
 
 Bu kuralların hiçbiri yalnızca belgede yazmaz: `tests/architecture` kuralı çiğneyen kodda kırılır.
@@ -281,11 +281,22 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**330 test**: gerçek PostgreSQL ve Redis ile uçtan uca API testleri, birim testleri ve mimari testleri.
+**406 arka uç testi** (12 Aralık 2026) ve ayrıca arayüz testleri: gerçek PostgreSQL ve Redis ile uçtan uca API testleri, birim testleri ve mimari testleri.
 Tek kullanımlık veritabanı kullanılır; gerçek veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,
 jeton hırsızlığı tespiti, mağazalar arası erişim, CSRF, SQL enjeksiyonu, hız sınırı.
+
+---
+
+## Bilinen sınırlar
+
+- Gerçek tahsilat yapılmaz; iyzico bağlantısı yalnızca sahte sunucuyla test edildi.
+- Giriş hız sınırı IP başınadır, hesap başına değildir.
+- Sadakat puanı kullanılan siparişin iade kaydı puan indirimini düşmez ([ayrıntı](docs/audit/INITIAL-FINDINGS.md#açık-bulgular)).
+- Yük testi ve bağımsız sızma testi yapılmadı. Arayüz yalnızca Türkçedir.
+
+Denetim özeti: [docs/audit/RELEASE-READINESS.md](docs/audit/RELEASE-READINESS.md)
 
 ---
 
