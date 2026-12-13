@@ -2,7 +2,7 @@
 
 12 Aralık 2026. Yöntem: kod incelemesi ve tek kullanımlık veritabanında uçtan uca testler. Sızma testi, dinamik
 tarama ve resmi OAuth/OIDC uyumluluk testi **yapılmadı**. Alınan önlemlerin ayrıntılı listesi:
-[docs/SECURITY.md](../SECURITY.md). Tehdit modeli: [THREAT-MODEL.md](../security/THREAT-MODEL.md).
+[docs/SECURITY.md](../security/hardening.md). Tehdit modeli: [threat-model.md](../security/threat-model.md).
 
 ## İncelenen alanlar
 

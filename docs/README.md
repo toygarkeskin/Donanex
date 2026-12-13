@@ -1,52 +1,70 @@
-# Belgeler
+# Donanex belgeleri
 
-Donanex'in teknik ve işletme belgeleri. Başlamak için [ana README](../README.md), katkı için
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+Teknik ve işletme belgelerinin tamamı bu klasördedir. Projeyi tanımak için önce
+[ana README](../README.md), katkı kuralları için [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Mimari ve veri
+Belge ile kod çelişirse **ne var** sorusunda kod, **neden böyle** sorusunda karar kaydı geçerlidir.
 
-| Belge | Ne anlatır |
+## Buradan başlayın
+
+1. [Mimari genel bakış](architecture/overview.md): sistemin tamamı
+2. [Veri modeli](architecture/data-model.md): tablolar ve ilişkiler
+3. [Tehdit modeli](security/threat-model.md): neyi neden koruyoruz
+4. [Kurulum ve ilk çalıştırma](development/getting-started.md)
+5. [Yol haritası](roadmap.md): sıradaki işler
+
+## Harita
+
+### Mimari
+| Belge | İçerik |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | Sıradaki işler |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Katmanlar, CQRS, bağımlılık yönü, olay akışı (outbox) |
-| [DATA-MODEL.md](DATA-MODEL.md) | Tablolar, ilişkiler, migration geçmişi |
-| [API.md](API.md) | HTTP uçları, yetkiler, hata biçimi |
-| [DECISIONS.md](DECISIONS.md) | Alınan kararlar ve gerekçeleri (numaralı kayıt) |
+| [architecture/overview.md](architecture/overview.md) | Katmanlar, CQRS, bağımlılık yönü, outbox |
+| [architecture/data-model.md](architecture/data-model.md) | Tablolar, ilişkiler, migration geçmişi |
+| [architecture/decisions/](architecture/decisions/README.md) | Numaralı mimari karar kayıtları |
 
-## Güvenlik ve veri koruma
-
-| Belge | Ne anlatır |
+### Özellikler
+| Belge | İçerik |
 |---|---|
-| [AUTH.md](AUTH.md) | OAuth 2.1 / OIDC, iki adımlı doğrulama, passkey, oturumlar |
-| [SECURITY.md](SECURITY.md) | Güvenlik denetimi bulguları ve canlıya almadan önce liste |
-| [SIFRELEME.md](SIFRELEME.md) | Alan şifreleme (AES-256-GCM), anahtar yönetimi |
-| [YEDEKLEME.md](YEDEKLEME.md) | Şifreli yedek, geri yükleme, doğrulama |
+| [features/payments.md](features/payments.md) | iyzico pazaryeri, benzetim, komisyon ve hakediş |
+| [features/content.md](features/content.md) | Panelden yönetilen içerik |
+| [features/content-inventory.md](features/content-inventory.md) | Hangi metin nerede |
+| [features/seo.md](features/seo.md) | sitemap, canonical, yapılandırılmış veri |
 
-## Denetim (12 Aralık 2026)
-
-| Belge | Ne anlatır |
+### Güvenlik
+| Belge | İçerik |
 |---|---|
-| [RELEASE-READINESS.md](audit/RELEASE-READINESS.md) | Yayın hazırlığı durumu ve kalan işler |
-| [INITIAL-FINDINGS.md](audit/INITIAL-FINDINGS.md) | Düzeltilen ve açık bulgular |
-| [FEATURE-VERIFICATION.md](audit/FEATURE-VERIFICATION.md) | Özellik bazında doğrulama durumu |
-| [SECURITY-AUDIT.md](audit/SECURITY-AUDIT.md) · [THREAT-MODEL.md](security/THREAT-MODEL.md) | Güvenlik denetimi ve tehdit modeli |
-| [AUTHENTICATION-AND-AUTHORIZATION.md](security/AUTHENTICATION-AND-AUTHORIZATION.md) | Kimlik ve yetki: kanıt özeti |
-| [TEST-RESULTS.md](audit/TEST-RESULTS.md) · [QUALITY-REPORT.md](audit/QUALITY-REPORT.md) | Çalıştırılan komutlar ve kalite |
-| [REPOSITORY-INVENTORY.md](audit/REPOSITORY-INVENTORY.md) | Depo envanteri |
+| [security/authentication.md](security/authentication.md) | OAuth 2.1 / OIDC, iki adımlı doğrulama, passkey |
+| [security/authorization-evidence.md](security/authorization-evidence.md) | Kimlik ve yetki: kanıt özeti |
+| [security/encryption.md](security/encryption.md) | Alan şifreleme, anahtar yönetimi |
+| [security/hardening.md](security/hardening.md) | Önlemler ve canlıya almadan önce liste |
+| [security/threat-model.md](security/threat-model.md) | Tehdit modeli |
 
-## İş akışları
-
-| Belge | Ne anlatır |
+### Geliştirme
+| Belge | İçerik |
 |---|---|
-| [ODEME.md](ODEME.md) | iyzico pazaryeri, benzetim, komisyon ve hakediş |
-| [ICERIK.md](ICERIK.md) · [ICERIK-ENVANTERI.md](ICERIK-ENVANTERI.md) | Panelden yönetilen içerik ve hangi metin nerede |
-| [SEO.md](SEO.md) | sitemap, canonical, yapılandırılmış veri |
-| [P0-DOGRULAMA.md](P0-DOGRULAMA.md) | Kargo ve iptal akışlarının doğrulama raporu |
+| [development/getting-started.md](development/getting-started.md) | Kurulum, çalıştırma, demo hesapları |
+| [development/project-structure.md](development/project-structure.md) | Hangi kod nerede |
+| [development/coding-standards.md](development/coding-standards.md) | Uyulan kurallar |
+| [development/testing-strategy.md](development/testing-strategy.md) | Test katmanları ve komutlar |
+| [development/api.md](development/api.md) | HTTP uçları, yetkiler, hata biçimi |
+| [development/demo.md](development/demo.md) | Demoyu gösterme |
+| [development/mobile-testing.md](development/mobile-testing.md) | Mobil uygulamayı yerel API ile denemek |
 
-## Çalıştırma ve gösterim
-
-| Belge | Ne anlatır |
+### İşletme
+| Belge | İçerik |
 |---|---|
-| [DEMO.md](DEMO.md) | Demoyu nasıl göstereceğiniz |
-| [TELEFONDA-DENEME.md](TELEFONDA-DENEME.md) | Mobil uygulamayı yerel API ile denemek |
-| [YASAL-BILGILER.md](YASAL-BILGILER.md) | Gerçek satışa geçerken doldurulacak şirket bilgileri |
+| [operations/backup.md](operations/backup.md) | Şifreli yedek ve geri yükleme |
+| [operations/legal-info.md](operations/legal-info.md) | Gerçek satıştan önce doldurulacak şirket bilgileri |
+
+### Denetim (12 Aralık 2026)
+| Belge | İçerik |
+|---|---|
+| [audit/RELEASE-READINESS.md](audit/RELEASE-READINESS.md) | Yayın hazırlığı ve kalan işler |
+| [audit/INITIAL-FINDINGS.md](audit/INITIAL-FINDINGS.md) | Düzeltilen ve açık bulgular |
+| [audit/FEATURE-VERIFICATION.md](audit/FEATURE-VERIFICATION.md) | Özellik bazında doğrulama |
+| [audit/SECURITY-AUDIT.md](audit/SECURITY-AUDIT.md) | Güvenlik denetimi |
+| [audit/TEST-RESULTS.md](audit/TEST-RESULTS.md) · [audit/QUALITY-REPORT.md](audit/QUALITY-REPORT.md) | Komutlar ve kalite |
+| [audit/REPOSITORY-INVENTORY.md](audit/REPOSITORY-INVENTORY.md) | Depo envanteri |
+| [audit/history/](audit/history/) | Eski ilerleme ve doğrulama kayıtları |
+
+Sözlük: [glossary.md](glossary.md)

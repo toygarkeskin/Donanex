@@ -22,8 +22,8 @@ Bu bir portföy projesi olduğu için ödül (bug bounty) yoktur.
 ## Bilinen tasarım ve denetim notları
 
 Güvenlik denetiminin bulguları, alınan önlemler ve canlıya almadan önce tamamlanacak liste:
-[docs/SECURITY.md](docs/SECURITY.md). Şifreleme ve yedekleme ayrıntıları:
-[docs/SIFRELEME.md](docs/SIFRELEME.md), [docs/YEDEKLEME.md](docs/YEDEKLEME.md).
+[docs/security/hardening.md](docs/security/hardening.md). Şifreleme ve yedekleme ayrıntıları:
+[docs/security/encryption.md](docs/security/encryption.md), [docs/operations/backup.md](docs/operations/backup.md).
 
 ## Desteklenen sürümler
 

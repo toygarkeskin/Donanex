@@ -21,7 +21,7 @@ import crypto from "node:crypto";
  *
  * Anahtarlar veriden AYRI tutulur (ortam değişkeni / gizli yönetim servisi);
  * veritabanında anahtar yoktur. KMS/HSM'e geçişte yalnızca anahtarın nereden
- * okunduğu değişir (bkz. docs/SIFRELEME.md).
+ * okunduğu değişir (bkz. docs/security/encryption.md).
  */
 export interface FieldKey {
   readonly version: string;

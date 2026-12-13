@@ -12,7 +12,7 @@
  * Windows'ta Git Bash gerekmeden, PowerShell'den de çalışır.
  *
  * Yedekler AES-256-GCM ile ŞİFRELİ yazılır (.enc); anahtar yedeklerden ayrı
- * durur (bkz. scripts/yedek-sifre.js, docs/YEDEKLEME.md).
+ * durur (bkz. scripts/yedek-sifre.js, docs/operations/backup.md).
  *
  * Kullanım:
  *   node scripts/yedek-al.js            # yedekler/ altına şifreli yazar

@@ -1,7 +1,7 @@
 # Bu depoda çalışma rehberi
 
 Bu dosya, depoda değişiklik yapacak geliştiriciler içindir. Amacı mimariyi tarif etmek değil
-(onun için [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) var), **nereye ne yazılacağını ve nelerin
+(onun için [docs/architecture/overview.md](docs/architecture/overview.md) var), **nereye ne yazılacağını ve nelerin
 kırılacağını** söylemek.
 
 ## Önce bunu çalıştırın
@@ -33,7 +33,7 @@ docker compose -f docker-compose.test.yml down -v
 | SQL yalnızca `infrastructure/persistence` altında | Sorgular tek yerde |
 
 Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
-[docs/DECISIONS.md](docs/DECISIONS.md) dosyasına yazın.
+[docs/architecture/decisions/](docs/architecture/decisions/README.md) dosyasına yazın.
 
 ## Yeni kullanım senaryosu eklemek
 
@@ -99,14 +99,14 @@ Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
 ## Demo ortamı
 
 Demo verisi yalnızca `SEED_DEMO_DATA=true` iken ve veritabanı boşken eklenir. Üretim ayarlarında
-config doğrulaması bu bayrağı reddeder. Demo hesapları ve senaryolar: [docs/DEMO.md](docs/DEMO.md).
+config doğrulaması bu bayrağı reddeder. Demo hesapları ve senaryolar: [docs/development/demo.md](docs/development/demo.md).
 
 ## Değiştirmeden önce okunacaklar
 
 | Dosya | Ne anlatır |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Katmanlar, CQRS, veri akışı |
-| [docs/AUTH.md](docs/AUTH.md) | OAuth 2.1 akışları, jeton ömürleri, rol/izin modeli |
-| [docs/DATA-MODEL.md](docs/DATA-MODEL.md) | Tablolar ve ilişkiler, silme davranışları |
-| [docs/SECURITY.md](docs/SECURITY.md) | Alınan önlemler ve bilinen sınırlar |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Neden böyle yapıldı (ve neden öbür türlü yapılmadı) |
+| [docs/architecture/overview.md](docs/architecture/overview.md) | Katmanlar, CQRS, veri akışı |
+| [docs/security/authentication.md](docs/security/authentication.md) | OAuth 2.1 akışları, jeton ömürleri, rol/izin modeli |
+| [docs/architecture/data-model.md](docs/architecture/data-model.md) | Tablolar ve ilişkiler, silme davranışları |
+| [docs/security/hardening.md](docs/security/hardening.md) | Alınan önlemler ve bilinen sınırlar |
+| [docs/architecture/decisions/](docs/architecture/decisions/README.md) | Neden böyle yapıldı (ve neden öbür türlü yapılmadı) |

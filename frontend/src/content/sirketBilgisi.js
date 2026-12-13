@@ -7,7 +7,7 @@
  *
  * Gerçek satışa geçilirken yalnız aşağıdaki SIRKET alanlarını doldurmak
  * yeter: KVKK, gizlilik, mesafeli satış, iletişim ve alt bilgi buradan okur.
- * Geri kalan kontrol listesi: docs/YASAL-BILGILER.md.
+ * Geri kalan kontrol listesi: docs/operations/legal-info.md.
  */
 
 /** Sayfalarda görünen proje durumu açıklaması (yasal sayfaların üstü, alt bilgi). */

@@ -52,11 +52,11 @@ onaylar, komisyonu ve hakedişi mutabakatta görür.
 > **Portföy projesi; gerçek satış yapılmaz.** Donanex bir okul / portföy çalışmasıdır. Ödemeler
 > benzetimdir (iyzico bağlantısı sandbox ile denenecek şekilde hazırdır), e-postalar yalnızca yerel
 > Mailpit kutusuna düşer, demo verisi örnektir. Yasal sayfalardaki şirket bilgileri tek bir ayardan gelir
-> ve gerçek satışa geçilene kadar boştur; ayrıntı [docs/YASAL-BILGILER.md](docs/YASAL-BILGILER.md).
+> ve gerçek satışa geçilene kadar boştur; ayrıntı [docs/operations/legal-info.md](docs/operations/legal-info.md).
 >
 > Bunun dışında yazılım gerçek bir mağazanın ihtiyaçlarına göre kurulmuştur: kimlik doğrulama,
 > yetkilendirme, şifreleme, yedekleme, izleme ve test disiplini canlı kullanım için yazıldı.
-> Canlıya almadan önce [docs/SECURITY.md](docs/SECURITY.md) listesini tamamlayın.
+> Canlıya almadan önce [docs/security/hardening.md](docs/security/hardening.md) listesini tamamlayın.
 
 ## Öne çıkanlar
 
@@ -73,29 +73,29 @@ onaylar, komisyonu ve hakedişi mutabakatta görür.
 ## Ekran görüntüleri
 
 <p align="center">
-  <img src="docs/screenshots/anasayfa.png" alt="Ana sayfa: kategori slaytı ve ürün kategorileri" width="100%">
+  <img src="docs/images/anasayfa.png" alt="Ana sayfa: kategori slaytı ve ürün kategorileri" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/urun-detay.png" alt="Ürün sayfası: varyant seçici, fiyat, stok ve satıcı bilgisi"></td>
-    <td width="50%"><img src="docs/screenshots/magazalar.png" alt="Onaylı mağazalar ve sayfa altlığı"></td>
+    <td width="50%"><img src="docs/images/urun-detay.png" alt="Ürün sayfası: varyant seçici, fiyat, stok ve satıcı bilgisi"></td>
+    <td width="50%"><img src="docs/images/magazalar.png" alt="Onaylı mağazalar ve sayfa altlığı"></td>
   </tr>
   <tr>
     <td align="center">Ürün sayfası: varyant, fiyat, stok, satıcı</td>
     <td align="center">Onaylı mağazalar</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/magaza-analitik.png" alt="Mağaza analitiği: net satış, en çok satanlar ve kategoriler"></td>
-    <td width="50%"><img src="docs/screenshots/hesap-guvenlik.png" alt="Güvenlik merkezi: güvenlik puanı, açık oturumlar ve uzaktan kapatma"></td>
+    <td width="50%"><img src="docs/images/magaza-analitik.png" alt="Mağaza analitiği: net satış, en çok satanlar ve kategoriler"></td>
+    <td width="50%"><img src="docs/images/hesap-guvenlik.png" alt="Güvenlik merkezi: güvenlik puanı, açık oturumlar ve uzaktan kapatma"></td>
   </tr>
   <tr>
     <td align="center">Mağaza paneli: analitik (en çok satanlar, kategoriler)</td>
     <td align="center">Güvenlik merkezi: puan, açık oturumlar, uzaktan kapatma</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/hesap-siparisler.png" alt="Müşterinin siparişleri: paket sayısı, durum ve tutar"></td>
-    <td width="50%"><img src="docs/screenshots/koyu-tema-urunler.png" alt="Ürün listesi, koyu tema"></td>
+    <td width="50%"><img src="docs/images/hesap-siparisler.png" alt="Müşterinin siparişleri: paket sayısı, durum ve tutar"></td>
+    <td width="50%"><img src="docs/images/koyu-tema-urunler.png" alt="Ürün listesi, koyu tema"></td>
   </tr>
   <tr>
     <td align="center">Müşteri hesabı: siparişler</td>
@@ -104,7 +104,7 @@ onaylar, komisyonu ve hakedişi mutabakatta görür.
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/telefon-anasayfa.png" alt="Telefon genişliğinde ana sayfa" width="260">
+  <img src="docs/images/telefon-anasayfa.png" alt="Telefon genişliğinde ana sayfa" width="260">
 </p>
 <p align="center"><sub>390 px'te her ekran taşmadan çalışır · mobil uygulama: <a href="https://github.com/toygarkeskin/Donanex-Mobil">Donanex Mobil</a></sub></p>
 
@@ -151,7 +151,7 @@ docker compose exec api cat /app/var/bootstrap-admin.txt
 | Mağaza Çalışanı | `calisan@donanex.test` |
 | Müşteri | `musteri@donanex.test`, `ahmet@donanex.test` |
 
-Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
+Demoyu nasıl göstereceğiniz: [docs/development/demo.md](docs/development/demo.md)
 
 ---
 
@@ -168,7 +168,7 @@ Demoyu nasıl göstereceğiniz: [docs/DEMO.md](docs/DEMO.md)
 varsa adetler toplanır.
 
 **Müşteri** — **favoriler** (kalp, Hesabım → Favorilerim), ödeme adımında mağaza kuponu, kişisel veri dökümü (Ayarlar → Verilerim, JSON), hesap silme (kişisel veri hemen, mali kayıt 10 yıl), sipariş geçmişi, sipariş iptali, teslimden sonra 14 gün içinde iade talebi, 2 yıl içinde garanti (arıza) bildirimi, adres defteri, Ayarlar (ad ve telefon, e-posta
-doğrulama bağlantısını yeniden gönderme, parola, iki adımlı doğrulama, passkey, tek kullanımlık **kurtarma kodları**, **QR ile cihaz eşleştirme** (yeni cihazdaki girişi telefondan sayı eşleştirerek onaylama); telefon ve adresler veritabanında AES-256-GCM ile şifreli, yedekler şifreli ([SIFRELEME.md](docs/SIFRELEME.md)); müşteri, mağaza ve
+doğrulama bağlantısını yeniden gönderme, parola, iki adımlı doğrulama, passkey, tek kullanımlık **kurtarma kodları**, **QR ile cihaz eşleştirme** (yeni cihazdaki girişi telefondan sayı eşleştirerek onaylama); telefon ve adresler veritabanında AES-256-GCM ile şifreli, yedekler şifreli ([encryption.md](docs/security/encryption.md)); müşteri, mağaza ve
 yönetim panelinde aynı sayfa),
 güvenlik merkezi (açık oturumlar ve uzaktan kapatma, güvenlik puanı, son güvenlik olayları,
 yeni cihazdan giriş bildirimi),
@@ -184,7 +184,7 @@ siparişlerim, bildirimler. Mağaza ve yönetim panelleri web'de kalır.
 
 **Mağaza Sahibi / Çalışanı** — **satış fiyatı geçmişi** (her değişiklik kaydedilir, anormal düşüş/artış uyarısı), kendi mağazasının panosu, ürün ekleme/düzenleme/arşivleme,
 **CSV ile toplu ürün aktarma** (önizlemeli, satır satır doğrulamalı), **panelden görsel yükleme**
-(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), **garanti talepleri** (kabul / gerekçeli ret; onarım, stoktan düşen değişim ya da para iadesi), **gerçek ödeme** (iyzico ödeme formu web ve mobilde; sonuç sağlayıcıya sorulur, imzalı webhook, iadeler sağlayıcıya çift iadesiz iletilir; **pazaryeri**: mağaza ödeme hesabı, kalem başına mağaza payı bölünür, hakediş iade süresi dolunca onaylanır; ayrıntı docs/ODEME.md), **analitik** (en çok satanlar, kategoriler, iade oranı, stok tükenme tahmini; müşteri yalnızca sayılır), **ürün varyantları** (her varyant ayrı SKU, stok ve fiyat; vitrinde tek kart ve seçici), **risk incelemesi** (yönetim: açıklanabilir sinyallerle puan, otomatik engelleme yok; mağaza yalnızca seviyeyi görür), **mutabakat** (günlük satış, indirim, iadeler, %10 komisyon ve hakediş; tutarsızlık denetimi), **mal kabul** (tedarikçi, faturalı stok girişi, alış fiyatı geçmişi ve brüt kâr payı), **kuponlar** (yüzde ya da sabit tutar, en az sepet, süre, toplam ve kişi başı sınır; indirimi mağaza karşılar), ürün başına **stok geçmişi** (her değişim nedeniyle, yalnızca eklenen defter ve mutabakat), çalışan yönetimi,
+(PNG/JPEG/WebP, 2 MB), kendi paketlerinin sipariş akışı, kargo bilgileri, **iadeler** (onay / gerekçeli ret, ürün geri gelince kalem kalem "yeniden satılabilir / hasarlı", yalnızca satılabilir olan stoğa döner, değiştirilemez para iadesi kaydı), **garanti talepleri** (kabul / gerekçeli ret; onarım, stoktan düşen değişim ya da para iadesi), **gerçek ödeme** (iyzico ödeme formu web ve mobilde; sonuç sağlayıcıya sorulur, imzalı webhook, iadeler sağlayıcıya çift iadesiz iletilir; **pazaryeri**: mağaza ödeme hesabı, kalem başına mağaza payı bölünür, hakediş iade süresi dolunca onaylanır; ayrıntı docs/features/payments.md), **analitik** (en çok satanlar, kategoriler, iade oranı, stok tükenme tahmini; müşteri yalnızca sayılır), **ürün varyantları** (her varyant ayrı SKU, stok ve fiyat; vitrinde tek kart ve seçici), **risk incelemesi** (yönetim: açıklanabilir sinyallerle puan, otomatik engelleme yok; mağaza yalnızca seviyeyi görür), **mutabakat** (günlük satış, indirim, iadeler, %10 komisyon ve hakediş; tutarsızlık denetimi), **mal kabul** (tedarikçi, faturalı stok girişi, alış fiyatı geçmişi ve brüt kâr payı), **kuponlar** (yüzde ya da sabit tutar, en az sepet, süre, toplam ve kişi başı sınır; indirimi mağaza karşılar), ürün başına **stok geçmişi** (her değişim nedeniyle, yalnızca eklenen defter ve mutabakat), çalışan yönetimi,
 destek talepleri
 
 **Her rolde** — üst menüdeki tek düğmeyle **açık/koyu tema**; tercih tarayıcıda saklanır,
@@ -224,10 +224,10 @@ Komut handler'ı read model'e, sorgu handler'ı unit of work'e dokunamaz.
 
 Bu kuralların hiçbiri yalnızca belgede yazmaz: `tests/architecture` kuralı çiğneyen kodda kırılır.
 
-Ayrıntılar: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATA-MODEL.md](docs/DATA-MODEL.md) ·
-[docs/AUTH.md](docs/AUTH.md) · [docs/API.md](docs/API.md) · [docs/DECISIONS.md](docs/DECISIONS.md) ·
-[docs/YEDEKLEME.md](docs/YEDEKLEME.md) ·
-[docs/TELEFONDA-DENEME.md](docs/TELEFONDA-DENEME.md)
+Ayrıntılar: [docs/architecture/overview.md](docs/architecture/overview.md) · [docs/architecture/data-model.md](docs/architecture/data-model.md) ·
+[docs/security/authentication.md](docs/security/authentication.md) · [docs/development/api.md](docs/development/api.md) · [docs/architecture/decisions/](docs/architecture/decisions/README.md) ·
+[docs/operations/backup.md](docs/operations/backup.md) ·
+[docs/development/mobile-testing.md](docs/development/mobile-testing.md)
 
 ### Klasörler
 
@@ -297,7 +297,7 @@ jeton hırsızlığı tespiti, mağazalar arası erişim, CSRF, SQL enjeksiyonu,
 - Gerçek tahsilat yapılmaz; iyzico bağlantısı yalnızca sahte sunucuyla test edildi.
 - Yük testi ve bağımsız sızma testi yapılmadı. Arayüz yalnızca Türkçedir.
 - Redis zorunludur: kapalıyken giriş yapılamaz.
-- Sıradaki işler: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Sıradaki işler: [docs/roadmap.md](docs/roadmap.md)
 
 Denetim özeti: [docs/audit/RELEASE-READINESS.md](docs/audit/RELEASE-READINESS.md)
 
@@ -350,24 +350,24 @@ ssh -L 8092:localhost:8092 kullanici@sunucu
 ```
 
 > **Ödeme hâlâ benzetimdir.** Gerçek bir sağlayıcı bağlanmadan üretim yapılandırması ödemeyi
-> reddeder: sipariş verilir, ödenemez. Ayrıntı: [docs/SECURITY.md](docs/SECURITY.md)
+> reddeder: sipariş verilir, ödenemez. Ayrıntı: [docs/security/hardening.md](docs/security/hardening.md)
 
 ## Belgeler
 
 | Konu | Belge |
 |---|---|
-| Mimari ve katmanlar | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Veri modeli | [docs/DATA-MODEL.md](docs/DATA-MODEL.md) |
-| Kimlik ve yetkilendirme | [docs/AUTH.md](docs/AUTH.md) |
-| HTTP API | [docs/API.md](docs/API.md) |
-| Alınan kararlar ve gerekçeleri | [docs/DECISIONS.md](docs/DECISIONS.md) |
-| Güvenlik denetimi ve yayın öncesi liste | [docs/SECURITY.md](docs/SECURITY.md) |
-| Ödeme ve pazaryeri (iyzico) | [docs/ODEME.md](docs/ODEME.md) |
-| Alan şifreleme ve yedekler | [docs/SIFRELEME.md](docs/SIFRELEME.md) · [docs/YEDEKLEME.md](docs/YEDEKLEME.md) |
-| SEO | [docs/SEO.md](docs/SEO.md) |
-| İçerik yönetimi | [docs/ICERIK.md](docs/ICERIK.md) |
-| Demoyu göstermek | [docs/DEMO.md](docs/DEMO.md) |
-| Yasal bilgiler (gerçek satış kontrol listesi) | [docs/YASAL-BILGILER.md](docs/YASAL-BILGILER.md) |
+| Mimari ve katmanlar | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| Veri modeli | [docs/architecture/data-model.md](docs/architecture/data-model.md) |
+| Kimlik ve yetkilendirme | [docs/security/authentication.md](docs/security/authentication.md) |
+| HTTP API | [docs/development/api.md](docs/development/api.md) |
+| Alınan kararlar ve gerekçeleri | [docs/architecture/decisions/](docs/architecture/decisions/README.md) |
+| Güvenlik denetimi ve yayın öncesi liste | [docs/security/hardening.md](docs/security/hardening.md) |
+| Ödeme ve pazaryeri (iyzico) | [docs/features/payments.md](docs/features/payments.md) |
+| Alan şifreleme ve yedekler | [docs/security/encryption.md](docs/security/encryption.md) · [docs/operations/backup.md](docs/operations/backup.md) |
+| SEO | [docs/features/seo.md](docs/features/seo.md) |
+| İçerik yönetimi | [docs/ICERIK.md](docs/features/content.md) |
+| Demoyu göstermek | [docs/development/demo.md](docs/development/demo.md) |
+| Yasal bilgiler (gerçek satış kontrol listesi) | [docs/operations/legal-info.md](docs/operations/legal-info.md) |
 
 ## Katkı
 

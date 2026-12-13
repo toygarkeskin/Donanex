@@ -34,7 +34,7 @@ Denetim anında 119 `*Command` ve 87 `*Query` sınıfı sayıldı.
 ## Mevcut belgeler
 
 [docs/README.md](../README.md) dizinine bakın. Ayrıca kökte `README`, `CHANGELOG`, `CONTRIBUTING`,
-`SECURITY`, `CODE_OF_CONDUCT`, `LICENSE` (MIT) ve [BULGULAR.md](../../BULGULAR.md) (önceki denetim) vardır.
+`SECURITY`, `CODE_OF_CONDUCT`, `LICENSE` (MIT) ve [findings.md](history/findings.md) (önceki denetim) vardır.
 
 ## GitHub durumu (12 Aralık 2026)
 

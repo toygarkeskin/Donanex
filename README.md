@@ -13,6 +13,8 @@ Vue 3 frontend · Clean Architecture + CQRS backend · own OAuth 2.1 / OIDC serv
 [![CI](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Status: portfolio](https://img.shields.io/badge/status-portfolio-yellow.svg)](docs/roadmap.md)
+![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-lightgrey.svg)
 
 </div>
 
@@ -20,7 +22,7 @@ Vue 3 frontend · Clean Architecture + CQRS backend · own OAuth 2.1 / OIDC serv
 > has only been tested against a fake server), e-mails go to a local Mailpit inbox, and demo data is
 > fictional. The user interface and most documentation are in Turkish.
 
-## What it does
+## What is Donanex?
 
 Several stores sell in one storefront. A customer buys from different stores with **one cart and one
 payment**; the order is split into per-store packages that each store prepares, ships, and handles returns
@@ -34,7 +36,31 @@ and warranty claims for. A platform administrator approves stores and reconciles
 | **Identity** | OAuth 2.1 / OpenID Connect with PKCE, RS256 JWT, rotating refresh tokens, e-mail codes, passkeys, recovery codes, QR device pairing |
 | **Mobile** | [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil) (Expo / React Native) uses the same API |
 
-![Home page](docs/screenshots/anasayfa.png)
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/anasayfa.png" alt="Home page with featured products and categories" width="100%">
+</p>
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/urun-detay.png" alt="Product detail page with price, stock and reviews"></td>
+    <td width="50%"><img src="docs/images/magaza-analitik.png" alt="Store panel analytics dashboard"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/koyu-tema-urunler.png" alt="Product list in the dark theme"></td>
+    <td width="50%"><img src="docs/images/hesap-guvenlik.png" alt="Account security settings with passkeys"></td>
+  </tr>
+</table>
+
+## What works today
+
+| Area | State | Notes |
+|---|---|---|
+| Catalog, cart, checkout, order packages | ✅ | Covered by end-to-end tests |
+| Store panel: products, stock, returns, warranty, purchasing | ✅ | Covered by end-to-end tests |
+| Sign-in: OAuth 2.1 / OIDC, e-mail codes, passkeys | ✅ | Sign-in needs Redis |
+| Payments | ◐ | Simulated by default; iyzico tested only against a fake server |
+| Load testing, independent penetration test | ⏳ | Not done |
 
 ## Quick start
 
@@ -87,14 +113,27 @@ docker compose exec api cat /app/var/bootstrap-admin.txt
   confirmed by the broker; failed messages are retried and then dead-lettered. Delivery is at-least-once.
 - **Redis is required:** pending sign-in requests live only there.
 
-More (Turkish): [architecture](docs/ARCHITECTURE.md) · [data model](docs/DATA-MODEL.md) ·
-[authentication](docs/AUTH.md) · [API](docs/API.md) · [decisions](docs/DECISIONS.md) ·
-[payments](docs/ODEME.md) · [all documents](docs/README.md)
-
 ```text
 backend/src/    domain/ · application/ · infrastructure/ · presentation/ · bootstrap/ · main.ts · worker.ts
 frontend/src/   lib/ · stores/ · components/ · layouts/ · views/
 ```
+
+## Why this design?
+
+The point of the project is to show a marketplace where money, stock and tenant isolation are handled
+deliberately: integer cents, row locks, append-only ledgers, a transactional outbox, and layers that tests
+enforce. The reasoning behind each choice is recorded in the
+[architecture decision records](docs/architecture/decisions/README.md).
+
+## Documentation
+
+| Topic | Where |
+|---|---|
+| Start here | [docs/README.md](docs/README.md) |
+| Architecture | [overview](docs/architecture/overview.md) · [data model](docs/architecture/data-model.md) · [decisions](docs/architecture/decisions/README.md) |
+| Security | [threat model](docs/security/threat-model.md) · [authentication](docs/security/authentication.md) · [hardening](docs/security/hardening.md) |
+| Development | [getting started](docs/development/getting-started.md) · [API](docs/development/api.md) · [testing](docs/development/testing-strategy.md) |
+| Plans | [roadmap](docs/roadmap.md) · [changelog](CHANGELOG.md) |
 
 ## Tests
 
@@ -121,7 +160,7 @@ cd frontend && npm install && npm run dev                              # http://
 
 All settings come from `.env`; see [.env.example](.env.example). The server refuses to start with missing
 or weak settings. For HTTPS deployment with Caddy see [README.tr.md](README.tr.md#kendi-alan-adınızla-yayına-alma-https)
-and complete the checklist in [docs/SECURITY.md](docs/SECURITY.md) first.
+and complete the checklist in [docs/security/hardening.md](docs/security/hardening.md) first.
 
 ## Known limitations
 
@@ -131,7 +170,7 @@ and complete the checklist in [docs/SECURITY.md](docs/SECURITY.md) first.
 - Redis is a hard dependency for sign-in.
 
 Open findings: [docs/audit/INITIAL-FINDINGS.md](docs/audit/INITIAL-FINDINGS.md) ·
-Next steps: [docs/ROADMAP.md](docs/ROADMAP.md)
+Next steps: [docs/roadmap.md](docs/roadmap.md)
 
 ## Contributing and license
 
