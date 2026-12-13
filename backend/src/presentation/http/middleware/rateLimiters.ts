@@ -1,6 +1,6 @@
 "use strict";
 
-import rateLimit, { type Options } from "express-rate-limit";
+import rateLimit, { MemoryStore, type Options, type Store } from "express-rate-limit";
 import { RedisStore, type RedisReply } from "rate-limit-redis";
 import type { RequestHandler } from "express";
 
@@ -15,6 +15,66 @@ const passThrough: RequestHandler = (_req, _res, next) => next();
  */
 export interface RateLimitRedisClient {
   sendCommand(args: string[]): Promise<RedisReply>;
+  /** false ise komut gönderilmez; bağlantısız istemci komutu kuyrukta bekletir. */
+  readonly isReady?: boolean;
+}
+
+/**
+ * Sayaçlar Redis'te; erişilemezse istek düşmesin ve sınır kalkmasın diye süreç
+ * içi sayaca düşülür.
+ */
+class YedekliSayac implements Store {
+  private readonly bellek = new MemoryStore();
+  private redis: RedisStore | undefined;
+  private ayar!: Options;
+  readonly prefix: string;
+
+  constructor(
+    private readonly client: RateLimitRedisClient,
+    name: string
+  ) {
+    this.prefix = `rl:${name}:`;
+  }
+
+  init(options: Options): void {
+    this.ayar = options;
+    this.bellek.init(options);
+  }
+
+  private async dene<T>(redisIle: (s: RedisStore) => Promise<T>, bellekIle: () => Promise<T>): Promise<T> {
+    if (this.client.isReady === false) return bellekIle();
+    try {
+      if (!this.redis) {
+        this.redis = new RedisStore({ prefix: this.prefix, sendCommand: (...args: string[]) => this.client.sendCommand(args) });
+        this.redis.init(this.ayar);
+      }
+      return await redisIle(this.redis);
+    } catch {
+      this.redis = undefined;
+      return bellekIle();
+    }
+  }
+
+  increment(key: string) {
+    return this.dene(
+      (s) => s.increment(key),
+      () => this.bellek.increment(key)
+    );
+  }
+
+  decrement(key: string) {
+    return this.dene(
+      (s) => s.decrement(key),
+      () => this.bellek.decrement(key)
+    );
+  }
+
+  resetKey(key: string) {
+    return this.dene(
+      (s) => s.resetKey(key),
+      () => this.bellek.resetKey(key)
+    );
+  }
 }
 
 export interface RateLimiterOptions {
@@ -56,13 +116,7 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
    * limitler tek bir sayacı paylaşır ve en dar limit (ör. kayıt) tüm siteyi
    * kilitler — sessiz ama yıkıcı bir hata.
    */
-  const storeFor = (name: string) =>
-    redisClient
-      ? new RedisStore({
-          prefix: `rl:${name}:`,
-          sendCommand: (...args: string[]) => redisClient.sendCommand(args)
-        })
-      : undefined;
+  const storeFor = (name: string) => (redisClient ? new YedekliSayac(redisClient, name) : undefined);
 
   const limiter = (name: string, limit: number, message: string, options: Partial<Options> = {}): RequestHandler =>
     enabled

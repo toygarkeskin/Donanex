@@ -118,7 +118,8 @@ function createOutbox() {
   };
 }
 
-async function startHarness() {
+/** redisDown: Redis adresi verilmiş ama sunucu kapalı; kesinti davranışı sınanır. */
+async function startHarness({ redisDown = false }: { redisDown?: boolean } = {}) {
   const config: AppConfig = Object.freeze({
     role: "api",
     port: 0,
@@ -142,7 +143,7 @@ async function startHarness() {
       password: process.env.TEST_DB_PASSWORD!,
       poolSize: 10
     },
-    redisUrl: process.env.TEST_REDIS_URL || "",
+    redisUrl: redisDown ? "redis://127.0.0.1:1" : process.env.TEST_REDIS_URL || "",
     rabbitUrl: "",
     jwt: { privateKey: keys.privateKey, publicKey: keys.publicKey },
     tokenPepper: "t".repeat(48),
@@ -164,7 +165,13 @@ async function startHarness() {
   // Sozlesme tipi kullaniliyor: Redis varsa onunla, yoksa bellek ici surumle
   // ayni testler kosuyor.
   let cache: Cache & { close(): Promise<void> } = new InMemoryCache();
-  if (config.redisUrl) {
+  let kapaliIstemci: RedisCache["client"] | null = null;
+  if (redisDown) {
+    const redis = new RedisCache(config.redisUrl, silentLogger);
+    await redis.connect(500).catch(() => {});
+    cache = redis;
+    kapaliIstemci = redis.client;
+  } else if (config.redisUrl) {
     const redis = new RedisCache(config.redisUrl, silentLogger);
     await redis.connect();
     await redis.client.flushAll();
@@ -226,7 +233,7 @@ async function startHarness() {
   passkeyAdresleri.push(`http://127.0.0.1:${portOf(server)}`);
 
   /** Hız sınırları açık ayrı bir sunucu; yalnızca sınır testi kullanır. */
-  const limited = createApp({ commands, queries, services, config, rateLimits: true });
+  const limited = createApp({ commands, queries, services, config, rateLimits: true, redisClient: kapaliIstemci });
   const limitedServer = await new Promise<Server>((resolve) => {
     const listener = limited.listen(0, () => resolve(listener));
   });

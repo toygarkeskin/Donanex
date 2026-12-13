@@ -73,11 +73,11 @@ async function start(): Promise<void> {
     queries,
     services,
     config,
-    // İstek sınırı sayaçları Redis'te tutulur. Ham istemci BURADAN geçirilir:
+    // İstek sınırı sayaçları Redis'te tutulur (erişilemezse süreçte). Ham istemci BURADAN geçirilir:
     // eskiden container'ın ürettiği servis torbasına sonradan ekleniyordu, ama
     // redisClient bir port değil — yalnızca HTTP katmanının sınırlayıcısı
     // kullanır. Bağlantı yoksa sayaçlar sürecin içinde tutulur.
-    redisClient: cache.available ? cache.client : null,
+    redisClient: config.redisUrl ? cache.client : null,
     // Bildirimi worker yazıyor, tarayıcıya iten bağlantı burada duruyor;
     // ikisini Redis kanalı bağlıyor. Redis yoksa akış ucu 503 döner ve
     // istemci yoklamaya düşer.

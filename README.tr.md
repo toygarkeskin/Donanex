@@ -25,7 +25,8 @@
 
 > **Çalışıyor, ama hiçbir şey satılmıyor.** Vitrin, mağaza paneli, yönetim paneli ve yetkilendirme sunucusu
 > uçtan uca çalışır ve gerçek PostgreSQL, Redis ve RabbitMQ ile test edilir. Ödemeler benzetimdir; iyzico
-> pazaryeri bağlantısı yalnızca sahte sunucuya karşı denendi. Yük testi ve bağımsız sızma testi yapılmadı.
+> pazaryeri bağlantısı yalnızca sahte sunucuya karşı denendi. Yerelde temel bir yük ve sızma denemesi yapıldı
+> ([sonuçlar](docs/audit/LOAD-AND-SECURITY-CHECK.md)); bağımsız sızma testi yapılmadı.
 > Neyin çalıştığı, neyin çalışmadığı [aşağıdaki tabloda](#ne-çalışıyor-ne-henüz-yok); sıradakiler
 > [yol haritasında](docs/roadmap.md).
 >
@@ -103,7 +104,7 @@ Orta sütun çalışan sürümde yapılabilenler, sağ sütun eksik olanlardır.
 | **Ödeme** | Benzetim; iyzico formu, imzalı webhook ve pazaryeri (sahte sunucuya karşı) | **iyzico sandbox doğrulaması** |
 | **Mağaza paneli** | Ürün, CSV aktarma, görsel, sipariş, iade, garanti, tedarikçi, satın alma, mal kabul, stok defteri, analitik, çalışan | Toplu fiyat düzenleme |
 | **Platform** | Mağaza onayı, rol ve izin, içerik, medya, bakım modu, sistem ve güvenlik panoları, risk incelemesi | Ölü mektup kuyruğunun panelde görünmesi |
-| **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, passkey, kurtarma kodları, QR ile eşleştirme | Redis olmadan giriş |
+| **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, passkey, kurtarma kodları, QR ile eşleştirme | Redis kesintisinde anlık oturum iptali |
 | **Gizlilik** | Alan şifreleme, şifreli yedek, veri dökümü, hesap silme | Bağımsız güvenlik incelemesi |
 | **Arayüz** | Türkçe, açık ve koyu tema, 390 px'te kullanılabilir | İngilizce arayüz |
 
@@ -296,8 +297,8 @@ jeton hırsızlığı tespiti, mağazalar arası erişim, CSRF, SQL enjeksiyonu,
 ## Bilinen sınırlar
 
 - Gerçek tahsilat yapılmaz; iyzico bağlantısı yalnızca sahte sunucuyla test edildi.
-- Yük testi ve bağımsız sızma testi yapılmadı. Arayüz yalnızca Türkçedir.
-- Redis zorunludur: kapalıyken giriş yapılamaz.
+- Bağımsız sızma testi yapılmadı; yük yalnızca yerelde denendi. Arayüz yalnızca Türkçedir.
+- Redis kapalıyken giriş çalışır; deneme sınırları o sürede süreç başına sayılır.
 - Sıradaki işler: [docs/roadmap.md](docs/roadmap.md)
 
 Denetim özeti: [docs/audit/RELEASE-READINESS.md](docs/audit/RELEASE-READINESS.md)

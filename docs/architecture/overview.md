@@ -135,9 +135,9 @@ Redis iki iş yapar:
 
 Katalog ve yetki önbelleği erişilemezse sistem yavaşlar ama çalışır; okuma hataları yutulur.
 
-**Redis yine de zorunlu bir bağımlılıktır:** bekleyen OAuth giriş isteği gibi kısa ömürlü durum yalnızca
-orada tutulur. Redis kapalıyken kimse giriş yapamaz ve hesap başına giriş sınırı uygulanmaz
-(bkz. [bulgu A8](../audit/INITIAL-FINDINGS.md)).
+Redis erişilemezken giriş sürer: bekleyen giriş isteği ve passkey töreni PostgreSQL'dedir, hız sınırı ve
+hesap başına bekleme süreç içi sayaca düşer
+([ADR-0103](decisions/0103-redis-olmadan-giris.md)).
 
 ## Süreçler
 

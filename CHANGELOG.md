@@ -6,6 +6,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Düzeltildi
+- Yoğun trafikte ürün listesi 500 veriyordu: aynı listeyi isteyenler artık tek sorguyu paylaşıyor.
+- Boş karakter ve aşırı büyük sayı içeren istekler 500 yerine 400/200 dönüyor.
+- Redis kapalıyken giriş yapılabiliyor; deneme sınırları kalkmıyor.
 - Mağaza analitiğinde tekrar eden müşteri sayımı tek geçişte yapılıyor; 100 bin siparişlik denemede bu sorgu 1,5 sn’den 0,5–0,9 sn’ye indi.
 - Test yığınında RabbitMQ sağlık denetimi sunucuyu açılışta düşürebiliyordu.
 

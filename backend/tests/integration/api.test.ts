@@ -1874,6 +1874,17 @@ test("mağaza görsel yükleme ucu da medya yükleme sınırına bağlıdır", o
   assert.ok(durumlar.includes(429), `son durumlar: ${durumlar.slice(-3)}`);
 });
 
+test("boş karakter ve aşırı büyük sayı sunucu hatası vermez", opts, async () => {
+  const buyuk = "999999999999999999999";
+  for (const yol of ["/api/products?q=%00", "/api/products?category=%00", "/api/products/%00/%00", "/api/brands/%00"]) {
+    const { status } = await anon.get(yol);
+    assert.ok(status >= 400 && status < 500, `${yol}: ${status}`);
+  }
+  for (const yol of [`/api/products?page=${buyuk}`, `/api/products?minPrice=${buyuk}`, `/api/products?maxPrice=${buyuk}`]) {
+    assert.equal((await anon.get(yol)).status, 200, yol);
+  }
+});
+
 test("hız sınırı hatalı girişleri durdurur", opts, async () => {
   const limited = new Client(app.limitedBase);
   const statuses = [];

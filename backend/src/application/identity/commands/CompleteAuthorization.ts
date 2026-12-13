@@ -4,7 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ValidationError } from "../../../domain/shared/errors";
 import { AUTHORIZATION_CODE_TTL_MS, AUTH_REQUEST_EXPIRED } from "../authPolicy";
 import type { PendingAuthRequest } from "./Authorize";
-import type { Cache, Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
+import type { TransientStore, Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
 
 export class CompleteAuthorizationCommand extends Command {
   readonly authRequestId: string;
@@ -33,23 +33,23 @@ export class CompleteAuthorizationHandler
 {
   private readonly unitOfWork: UnitOfWork;
   private readonly opaqueTokens: OpaqueTokens;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly clock: Clock;
 
   constructor({
     unitOfWork,
     opaqueTokens,
-    cache,
+    transientStore,
     clock
   }: {
     unitOfWork: UnitOfWork;
     opaqueTokens: OpaqueTokens;
-    cache: Cache;
+    transientStore: TransientStore;
     clock: Clock;
   }) {
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
-    this.cache = cache;
+    this.transientStore = transientStore;
     this.clock = clock;
   }
 
@@ -59,10 +59,9 @@ export class CompleteAuthorizationHandler
     sessionId
   }: CompleteAuthorizationCommand): Promise<AuthorizationCompleted> {
     const key = `authreq:${authRequestId}`;
-    const request = await this.cache.get<PendingAuthRequest>(key);
+    // Tek kullanımlık ve atomik: aynı istekle ikinci bir kod üretilemez.
+    const request = await this.transientStore.take<PendingAuthRequest>(key);
     if (!request) throw new ValidationError("Giriş isteğinin süresi dolmuş. Lütfen baştan deneyin.", { reason: AUTH_REQUEST_EXPIRED });
-    // Tek kullanımlık: aynı istekle ikinci bir kod üretilemez.
-    await this.cache.delete(key);
 
     const code = this.opaqueTokens.generate();
     await this.unitOfWork.run(({ oauth }) =>

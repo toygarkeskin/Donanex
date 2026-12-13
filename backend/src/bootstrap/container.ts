@@ -54,6 +54,7 @@ import { PgReconciliationReadModel } from "../infrastructure/persistence/postgre
 import { PgRiskReadModel } from "../infrastructure/persistence/postgres/read-models/PgRiskReadModel";
 import { PgVariantReadModel } from "../infrastructure/persistence/postgres/read-models/PgVariantReadModel";
 import { PgAnalyticsReadModel } from "../infrastructure/persistence/postgres/read-models/PgAnalyticsReadModel";
+import { PgTransientStore } from "../infrastructure/persistence/postgres/PgTransientStore";
 import { PgProviderRefundReadModel } from "../infrastructure/persistence/postgres/read-models/PgProviderRefundReadModel";
 import { PgUserReadModel } from "../infrastructure/persistence/postgres/read-models/PgUserReadModel";
 import { PgSupportReadModel } from "../infrastructure/persistence/postgres/read-models/PgSupportReadModel";
@@ -163,6 +164,7 @@ export function buildContainer(
 
     // altyapı
     cache,
+    transientStore: new PgTransientStore(pool),
     mailer: createMailer(config.smtp, logger),
     fileStorage: new LocalFileStorage({ directory: config.uploadDir }),
     imageOptimizer: new SharpImageOptimizer(),

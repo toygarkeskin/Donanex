@@ -7,7 +7,7 @@ import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { MAX_PASSKEYS_PER_USER } from "../authPolicy";
 import { kayitAnahtari, passkeyAdi, varsayilanAd, type PasskeyTorenDurumu } from "../services/passkey";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, IdGenerator, PasskeyCeremony, Row, UnitOfWork } from "../../shared/contracts";
+import type { TransientStore, IdGenerator, PasskeyCeremony, Row, UnitOfWork } from "../../shared/contracts";
 
 export class FinishPasskeyRegistrationCommand extends Command {
   readonly userId: string;
@@ -32,20 +32,20 @@ export class FinishPasskeyRegistrationCommand extends Command {
 export class FinishPasskeyRegistrationHandler implements Handler<FinishPasskeyRegistrationCommand, Row, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly passkeyCeremony: PasskeyCeremony;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly ids: IdGenerator;
 
-  constructor(deps: { unitOfWork: UnitOfWork; passkeyCeremony: PasskeyCeremony; cache: Cache; ids: IdGenerator }) {
+  constructor(deps: { unitOfWork: UnitOfWork; passkeyCeremony: PasskeyCeremony; transientStore: TransientStore; ids: IdGenerator }) {
     this.unitOfWork = deps.unitOfWork;
     this.passkeyCeremony = deps.passkeyCeremony;
-    this.cache = deps.cache;
+    this.transientStore = deps.transientStore;
     this.ids = deps.ids;
   }
 
   async handle({ userId, origin, response, name }: FinishPasskeyRegistrationCommand, context: UseCaseContext = {}): Promise<Row> {
     requireUuid(userId, "Kullanıcı");
     const ad = passkeyAdi(name, varsayilanAd(context.userAgent));
-    const durum = await this.cache.take<PasskeyTorenDurumu>(kayitAnahtari(userId));
+    const durum = await this.transientStore.take<PasskeyTorenDurumu>(kayitAnahtari(userId));
     if (!durum || durum.origin !== origin) {
       throw new ValidationError("Passkey kaydının süresi doldu. Lütfen yeniden deneyin.");
     }

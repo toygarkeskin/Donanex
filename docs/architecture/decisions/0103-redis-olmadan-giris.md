@@ -1,0 +1,14 @@
+# ADR-0103: Redis olmadan giriş
+
+Bekleyen giriş isteği ve passkey töreni yalnızca Redis'teydi; Redis kapalıyken kimse giriş yapamıyordu.
+Bu kayıtlar artık PostgreSQL'de (`transient_entries`, migration 049) tutulur: tek kullanımlıkları
+`DELETE … RETURNING` ile atomik alınır, süresi dolanlar zamanlanmış işle silinir.
+
+Redis erişilemezken hız sınırı ve hesap başına bekleme **kapanmaz**, süreç içi sayaca düşer. Bedeli:
+birden çok API kopyasında sınır kesinti boyunca kopya başına sayılır. Açılışta Redis yoksa sunucu 5 saniye
+bekleyip devam eder.
+
+**Reddedilen:** kesintide sınırlayıcıyı devre dışı bırakmak (parola denemesi sınırsız kalırdı).
+
+**Kalan sınır:** kesinti sırasında kapatılan bir oturumun erişim jetonu, süresi dolana kadar geçerli
+kalabilir (iptal işareti önbellekte). Anlık bildirim akışı açılışta Redis yoksa kapalıdır.

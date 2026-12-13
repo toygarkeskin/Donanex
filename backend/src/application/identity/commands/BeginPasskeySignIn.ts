@@ -3,7 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { PASSKEY_CHALLENGE_TTL_SECONDS } from "../authPolicy";
 import { girisAnahtari, torenAdresi, type PasskeyTorenDurumu } from "../services/passkey";
-import type { Cache, IdGenerator, PasskeyCeremony, Row } from "../../shared/contracts";
+import type { TransientStore, IdGenerator, PasskeyCeremony, Row } from "../../shared/contracts";
 
 export class BeginPasskeySignInCommand extends Command {
   readonly origin: unknown;
@@ -21,13 +21,13 @@ export class BeginPasskeySignInCommand extends Command {
  */
 export class BeginPasskeySignInHandler implements Handler<BeginPasskeySignInCommand, Row> {
   private readonly passkeyCeremony: PasskeyCeremony;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly ids: IdGenerator;
   private readonly passkeyOrigins: readonly string[];
 
-  constructor(deps: { passkeyCeremony: PasskeyCeremony; cache: Cache; ids: IdGenerator; passkeyOrigins: readonly string[] }) {
+  constructor(deps: { passkeyCeremony: PasskeyCeremony; transientStore: TransientStore; ids: IdGenerator; passkeyOrigins: readonly string[] }) {
     this.passkeyCeremony = deps.passkeyCeremony;
-    this.cache = deps.cache;
+    this.transientStore = deps.transientStore;
     this.ids = deps.ids;
     this.passkeyOrigins = deps.passkeyOrigins;
   }
@@ -37,7 +37,7 @@ export class BeginPasskeySignInHandler implements Handler<BeginPasskeySignInComm
     const { options, challenge } = await this.passkeyCeremony.authenticationOptions({ rpId: adres.rpId });
     const torenId = this.ids.uuid();
     const durum: PasskeyTorenDurumu = { challenge, ...adres };
-    await this.cache.set(girisAnahtari(torenId), durum, PASSKEY_CHALLENGE_TTL_SECONDS);
+    await this.transientStore.set(girisAnahtari(torenId), durum, PASSKEY_CHALLENGE_TTL_SECONDS);
     return { ceremonyId: torenId, options };
   }
 }

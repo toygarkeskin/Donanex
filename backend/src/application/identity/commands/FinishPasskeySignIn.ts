@@ -7,7 +7,7 @@ import { UserStatus } from "../../../domain/identity/User";
 import { finishSignIn, type SignedIn } from "../services/loginCode";
 import { girisAnahtari, type PasskeyTorenDurumu } from "../services/passkey";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, Clock, OpaqueTokens, PasskeyCeremony, UnitOfWork } from "../../shared/contracts";
+import type { TransientStore, Clock, OpaqueTokens, PasskeyCeremony, UnitOfWork } from "../../shared/contracts";
 
 export class FinishPasskeySignInCommand extends Command {
   readonly ceremonyId: unknown;
@@ -45,27 +45,27 @@ const KAYITSIZ =
 export class FinishPasskeySignInHandler implements Handler<FinishPasskeySignInCommand, SignedIn, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly passkeyCeremony: PasskeyCeremony;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly opaqueTokens: OpaqueTokens;
   private readonly clock: Clock;
 
   constructor(deps: {
     unitOfWork: UnitOfWork;
     passkeyCeremony: PasskeyCeremony;
-    cache: Cache;
+    transientStore: TransientStore;
     opaqueTokens: OpaqueTokens;
     clock: Clock;
   }) {
     this.unitOfWork = deps.unitOfWork;
     this.passkeyCeremony = deps.passkeyCeremony;
-    this.cache = deps.cache;
+    this.transientStore = deps.transientStore;
     this.opaqueTokens = deps.opaqueTokens;
     this.clock = deps.clock;
   }
 
   async handle({ ceremonyId, origin, response, guestCartId }: FinishPasskeySignInCommand, context: UseCaseContext = {}): Promise<SignedIn> {
     if (!isUuid(ceremonyId)) throw new UnauthorizedError(GECERSIZ);
-    const durum = await this.cache.take<PasskeyTorenDurumu>(girisAnahtari(ceremonyId));
+    const durum = await this.transientStore.take<PasskeyTorenDurumu>(girisAnahtari(ceremonyId));
     if (!durum || durum.origin !== origin) throw new UnauthorizedError(GECERSIZ);
 
     const credentialId = this.passkeyCeremony.credentialIdOf(response);
