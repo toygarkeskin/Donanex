@@ -9,6 +9,7 @@ import type { UseCaseContext } from "../application/shared/authorize";
 
 import { IsEmailMutedQuery } from "../application/notifications";
 import { renderEmail } from "../infrastructure/mail/templates";
+import { maskEmail } from "../infrastructure/logging/maskEmail";
 
 const QUEUE = "donanex.email";
 const PATTERNS = ["user.*", "order.*", "return.*", "warranty.*", "store.*", "support.*", "product.*"];
@@ -63,7 +64,7 @@ export function startEmailConsumer({
     if (sonuc === "yok") return; // E-postası olmayan ya da alıcının kapattığı olay.
     if (sonuc === "gitmedi") throw new Error(`E-posta gönderilemedi: ${type}`);
 
-    logger.info("Olay e-postaya dönüştürüldü: {EventType}", { EventType: type, Recipient: data.email });
+    logger.info("Olay e-postaya dönüştürüldü: {EventType}", { EventType: type, Recipient: maskEmail(String(data.email)) });
   });
 }
 
