@@ -13,8 +13,8 @@ ayrıca sınanmadı ya da yalnızca sahte bağımlılıkla sınandı · **NEEDS 
 | Stok: eşzamanlı sipariş, çift tıklama, Idempotency-Key | VERIFIED | uçtan uca testler |
 | Sipariş durumları, mağaza paketleri, kargo | VERIFIED | uçtan uca testler, `p0.test.ts` |
 | İptal, iade, garanti | VERIFIED | D1 düzeltmesiyle birlikte |
-| Kupon, komisyon, mutabakat, hakediş | VERIFIED | A1 ve A6 sınırlarıyla |
-| Sadakat puanı | NEEDS IMPROVEMENT | A1 |
+| Kupon, komisyon, mutabakat, hakediş | VERIFIED | A6 sınırıyla |
+| Sadakat puanı | VERIFIED | yalnızca benzetim modunda açık |
 | Ödeme (benzetim) | VERIFIED | |
 | iyzico ödeme formu, webhook, iade, pazaryeri | IMPLEMENTED | yalnızca sahte sunucu; sandbox ile denenmedi |
 | Gerçek tahsilat | BLOCKED | sağlayıcı hesabı gerekli |
@@ -23,7 +23,7 @@ ayrıca sınanmadı ya da yalnızca sahte bağımlılıkla sınandı · **NEEDS 
 | Roller, izinler, mağazalar arası yalıtım | VERIFIED | uçtan uca testler |
 | Panelden içerik yönetimi, SEO | VERIFIED | uçtan uca ve `seo.test.ts` |
 | Dosya yükleme ve ek türü denetimi | VERIFIED | uçtan uca ve `media.test.ts` |
-| Outbox, bildirim tekrar koruması | IMPLEMENTED | tüketici mantığı testli; gerçek RabbitMQ ile bu denetimde denenmedi |
+| Outbox, bildirim tekrar koruması | IMPLEMENTED | gerçek RabbitMQ ile yeniden bağlanma, yeniden deneme, ölü mektup ve kesinti testli (messaging.test.ts); e-posta tekilleştirmesi yok (A9) |
 | E-posta gönderimi | IMPLEMENTED | gerçek SMTP denenmedi |
 | Yedekleme ve geri yükleme | bkz. [TEST-RESULTS.md](TEST-RESULTS.md) | `backup.test.ts` |
 | Üretim HTTPS katmanı (Caddy) | IMPLEMENTED | alan adı olmadan denenemez |

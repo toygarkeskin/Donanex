@@ -1,4 +1,4 @@
-# Tüm backend testleri (birim + mimari + gerçek Postgres/Redis ile API testleri):
+# Tüm backend testleri (birim + mimari + gerçek Postgres/Redis/RabbitMQ ile API testleri):
 #   docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
 #   docker compose -f docker-compose.test.yml down -v
 #
@@ -30,6 +30,18 @@ services:
       timeout: 3s
       retries: 30
 
+  test-queue:
+    image: rabbitmq:4-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: donanex
+      RABBITMQ_DEFAULT_PASS: test-only-password
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
   tests:
     build:
       context: ./backend
@@ -42,6 +54,8 @@ services:
       TEST_DB_USER: test
       TEST_DB_PASSWORD: test-only-password
       TEST_REDIS_URL: redis://test-cache:6379
+      TEST_RABBIT_URL: amqp://donanex:test-only-password@test-queue:5672
     depends_on:
       test-db: {condition: service_healthy}
       test-cache: {condition: service_healthy}
+      test-queue: {condition: service_healthy}

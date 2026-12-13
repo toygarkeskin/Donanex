@@ -200,6 +200,7 @@ export class PgOrderReadModel implements OrderReadModel {
       `SELECT op.id AS "packageId", op.status, ${money("op.subtotal_cents")} AS subtotal,
               ${money("op.discount_cents")} AS discount, op.coupon_code AS "couponCode",
               ${money("op.subtotal_cents - op.discount_cents")} AS total,
+              ${money("op.loyalty_discount_cents")} AS "loyaltyDiscount",
               op.commission_bps AS "commissionBps",
               ${money("ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint")} AS commission,
               ${money("(op.subtotal_cents - op.discount_cents) - ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint")} AS payout,

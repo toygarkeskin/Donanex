@@ -51,9 +51,12 @@ const nextStatuses = computed(() => NEXT[pkg.value?.status] || []);
  * alınmaz. Bu yüzden onay soruluyor ve ne olacağı açıkça yazılıyor.
  */
 const elleIadeSor = ref(false);
-// Ödenen tutar (kupon indirimi düşülmüş) eksi yapılmış iadeler.
+// Ödenen tutar (kupon ve puan indirimi düşülmüş) eksi yapılmış iadeler.
 const kalanTutar = computed(
-  () => Number((pkg.value?.total || pkg.value?.subtotal)?.cents || 0) - Number(pkg.value?.refunded?.cents || 0)
+  () =>
+    Number((pkg.value?.total || pkg.value?.subtotal)?.cents || 0) -
+    Number(pkg.value?.loyaltyDiscount?.cents || 0) -
+    Number(pkg.value?.refunded?.cents || 0)
 );
 const acikIade = computed(() => (pkg.value?.returns || []).some((r) => ["requested", "approved"].includes(r.status)));
 const iadeBaglantisi = (r) => ({ name: "store-return", params: { ...magazaParams.value, returnRef: r.reference } });

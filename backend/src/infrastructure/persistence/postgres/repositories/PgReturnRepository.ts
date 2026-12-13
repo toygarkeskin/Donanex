@@ -1,5 +1,6 @@
 "use strict";
 
+import { splitRefund } from "../../../../domain/ordering/Loyalty";
 import type { Db } from "../pool";
 import type { ReturnRepository, Row } from "../../../../application/shared/contracts";
 import { formatReturnNumber } from "../../../../domain/ordering/ReturnRequest";
@@ -157,25 +158,43 @@ export class PgReturnRepository implements ReturnRepository {
 
   async refundedCents(packageId: string): Promise<number> {
     const { rows } = await this.db.query(
-      "SELECT COALESCE(SUM(amount_cents), 0)::bigint AS total FROM refunds WHERE package_id = $1",
+      // Satışın geri alınan tutarı: nakit iade + puanla karşılanmış kısım.
+      "SELECT COALESCE(SUM(amount_cents + points_cents), 0)::bigint AS total FROM refunds WHERE package_id = $1",
       [packageId]
     );
     return Number(rows[0].total);
   }
 
-  async recordRefund(refund: Row): Promise<void> {
+  /**
+   * `amountCents` brüt tutardır; puan kullanılmış pakette nakit ve puan kısmına
+   * bölünerek yazılır. Müşteriye dönen nakit tutarı döndürür. Çağıran paketi kilitlemiş olmalı.
+   */
+  async recordRefund(refund: Row): Promise<number> {
+    const { rows } = await this.db.query(
+      `SELECT subtotal_cents - discount_cents AS net, loyalty_discount_cents AS puanli
+       FROM order_packages WHERE id = $1`,
+      [refund.packageId]
+    );
+    const { cashCents, pointsCents } = splitRefund(
+      Number(refund.amountCents),
+      await this.refundedCents(refund.packageId),
+      Number(rows[0].net),
+      Number(rows[0].puanli)
+    );
     await this.db.query(
-      `INSERT INTO refunds (id, order_id, package_id, return_id, warranty_claim_id, amount_cents, kind)
-       VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7)`,
+      `INSERT INTO refunds (id, order_id, package_id, return_id, warranty_claim_id, amount_cents, kind, points_cents)
+       VALUES (COALESCE($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8)`,
       [
         refund.id ?? null,
         refund.orderId,
         refund.packageId,
         refund.returnId ?? null,
         refund.warrantyClaimId ?? null,
-        refund.amountCents,
-        refund.kind
+        cashCents,
+        refund.kind,
+        pointsCents
       ]
     );
+    return cashCents;
   }
 }

@@ -1,0 +1,111 @@
+"use strict";
+
+/*
+ * Gerçek RabbitMQ ve PostgreSQL ile mesajlaşma dayanıklılığı.
+ * TEST_RABBIT_URL tanımlı değilse atlanır (docker-compose.test.yml tanımlar).
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+
+import { RabbitMqBroker } from "../../src/infrastructure/messaging/RabbitMqBroker";
+import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
+import { createPool, waitForDatabase } from "../../src/infrastructure/persistence/postgres/pool";
+import { runMigrations } from "../../src/infrastructure/persistence/postgres/migrate";
+import { PgUnitOfWork } from "../../src/infrastructure/persistence/postgres/PgUnitOfWork";
+import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
+
+const url = process.env.TEST_RABBIT_URL || "";
+const opts = { skip: url && process.env.TEST_DB_HOST ? false : "TEST_RABBIT_URL ya da TEST_DB_HOST tanımlı değil", timeout: 60_000 };
+const sessiz = { debug() {}, info() {}, warn() {}, error() {} };
+
+const bekle = async (kosul: () => boolean, ms = 15_000) => {
+  const son = Date.now() + ms;
+  while (!kosul() && Date.now() < son) await new Promise((r) => setTimeout(r, 50));
+  return kosul();
+};
+const kuyrukAdi = () => `test.${crypto.randomUUID()}`;
+
+test("bağlantı kopup yeniden kurulunca tüketici aboneliği de geri gelir", opts, async () => {
+  const broker = new RabbitMqBroker(url, sessiz, { reconnectMs: 100 });
+  const gelen: unknown[] = [];
+  const konu = `t${Date.now()}`;
+  try {
+    await broker.subscribe(kuyrukAdi(), [`${konu}.*`], async ({ payload }) => void gelen.push(payload));
+    await broker.publish(`${konu}.bir`, { n: 1 });
+    assert.ok(await bekle(() => gelen.length === 1));
+
+    // Sunucu tarafındaki kopmayla aynı olay: kasıtlı kapanış işareti konmadan bağlantı kapanır.
+    await (broker as unknown as { connection: { close(): Promise<void> } }).connection.close();
+    await new Promise((r) => setTimeout(r, 1000));
+
+    await broker.publish(`${konu}.iki`, { n: 2 });
+    // Sayı değil içerik aranır: onayı yolda kalan ilk mesaj yeniden teslim edilebilir (en-az-bir-kez).
+    const ikinciGeldi = () => gelen.some((p) => (p as { n: number }).n === 2);
+    assert.ok(await bekle(ikinciGeldi), "yeniden bağlanınca mesaj tüketilmeli");
+  } finally {
+    await broker.close();
+  }
+});
+
+test("geçici tüketici hatası gecikmeli yeniden denenir; kalıcı hata ölü mektup kuyruğuna gider", opts, async () => {
+  const broker = new RabbitMqBroker(url, sessiz, { retryDelayMs: 100, maxRetries: 2 });
+  const konu = `t${Date.now()}`;
+  const gecici = kuyrukAdi();
+  const kalici = kuyrukAdi();
+  let geciciSayisi = 0;
+  let kaliciSayisi = 0;
+  const olu: string[] = [];
+  try {
+    await broker.subscribe(gecici, [`${konu}.gecici`], async ({ type }) => {
+      assert.equal(type, `${konu}.gecici`, "yeniden denemede olay türü korunur");
+      if (++geciciSayisi < 3) throw new Error("geçici");
+    });
+    await broker.subscribe(kalici, [`${konu}.kalici`], async () => {
+      kaliciSayisi++;
+      throw new Error("kalıcı");
+    });
+    const kanal = await broker.connect();
+    await kanal.consume(`${kalici}.failed`, (m) => m && olu.push(m.content.toString()), { noAck: true });
+
+    await broker.publish(`${konu}.gecici`, { n: 1 });
+    await broker.publish(`${konu}.kalici`, { n: 2 });
+
+    assert.ok(await bekle(() => geciciSayisi === 3 && olu.length >= 1), `geçici ${geciciSayisi}, ölü ${olu.length}`);
+    assert.equal(kaliciSayisi, 3, "ilk deneme + 2 yeniden deneme");
+  } finally {
+    await broker.close();
+  }
+});
+
+test("kuyruk uzun süre kapalıyken üretilen olay, kuyruk dönünce yine gönderilir", { ...opts, timeout: 180_000 }, async () => {
+  const pool = createPool({
+    host: process.env.TEST_DB_HOST!,
+    port: Number(process.env.TEST_DB_PORT || 5432),
+    database: process.env.TEST_DB_NAME!,
+    user: process.env.TEST_DB_USER!,
+    password: process.env.TEST_DB_PASSWORD!,
+    poolSize: 3
+  });
+  const kapali = new RabbitMqBroker("amqp://127.0.0.1:1", sessiz);
+  const acik = new RabbitMqBroker(url, sessiz);
+  try {
+    await waitForDatabase(pool, { log: () => {} });
+    await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+    await runMigrations(pool, () => {});
+    const unitOfWork = new PgUnitOfWork(pool, FieldCipher.fromSpec("", "t".repeat(48)));
+    await unitOfWork.run(({ outbox }) =>
+      outbox.add({ type: "order.test", aggregateType: "order", aggregateId: crypto.randomUUID(), payload: {}, occurredAt: new Date() } as never)
+    );
+
+    const kesintide = new OutboxRelay({ unitOfWork, broker: kapali, logger: sessiz as never });
+    // Eski 10 denemelik sınırın üstü.
+    for (let i = 0; i < 12; i++) await kesintide.drainOnce().catch(() => 0);
+
+    await new OutboxRelay({ unitOfWork, broker: acik, logger: sessiz as never }).drainOnce();
+    const { rows } = await pool.query("SELECT published_at, attempts FROM outbox_messages");
+    assert.ok(rows[0].published_at, `olay gönderilmeli (deneme sayısı: ${rows[0].attempts})`);
+  } finally {
+    await Promise.allSettled([kapali.close(), acik.close(), pool.end()]);
+  }
+});

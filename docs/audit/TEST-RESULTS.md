@@ -22,6 +22,12 @@
 Hesap başına giriş sınırı eklendikten sonra (13 Aralık 2026) Docker paketi: 412 test, **411 geçti, 0 başarısız, 1 atlandı**;
 arayüz yine 1316 test geçti.
 
+13 Aralık 2026 son koşu (sadakat iadesi, kuyruk dayanıklılığı ve kategori doğrulaması sonrası; test yığınında artık RabbitMQ da var):
+Docker paketi 420 test, **419 geçti, 0 başarısız, 1 atlandı**; arayüz lint temiz, 60 dosyada **1316 test geçti**;
+arka uç tip kontrolü ve derleme, arayüz derlemesi, `api` ve `web` imajları başarılı; `npm audit` 0 açık.
+
+Aynı gün yük altındaki makinede arayüz testlerinde bir koşuda 2 zaman aşımı görüldü; tek başına koşuda geçtiler.
+
 ## Arayüz
 
 | Komut | Sonuç |

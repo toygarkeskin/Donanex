@@ -80,7 +80,7 @@ export class ResolveWarrantyClaimHandler implements Handler<ResolveWarrantyClaim
           throw new ConflictError("Bu paketin ödenen tutarı zaten iade edilmiş; yeniden para iadesi yapılamaz.");
         }
         if (iade > 0) {
-          await repos.returns.recordRefund({
+          iade = await repos.returns.recordRefund({
             id: this.ids.uuid(),
             orderId: talep.orderId,
             packageId: talep.packageId,

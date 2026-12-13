@@ -85,9 +85,10 @@ export class CompleteReturnHandler implements Handler<CompleteReturnCommand, Row
       }
 
       const tutar = refundAmountCents(kalemler as { unitPriceCents: number; quantity: number }[]);
-      const guncel = await repos.returns.complete(talep.id, tutar, durumlar);
+      // Puan kullanılmış pakette müşteriye dönen nakit, ürün bedelinden puan payı kadar azdır.
+      let odenen = tutar;
       if (tutar > 0) {
-        await repos.returns.recordRefund({
+        odenen = await repos.returns.recordRefund({
           id: this.ids.uuid(),
           orderId: talep.orderId,
           packageId: talep.packageId,
@@ -96,6 +97,7 @@ export class CompleteReturnHandler implements Handler<CompleteReturnCommand, Row
           kind: "return"
         });
       }
+      const guncel = await repos.returns.complete(talep.id, odenen, durumlar);
 
       let paketDurumu = pkg.status;
       if (pkg.status === PackageStatus.DELIVERED && (await repos.returns.isFullyReturned(pkg.id))) {
@@ -114,7 +116,7 @@ export class CompleteReturnHandler implements Handler<CompleteReturnCommand, Row
           userId: talep.userId,
           email: talep.contactEmail,
           fullName: talep.contactFullName,
-          refundCents: tutar
+          refundCents: odenen
         })
       );
       await repos.audit.record({
