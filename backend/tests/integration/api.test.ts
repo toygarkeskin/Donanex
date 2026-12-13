@@ -1862,6 +1862,18 @@ test("CSRF: yabancı Origin ve cross-site istekler reddedilir", opts, async () =
   assert.equal((await anon.get("/api/products", { Origin: "https://kotu.test" })).status, 200, "okuma engellenmez");
 });
 
+test("mağaza görsel yükleme ucu da medya yükleme sınırına bağlıdır", opts, async () => {
+  const limited = new Client(app.limitedBase);
+  assert.ok((await limited.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const storeId = (await limited.get("/api/me")).data.stores[0].id as string;
+  const durumlar: number[] = [];
+  // Reddedilen gövde de sayılır; gerçek görsel işlemeye gerek yok.
+  for (let i = 0; i < 62; i++) {
+    durumlar.push((await limited.upload(`/api/stores/${storeId}/gorseller`, Buffer.from("x"), "text/plain")).status);
+  }
+  assert.ok(durumlar.includes(429), `son durumlar: ${durumlar.slice(-3)}`);
+});
+
 test("hız sınırı hatalı girişleri durdurur", opts, async () => {
   const limited = new Client(app.limitedBase);
   const statuses = [];
@@ -6699,7 +6711,8 @@ test("mağaza yalıtımı: iç içe kimlik alan hiçbir uç başka mağazanın k
     ["GET talep", () => saldirgan.get(`${yol}/tickets/${talep}`)],
     ["PUT talep", () => saldirgan.put(`${yol}/tickets/${talep}`, { status: "closed", reply: "x" })],
     ["GET talep eki", () => saldirgan.get(`${yol}/tickets/${ek.id}/ekler/${ek.ek}`)],
-    ["POST yorum yanıtı", () => saldirgan.post(`${yol}/reviews/${yorum}/reply`, { body: "Rakip yanıtı." })]
+    ["POST yorum yanıtı", () => saldirgan.post(`${yol}/reviews/${yorum}/reply`, { body: "Rakip yanıtı." })],
+    ["POST talep eki", () => saldirgan.upload(`${yol}/tickets/${talep}/ekler`, GECERLI_PNG, "image/png")]
   ];
 
   const sizan: string[] = [];
@@ -6711,4 +6724,12 @@ test("mağaza yalıtımı: iç içe kimlik alan hiçbir uç başka mağazanın k
   }
   assert.deepEqual(sizan, []);
   assert.equal(await fotograf(), once, "yabancı kayıtlar değişmedi");
+
+  // Bildirim ucu "bulunamadı" demeyebilir; ölçüt yabancı satırın okunmamış kalması.
+  const bildirim = (
+    await app.pool.query("SELECT id FROM notifications WHERE scope = 'store' AND scope_id <> $1 AND read_at IS NULL LIMIT 1", [kendi])
+  ).rows[0];
+  assert.ok(bildirim, "yabancı okunmamış bildirim olmalı");
+  await saldirgan.post(`${yol}/notifications/${bildirim.id}/read`, {});
+  assert.equal((await app.pool.query("SELECT read_at FROM notifications WHERE id = $1", [bildirim.id])).rows[0].read_at, null);
 });

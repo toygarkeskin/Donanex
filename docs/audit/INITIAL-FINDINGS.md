@@ -30,9 +30,10 @@ Gerçek RabbitMQ ve PostgreSQL ile
 | D5 | Yüksek | Kuyruk kesintisinde outbox kaydı 10 denemeden sonra bir daha seçilmiyordu (olay kaybı). | Deneme sınırı kaldırıldı; başarısız kayıt sıranın sonuna alınır. Yayın broker onaylı kanaldan yapılır. |
 | D6 | Yüksek | RabbitMQ bağlantısı yeniden kurulunca tüketiciler abone olmuyordu. | Abonelikler geri kurulur, yeniden bağlanma başarılana kadar sürer. |
 | D7 | Orta | Tek bir geçici hata (ör. SMTP) mesajı doğrudan ölü mektup kuyruğuna atıyordu. | `<kuyruk>.retry` ile gecikmeli yeniden deneme (karar 102). |
+| D9 | Düşük | Mağazanın ürün görseli yükleme ucunda, medya kütüphanesindeki yükleme sınırı yoktu (disk ve işlemci tüketimi). | `limiters.mediaUpload` eklendi. |
 | D8 | Düşük | Geçersiz kategori ya da marka kimliğiyle ürün ekleme/güncelleme 500 dönüyordu. | [catalogRefs.ts](../../backend/src/application/catalog/catalogRefs.ts) ile 400 döner. |
 
-İç içe kimlik alan 33 mağaza ucu, başka mağazanın kimlikleriyle denendi; sızıntı ya da değişiklik bulunmadı
+İç içe kimlik alan 35 mağaza ucu, başka mağazanın kimlikleriyle denendi; sızıntı ya da değişiklik bulunmadı
 (`api.test.ts`, "mağaza yalıtımı").
 
 ## Açık bulgular
