@@ -1,6 +1,7 @@
 "use strict";
 
 import nodemailer, { type Transporter } from "nodemailer";
+import { maskEmail } from "../logging/maskEmail";
 
 import type { Logger, Mailer } from "../../application/shared/contracts";
 
@@ -53,13 +54,13 @@ export class NodemailerMailer implements Mailer {
       const info = await this.transporter.sendMail({ from: this.from, to, subject, text, html, attachments: attachments ? [...attachments] : undefined });
       this.logger.info?.("E-posta gönderildi: {Subject} -> {Recipient}", {
         Subject: subject,
-        Recipient: to,
+        Recipient: maskEmail(to),
         MessageId: info.messageId
       });
       return true;
     } catch (error) {
       const mesaj = error instanceof Error ? error.message : String(error);
-      this.logger.error?.("E-posta gönderilemedi: {Reason}", { Reason: mesaj, Recipient: to });
+      this.logger.error?.("E-posta gönderilemedi: {Reason}", { Reason: maskEmail(mesaj), Recipient: maskEmail(to) });
       return false;
     }
   }
@@ -79,7 +80,7 @@ export class NullMailer implements Mailer {
     this.sent.push(message);
     this.logger.warn?.("SMTP ayarlı değil, e-posta gönderilmedi: {Subject} -> {Recipient}", {
       Subject: message.subject,
-      Recipient: message.to
+      Recipient: maskEmail(message.to)
     });
     return false;
   }

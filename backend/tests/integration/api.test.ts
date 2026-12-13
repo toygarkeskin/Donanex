@@ -2697,6 +2697,64 @@ async function denemeUrunu(fiyat = "100.00", stok = 10) {
   return { magazaci, storeId, urun: urun.data, govde, sku, stokOku };
 }
 
+/** Her biri kendi sepetinde aynı üründen bir adet tutan ayrı misafirler. */
+async function sepetliMisafirler(sayi: number, productId: string) {
+  return Promise.all(
+    Array.from({ length: sayi }, async (_, sira) => {
+      const misafir = new Client(app.base);
+      assert.equal((await misafir.post("/api/cart/items", { productId, quantity: 1 })).status, 201);
+      const contact = { email: `yaris-${sira}-${Date.now()}@example.com`, fullName: "Yarış Alıcı", phone: "0555 000 11 22" };
+      return { misafir, contact };
+    })
+  );
+}
+
+test("son stok: eşzamanlı alıcılar stoktan fazlasını alamaz", opts, async () => {
+  const { urun, stokOku } = await denemeUrunu("100.00", 3);
+  const alicilar = await sepetliMisafirler(10, urun.id);
+  const yanitlar = await Promise.all(alicilar.map(({ misafir, contact }) => misafir.post("/api/orders", checkout({ contact }))));
+  assert.equal(yanitlar.filter((y) => y.status === 201).length, 3, String(yanitlar.map((y) => y.status)));
+  assert.ok(yanitlar.every((y) => y.status === 201 || y.status === 409), String(yanitlar.map((y) => y.status)));
+  assert.equal(await stokOku(), 0);
+});
+
+test("kupon: tek haklı kupon eşzamanlı siparişlerde bir kez kullanılır", opts, async () => {
+  const { magazaci, storeId, urun } = await denemeUrunu("100.00", 20);
+  const kod = `TEK${Date.now().toString(36).toUpperCase()}`;
+  const acilan = await magazaci.post(`/api/stores/${storeId}/coupons`, { code: kod, kind: "percent", percent: 10, usageLimit: 1 });
+  assert.equal(acilan.status, 201, JSON.stringify(acilan.data));
+  const alicilar = await sepetliMisafirler(8, urun.id);
+  const yanitlar = await Promise.all(
+    alicilar.map(({ misafir, contact }) => misafir.post("/api/orders", checkout({ contact, couponCode: kod })))
+  );
+  assert.equal(yanitlar.filter((y) => y.status === 201).length, 1, String(yanitlar.map((y) => y.status)));
+  const kayit = await app.pool.query(
+    "SELECT COUNT(*)::int AS n FROM coupon_redemptions r JOIN coupons c ON c.id = r.coupon_id WHERE c.code = $1",
+    [kod]
+  );
+  assert.equal(kayit.rows[0].n, 1);
+});
+
+test("müşteri başka müşterinin siparişini göremez ve iptal edemez", opts, async () => {
+  const { urun } = await denemeUrunu("100.00", 5);
+  const sahibi = new Client(app.base);
+  assert.ok((await sahibi.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  const yabanci = new Client(app.base);
+  assert.ok((await yabanci.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  await sahibi.delete("/api/cart");
+  await sahibi.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await sahibi.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+
+  for (const kimlik of [siparis.data.orderId, siparis.data.orderNumber]) {
+    assert.equal((await yabanci.get(`/api/me/orders/${kimlik}`)).status, 404);
+  }
+  assert.equal((await yabanci.post(`/api/me/orders/${siparis.data.orderId}/cancel`)).status, 404);
+  assert.equal((await yabanci.post(`/api/orders/${siparis.data.orderId}/payment`, { outcome: "success" })).status, 404);
+  const liste = await yabanci.get("/api/me/orders?pageSize=60");
+  assert.ok(!liste.data.items.some((o: { id: string }) => o.id === siparis.data.orderId));
+});
+
 test("çift tıklama: aynı sepetten eşzamanlı iki istek tek sipariş açar, stok bir kez düşer", opts, async () => {
   const { urun, stokOku } = await denemeUrunu("100.00", 10);
   const misafir = new Client(app.base);
