@@ -107,3 +107,4 @@ yenisi eklenir. Yeni kayıt için [0000-template.md](0000-template.md) kullanıl
 | [0100](0100-bildirim-tercihleri.md) | Bildirim tercihleri |
 | [0101](0101-puan-kullanilan-sipariste-iade.md) | Puan kullanılan siparişte iade |
 | [0102](0102-kuyruk-teslimi-onayli-yayin-sinirli-yeniden-deneme.md) | Kuyruk teslimi: onaylı yayın, sınırlı yeniden deneme, sınırsız outbox |
+| [0103](0103-redis-olmadan-giris.md) | Redis olmadan giriş |

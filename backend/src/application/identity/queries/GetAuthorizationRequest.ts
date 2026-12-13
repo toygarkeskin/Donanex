@@ -4,7 +4,7 @@ import { Query, type Handler } from "../../shared/cqrs/Message";
 import { NotFoundError } from "../../../domain/shared/errors";
 import { AUTH_REQUEST_EXPIRED } from "../authPolicy";
 import type { PendingAuthRequest } from "../commands/Authorize";
-import type { Cache } from "../../shared/contracts";
+import type { TransientStore } from "../../shared/contracts";
 
 export class GetAuthorizationRequestQuery extends Query {
   readonly authRequestId: string;
@@ -31,14 +31,14 @@ export interface AuthorizationRequestView {
 export class GetAuthorizationRequestHandler
   implements Handler<GetAuthorizationRequestQuery, AuthorizationRequestView>
 {
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
 
-  constructor({ cache }: { cache: Cache }) {
-    this.cache = cache;
+  constructor({ transientStore }: { transientStore: TransientStore }) {
+    this.transientStore = transientStore;
   }
 
   async handle({ authRequestId }: GetAuthorizationRequestQuery): Promise<AuthorizationRequestView> {
-    const request = await this.cache.get<PendingAuthRequest>(`authreq:${authRequestId}`);
+    const request = await this.transientStore.get<PendingAuthRequest>(`authreq:${authRequestId}`);
     if (!request) throw new NotFoundError("Giriş isteğinin süresi dolmuş. Lütfen baştan deneyin.", { reason: AUTH_REQUEST_EXPIRED });
 
     return {

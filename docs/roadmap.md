@@ -20,7 +20,7 @@ Aşamalar ve bitmiş sayılma koşulları. Bilerek tarih yoktur: proje eldeki za
 - ◐ iyzico pazaryeri: kod ve sahte sunucu testleri var, ⏳ sandbox doğrulaması yok (A3)
 - ⏳ Çift tahsilatta otomatik iade (A4)
 - ⏳ Yasal bilgiler ([legal-info.md](operations/legal-info.md)) ve [yayın öncesi liste](security/hardening.md)
-- ⏳ Yük testi
+- ◐ Yük testi: yerelde yapıldı ([sonuçlar](audit/LOAD-AND-SECURITY-CHECK.md)), ⏳ gerçek sunucuda yok
 - ⏳ Bağımsız sızma testi
 
 **Bitmiş sayılma koşulu:** sandbox akışı uçtan uca doğrulanmış, yük ve sızma testi bulguları kapatılmış.
@@ -30,7 +30,7 @@ Aşamalar ve bitmiş sayılma koşulları. Bilerek tarih yoktur: proje eldeki za
 *Bir bileşen düşünce sistem kullanılmaya devam eder.*
 
 - ✅ Kuyruk kapalıyken olaylar kaybolmaz; yeniden deneme ve ölü mektup kuyruğu
-- ⏳ Redis olmadan giriş: bekleyen giriş isteğini PostgreSQL'e taşımak (A8)
+- ✅ Redis kapalıyken giriş ([ADR-0103](architecture/decisions/0103-redis-olmadan-giris.md))
 - ⏳ E-posta tüketicisine tekilleştirme (A9)
 - ⏳ Ölü mektup kuyruklarını yönetim "Sistem" sayfasında göstermek
 

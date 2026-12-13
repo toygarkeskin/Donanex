@@ -1213,6 +1213,18 @@ export interface Cache {
 }
 
 /**
+ * Kısa ömürlü ama KAYBOLMAMASI gereken kayıtlar (bekleyen giriş, passkey töreni).
+ * Önbellekten farkı: erişilemezse sessizce yutmaz, hata verir.
+ */
+export interface TransientStore {
+  set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  get<T = any>(key: string): Promise<T | null>;
+  /** Oku ve sil, atomik. */
+  take<T = any>(key: string): Promise<T | null>;
+  purgeExpired(): Promise<void>;
+}
+
+/**
  * E-posta gönderimi.
  *
  * Gönderim başarısız olursa FIRLATMAZ, false döner: kayıt ya da sipariş akışı
@@ -1372,6 +1384,7 @@ export interface Services {
 
   /* altyapı */
   readonly cache: Cache;
+  readonly transientStore: TransientStore;
   readonly mailer: Mailer;
   readonly purchaseOrderPdf: PurchaseOrderPdf;
   readonly fileStorage: FileStorage;

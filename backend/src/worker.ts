@@ -61,7 +61,7 @@ async function start(): Promise<void> {
   const relay = new OutboxRelay({ unitOfWork: services.unitOfWork, broker, logger });
   relay.start();
 
-  const stopScheduler = startScheduler({ commands, unitOfWork: services.unitOfWork, logger });
+  const stopScheduler = startScheduler({ commands, unitOfWork: services.unitOfWork, transientStore: services.transientStore, logger });
 
   /*
    * Nabız: yönetim "Sistem" sayfası worker'ın çalıştığını bundan anlıyor.

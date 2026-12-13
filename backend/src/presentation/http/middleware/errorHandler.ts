@@ -68,12 +68,20 @@ export function createErrorHandler(onUnexpected?: (error: Error, req: Request) =
   };
 }
 
+/** PostgreSQL'in reddettiği girdi: boş karakter (22021, 22P05) ya da sığmayan sayı (22003). */
+const GECERSIZ_GIRDI = new Set(["22021", "22P05", "22003"]);
+
 const temelHataYakalayici: ErrorRequestHandler = (error: HttpishError, req: Request, res: Response, _next) => {
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({ error: "invalid_body", message: "Geçersiz istek gövdesi." });
   }
   if (error.type === "entity.too.large") {
     return res.status(413).json({ error: "payload_too_large", message: "İstek çok büyük." });
+  }
+
+  if (GECERSIZ_GIRDI.has((error as { code?: string }).code ?? "")) {
+    req.log?.warn("Geçersiz girdi: {Reason}", { Reason: error.message, Path: req.originalUrl.split("?")[0] });
+    return res.status(400).json({ error: "invalid_input", message: "Geçersiz istek." });
   }
 
   const known = classify(error);

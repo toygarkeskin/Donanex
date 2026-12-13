@@ -24,7 +24,8 @@ Many stores · one cart · one payment · every package tracked, returned and re
 > admin panel and the authorisation server work end to end and are covered by
 > tests against real PostgreSQL, Redis and RabbitMQ. Payments are simulated; the
 > iyzico marketplace integration exists but has only been exercised against a
-> fake server. There has been no load test and no independent penetration test.
+> fake server. A basic load and intrusion check has been run locally
+> ([results](docs/audit/LOAD-AND-SECURITY-CHECK.md)); there has been no independent penetration test.
 > [What works, and what does not](#what-works-today) is the honest table; the
 > [roadmap](docs/roadmap.md) is where the rest sits.
 >
@@ -104,7 +105,7 @@ what is still missing.
 | **Payments** | Simulated provider; iyzico checkout form, signed webhook and marketplace split against a fake server | **A verified run against the iyzico sandbox** |
 | **Store panel** | Products, CSV import, image upload, order flow, returns, warranty, suppliers, purchase orders, goods receipts, stock ledger, analytics, staff | Bulk price editing |
 | **Platform** | Store approval, roles and permissions, content management, media library, maintenance mode, system and security dashboards, risk review | Showing dead-letter queues in the panel |
-| **Identity** | OAuth 2.1 / OIDC with PKCE, RS256 JWT, rotating refresh tokens, e-mail codes, passkeys, recovery codes, QR device pairing | Sign-in without Redis |
+| **Identity** | OAuth 2.1 / OIDC with PKCE, RS256 JWT, rotating refresh tokens, e-mail codes, passkeys, recovery codes, QR device pairing | Instant session revocation during a Redis outage |
 | **Privacy** | AES-256-GCM field encryption, encrypted backups, personal data export, account deletion | Independent security review |
 | **Interface** | Turkish, light and dark themes, usable at 390 px | English interface |
 | **Mobile** | [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil) (Expo / React Native): the whole shopping flow on the same API | Store and admin panels |
@@ -162,7 +163,7 @@ Container Registry.
 │  domain           money, ordering, stock, access policy   │
 │  infrastructure   implements the ports                    │
 │    ├─ PostgreSQL  row locks, append-only ledgers, outbox  │
-│    ├─ Redis       cache, rate limits, pending sign-ins    │
+│    ├─ Redis       cache, rate limits, notifications      │
 │    ├─ RabbitMQ    events                                  │
 │    └─ Seq         structured logs                         │
 └───────────────────────────┬──────────────────────────────┘

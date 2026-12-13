@@ -6,7 +6,7 @@ import { requireUuid } from "../../../domain/shared/guards";
 import { MAX_PASSKEYS_PER_USER, PASSKEY_CHALLENGE_TTL_SECONDS } from "../authPolicy";
 import { kayitAnahtari, torenAdresi, type PasskeyTorenDurumu } from "../services/passkey";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, PasskeyCeremony, Row, UnitOfWork } from "../../shared/contracts";
+import type { TransientStore, PasskeyCeremony, Row, UnitOfWork } from "../../shared/contracts";
 
 export class BeginPasskeyRegistrationCommand extends Command {
   readonly userId: string;
@@ -27,13 +27,13 @@ export class BeginPasskeyRegistrationCommand extends Command {
 export class BeginPasskeyRegistrationHandler implements Handler<BeginPasskeyRegistrationCommand, Row, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly passkeyCeremony: PasskeyCeremony;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly passkeyOrigins: readonly string[];
 
-  constructor(deps: { unitOfWork: UnitOfWork; passkeyCeremony: PasskeyCeremony; cache: Cache; passkeyOrigins: readonly string[] }) {
+  constructor(deps: { unitOfWork: UnitOfWork; passkeyCeremony: PasskeyCeremony; transientStore: TransientStore; passkeyOrigins: readonly string[] }) {
     this.unitOfWork = deps.unitOfWork;
     this.passkeyCeremony = deps.passkeyCeremony;
-    this.cache = deps.cache;
+    this.transientStore = deps.transientStore;
     this.passkeyOrigins = deps.passkeyOrigins;
   }
 
@@ -60,7 +60,7 @@ export class BeginPasskeyRegistrationHandler implements Handler<BeginPasskeyRegi
     });
 
     const durum: PasskeyTorenDurumu = { challenge, ...adres };
-    await this.cache.set(kayitAnahtari(userId), durum, PASSKEY_CHALLENGE_TTL_SECONDS);
+    await this.transientStore.set(kayitAnahtari(userId), durum, PASSKEY_CHALLENGE_TTL_SECONDS);
     return options;
   }
 }

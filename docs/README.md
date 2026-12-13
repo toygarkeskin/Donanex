@@ -63,6 +63,7 @@ Belge ile kod çelişirse **ne var** sorusunda kod, **neden böyle** sorusunda k
 | [audit/INITIAL-FINDINGS.md](audit/INITIAL-FINDINGS.md) | Düzeltilen ve açık bulgular |
 | [audit/FEATURE-VERIFICATION.md](audit/FEATURE-VERIFICATION.md) | Özellik bazında doğrulama |
 | [audit/SECURITY-AUDIT.md](audit/SECURITY-AUDIT.md) | Güvenlik denetimi |
+| [audit/LOAD-AND-SECURITY-CHECK.md](audit/LOAD-AND-SECURITY-CHECK.md) | Yerel yük ve sızma denemesi |
 | [audit/TEST-RESULTS.md](audit/TEST-RESULTS.md) · [audit/QUALITY-REPORT.md](audit/QUALITY-REPORT.md) | Komutlar ve kalite |
 | [audit/REPOSITORY-INVENTORY.md](audit/REPOSITORY-INVENTORY.md) | Depo envanteri |
 | [audit/history/](audit/history/) | Eski ilerleme ve doğrulama kayıtları |

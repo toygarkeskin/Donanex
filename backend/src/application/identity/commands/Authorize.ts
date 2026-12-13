@@ -10,7 +10,7 @@ import {
   type OAuthClient
 } from "../../../domain/identity/OAuthClient";
 import { AUTHORIZATION_CODE_TTL_MS } from "../authPolicy";
-import type { Cache, Clock, IdGenerator, OpaqueTokens, Row, UnitOfWork } from "../../shared/contracts";
+import type { TransientStore, Clock, IdGenerator, OpaqueTokens, Row, UnitOfWork } from "../../shared/contracts";
 
 /** /oauth/authorize sorgu parametreleri — tarayıcıdan gelir, hiçbirine güvenilmez. */
 export interface AuthorizeParams {
@@ -66,26 +66,26 @@ export class AuthorizeCommand extends Command {
 export class AuthorizeHandler implements Handler<AuthorizeCommand, AuthorizeResult> {
   private readonly unitOfWork: UnitOfWork;
   private readonly opaqueTokens: OpaqueTokens;
-  private readonly cache: Cache;
+  private readonly transientStore: TransientStore;
   private readonly clock: Clock;
   private readonly ids: IdGenerator;
 
   constructor({
     unitOfWork,
     opaqueTokens,
-    cache,
+    transientStore,
     clock,
     ids
   }: {
     unitOfWork: UnitOfWork;
     opaqueTokens: OpaqueTokens;
-    cache: Cache;
+    transientStore: TransientStore;
     clock: Clock;
     ids: IdGenerator;
   }) {
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
-    this.cache = cache;
+    this.transientStore = transientStore;
     this.clock = clock;
     this.ids = ids;
   }
@@ -147,7 +147,7 @@ export class AuthorizeHandler implements Handler<AuthorizeCommand, AuthorizeResu
      * deposunda; giriş sayfasının aynı adreste kalması bu yüzden de doğru.
      */
     const requestId = this.ids.uuid();
-    await this.cache.set(`authreq:${requestId}`, request, 15 * 60);
+    await this.transientStore.set(`authreq:${requestId}`, request, 15 * 60);
     return {
       outcome: "login_required",
       authRequestId: requestId,

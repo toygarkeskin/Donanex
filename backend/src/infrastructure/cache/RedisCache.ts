@@ -20,6 +20,11 @@ export class RedisCache implements Cache {
   readonly client: RedisClientType;
   /** Bağlantı kopmuşsa önbelleğe hiç gidilmez, doğrudan kaynağa düşülür. */
   available = false;
+  /**
+   * Redis erişilemezken deneme sayaçları süreç içinde tutulur: kaba kuvvet
+   * koruması kesintide tümden kapanmasın.
+   */
+  private readonly yedek = new InMemoryCache();
 
   constructor(url: string, logger: Partial<Logger> = console) {
     this.logger = logger;
@@ -37,13 +42,29 @@ export class RedisCache implements Cache {
     });
   }
 
-  async connect(): Promise<void> {
-    await this.client.connect();
-    this.available = true;
+  /** Redis yoksa açılış beklemez; istemci arkada yeniden bağlanmayı sürdürür. */
+  async connect(timeoutMs = 5000): Promise<void> {
+    let sayac: NodeJS.Timeout | undefined;
+    const baglanti = this.client.connect();
+    baglanti.catch(() => {});
+    try {
+      await Promise.race([
+        baglanti,
+        new Promise((_, reddet) => {
+          sayac = setTimeout(() => reddet(new Error("bağlantı zaman aşımı")), timeoutMs);
+        })
+      ]);
+      this.available = true;
+    } finally {
+      clearTimeout(sayac);
+    }
   }
 
   async close(): Promise<void> {
-    if (this.client.isOpen) await this.client.quit();
+    if (!this.client.isOpen) return;
+    // Bağlı değilken quit yanıt beklerken asılı kalır.
+    if (this.client.isReady) await this.client.quit();
+    else this.client.destroy();
   }
 
   async get<T = any>(key: string): Promise<T | null> {
@@ -66,6 +87,7 @@ export class RedisCache implements Cache {
   }
 
   async delete(key: string): Promise<void> {
+    await this.yedek.delete(key);
     if (!this.available) return;
     try {
       await this.client.del(key);
@@ -86,17 +108,17 @@ export class RedisCache implements Cache {
   }
 
   async increment(key: string, ttlSeconds: number): Promise<number> {
-    if (!this.available) return 0;
+    if (!this.available) return this.yedek.increment(key, ttlSeconds);
     try {
       const [sayi] = await this.client.multi().incr(key).expire(key, ttlSeconds).exec();
       return Number(sayi);
     } catch {
-      return 0;
+      return this.yedek.increment(key, ttlSeconds);
     }
   }
 
   async add(key: string, value: unknown, ttlSeconds: number): Promise<boolean> {
-    if (!this.available) return true;
+    if (!this.available) return this.yedek.add(key, value, ttlSeconds);
     try {
       const yazildi = await this.client.set(key, JSON.stringify(value), {
         EX: Math.max(1, Math.floor(ttlSeconds)),
@@ -104,7 +126,7 @@ export class RedisCache implements Cache {
       });
       return yazildi !== null;
     } catch {
-      return true;
+      return this.yedek.add(key, value, ttlSeconds);
     }
   }
 

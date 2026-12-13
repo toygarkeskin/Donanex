@@ -62,6 +62,7 @@ export const PORTS = {
 
   /* ---------- Altyapı servisleri ---------- */
   cache: ["get", "set", "delete", "deleteByPrefix", "take"],
+  transientStore: ["set", "get", "take", "purgeExpired"],
   mailer: ["send"],
   // Yüklenen ürün görselleri; ad sunucuda üretilir, tür baytlardan doğrulanır
   fileStorage: ["save", "read", "remove"],

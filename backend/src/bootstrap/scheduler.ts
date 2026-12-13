@@ -14,11 +14,13 @@ import { UNPAID_ORDER_TTL_MINUTES, GUEST_CART_TTL_MS } from "../application/iden
 export function startScheduler({
   commands,
   unitOfWork,
+  transientStore,
   logger,
   intervalMs = 5 * 60 * 1000
 }: {
   commands: CommandBus<UseCaseContext>;
   unitOfWork: Services["unitOfWork"];
+  transientStore: Services["transientStore"];
   logger: Logger;
   intervalMs?: number;
 }): () => void {
@@ -63,6 +65,13 @@ export function startScheduler({
           await devicePairings.purgeExpired(new Date());
           return null;
         })
+    },
+    {
+      name: "purge-transient-entries",
+      run: async () => {
+        await transientStore.purgeExpired();
+        return null;
+      }
     },
     {
       name: "purge-abandoned-carts",

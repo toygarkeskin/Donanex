@@ -30,6 +30,7 @@ Gerçek RabbitMQ ve PostgreSQL ile
 | D5 | Yüksek | Kuyruk kesintisinde outbox kaydı 10 denemeden sonra bir daha seçilmiyordu (olay kaybı). | Deneme sınırı kaldırıldı; başarısız kayıt sıranın sonuna alınır. Yayın broker onaylı kanaldan yapılır. |
 | D6 | Yüksek | RabbitMQ bağlantısı yeniden kurulunca tüketiciler abone olmuyordu. | Abonelikler geri kurulur, yeniden bağlanma başarılana kadar sürer. |
 | D7 | Orta | Tek bir geçici hata (ör. SMTP) mesajı doğrudan ölü mektup kuyruğuna atıyordu. | `<kuyruk>.retry` ile gecikmeli yeniden deneme (karar 102). |
+| A8 | Orta | Redis yoksa ya da kapalıysa kimse giriş yapamıyordu. | Bekleyen giriş PostgreSQL'de; sınırlayıcılar süreç içi sayaca düşer (ADR-0103). |
 | D9 | Düşük | Mağazanın ürün görseli yükleme ucunda, medya kütüphanesindeki yükleme sınırı yoktu (disk ve işlemci tüketimi). | `limiters.mediaUpload` eklendi. |
 | D8 | Düşük | Geçersiz kategori ya da marka kimliğiyle ürün ekleme/güncelleme 500 dönüyordu. | [catalogRefs.ts](../../backend/src/application/catalog/catalogRefs.ts) ile 400 döner. |
 
@@ -44,7 +45,6 @@ Gerçek RabbitMQ ve PostgreSQL ile
 | A4 | Düşük | Aynı sipariş için iki ödeme denemesi de tahsil edilirse ikincisi `orphan` olarak işaretlenir, otomatik iade yoktur. | Mutabakatta görünür; elle işlenir. |
 | A5 | Düşük | nginx CSP `img-src https:` geniştir. | Dış görsel adreslerine izin verildiği için bilinçli. |
 | A6 | Düşük | Misafir için kupon kişi başı sınırı e-postaya bağlıdır, başka e-postayla aşılabilir. | Toplam kullanım sınırı kesin sınırdır. |
-| A8 | Orta | Redis yoksa ya da kapalıysa kimse giriş yapamaz: bekleyen giriş isteği yalnızca önbellekte tutulur ve kullanıcı "süresi dolmuş" hatası görür. Aynı durumda hesap başına giriş sınırı uygulanmaz. | Redis zorunlu bağımlılık olarak belgelendi. Kalıcı çözüm (bekleyen girişi PostgreSQL'e taşımak) mimari karar ister. |
 | A9 | Düşük | E-posta tüketicisi tekilleştirmez; en-az-bir-kez teslimde aynı e-posta iki kez gidebilir. | Gelen-olay tablosu gerekir (karar 102). |
 | A10 | Düşük | Platform raporundaki hakediş, mağaza raporlarının toplamından sadakat puanı kadar farklıdır. | Puanı platform karşıladığı için; raporda ayrı satır olarak gösterilmesi önerilir. |
 | A7 | Düşük | Mobil uygulama yenileme sırasında ağ hatasında da oturumu siler. | Mobil depoda düzeltilmeli (bu denetimde o depo değiştirilmedi). |

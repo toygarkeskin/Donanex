@@ -91,6 +91,8 @@ export class ListProductsQuery extends Query {
 export class ListProductsHandler implements Handler<ListProductsQuery, Row> {
   private readonly readModel: CatalogReadModel;
   private readonly cache: Cache;
+  /** Aynı anda aynı listeyi isteyenler tek sorguyu bekler; süre dolunca havuz tıkanmasın. */
+  private readonly suren = new Map<string, Promise<Row>>();
 
   constructor({ catalogReadModel, cache }: { catalogReadModel: CatalogReadModel; cache: Cache }) {
     this.readModel = catalogReadModel;
@@ -98,11 +100,12 @@ export class ListProductsHandler implements Handler<ListProductsQuery, Row> {
   }
 
   normalize(filters: ProductFilters): NormalizedProductFilters {
-    const page = Math.max(1, Number(filters.page) || 1);
+    // Üst sınırlar: aşırı büyük sayı veritabanına taşma hatası olarak dönmesin.
+    const page = Math.min(100_000, Math.max(1, Math.floor(Number(filters.page) || 1)));
     const pageSize = Math.min(60, Math.max(1, Number(filters.pageSize) || 24));
     const price = (value: unknown): number | null => {
       const number = Number(value);
-      return Number.isFinite(number) && number >= 0 ? Math.round(number * 100) : null;
+      return Number.isFinite(number) && number >= 0 ? Math.min(1e12, Math.round(number * 100)) : null;
     };
     return {
       search: typeof filters.q === "string" ? filters.q.trim().slice(0, 100) : "",
@@ -127,8 +130,17 @@ export class ListProductsHandler implements Handler<ListProductsQuery, Row> {
     const cached = await this.cache.get<Row>(key);
     if (cached) return cached;
 
-    const result = await this.readModel.listProducts(normalized);
-    await this.cache.set(key, result, 60);
-    return result;
+    let istek = this.suren.get(key);
+    if (!istek) {
+      istek = this.readModel
+        .listProducts(normalized)
+        .then(async (result) => {
+          await this.cache.set(key, result, 60);
+          return result;
+        })
+        .finally(() => this.suren.delete(key));
+      this.suren.set(key, istek);
+    }
+    return istek;
   }
 }
