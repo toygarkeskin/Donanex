@@ -29,8 +29,10 @@ export class PgOutboxRepository implements OutboxRepository {
       `SELECT id, type, aggregate_type AS "aggregateType", aggregate_id AS "aggregateId",
               payload, occurred_at AS "occurredAt", attempts
        FROM outbox_messages
-       WHERE published_at IS NULL AND attempts < 10
-       ORDER BY id
+       WHERE published_at IS NULL
+       -- Deneme sınırı YOK: kuyruk ne kadar kapalı kalırsa kalsın olay kaybolmaz.
+       -- Sürekli başarısız olan kayıt sıranın sonuna düşer, diğerlerini bekletmez.
+       ORDER BY attempts, id
        LIMIT $1
        FOR UPDATE SKIP LOCKED`,
       [limit]

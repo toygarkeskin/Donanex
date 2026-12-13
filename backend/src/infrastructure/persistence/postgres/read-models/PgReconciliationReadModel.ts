@@ -54,13 +54,14 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
        ),
        iade AS (
          SELECT ${GUN("rf.created_at")} AS day,
-                SUM(rf.amount_cents)::bigint AS refunds,
-                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'cancellation')::bigint AS cancellations,
-                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'return')::bigint AS returns,
-                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'warranty')::bigint AS warranty,
-                SUM(rf.amount_cents) FILTER (WHERE rf.kind = 'manual')::bigint AS manual,
+                -- Mağaza için satışın geri alınan tutarı: nakit + platformun karşıladığı puan.
+                SUM(rf.amount_cents + rf.points_cents)::bigint AS refunds,
+                SUM(rf.amount_cents + rf.points_cents) FILTER (WHERE rf.kind = 'cancellation')::bigint AS cancellations,
+                SUM(rf.amount_cents + rf.points_cents) FILTER (WHERE rf.kind = 'return')::bigint AS returns,
+                SUM(rf.amount_cents + rf.points_cents) FILTER (WHERE rf.kind = 'warranty')::bigint AS warranty,
+                SUM(rf.amount_cents + rf.points_cents) FILTER (WHERE rf.kind = 'manual')::bigint AS manual,
                 -- İade edilen tutarın komisyonu mağazaya geri döner.
-                SUM(ROUND(rf.amount_cents * op.commission_bps / 10000.0))::bigint AS "refundCommission"
+                SUM(ROUND((rf.amount_cents + rf.points_cents) * op.commission_bps / 10000.0))::bigint AS "refundCommission"
          FROM refunds rf JOIN order_packages op ON op.id = rf.package_id
          WHERE op.store_id = $1 AND ${GUN("rf.created_at")} BETWEEN $2::date AND $3::date
          GROUP BY 1
@@ -99,7 +100,7 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
        ),
        iade AS (
          SELECT ${GUN("rf.created_at")} AS day, SUM(rf.amount_cents)::bigint AS refunds,
-                SUM(ROUND(rf.amount_cents * op.commission_bps / 10000.0))::bigint AS "refundCommission"
+                SUM(ROUND((rf.amount_cents + rf.points_cents) * op.commission_bps / 10000.0))::bigint AS "refundCommission"
          FROM refunds rf JOIN order_packages op ON op.id = rf.package_id
          WHERE ${GUN("rf.created_at")} BETWEEN $1::date AND $2::date GROUP BY 1
        )
@@ -131,14 +132,14 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       FROM (${ODENMIS_PAKETLER}) x
       JOIN order_packages op ON op.id = x.id
       JOIN orders o ON o.id = x.order_id JOIN stores st ON st.id = x.store_id
-      LEFT JOIN LATERAL (SELECT SUM(amount_cents) AS toplam FROM refunds WHERE package_id = x.id) r ON TRUE
+      LEFT JOIN LATERAL (SELECT SUM(amount_cents + points_cents) AS toplam FROM refunds WHERE package_id = x.id) r ON TRUE
       WHERE x.status = 'cancelled' AND COALESCE(r.toplam, 0) < x.net_cents ${magaza}
       UNION ALL
       -- Pakete ödenen tutardan fazla iade.
       SELECT 'excess_refund', o.order_number, st.name, op.subtotal_cents - op.discount_cents, r.toplam, r.son
       FROM order_packages op
       JOIN orders o ON o.id = op.order_id JOIN stores st ON st.id = op.store_id
-      JOIN LATERAL (SELECT SUM(amount_cents) AS toplam, MAX(created_at) AS son FROM refunds WHERE package_id = op.id) r ON TRUE
+      JOIN LATERAL (SELECT SUM(amount_cents + points_cents) AS toplam, MAX(created_at) AS son FROM refunds WHERE package_id = op.id) r ON TRUE
       WHERE r.toplam > op.subtotal_cents - op.discount_cents ${magaza}`;
     const siparisDuzeyi = `
       UNION ALL

@@ -112,7 +112,16 @@ Olaylar doğrudan RabbitMQ'ya yazılmaz. Önce `outbox_messages` tablosuna, onla
 kuyruğa aktarır.
 
 Kazanç: veritabanı ile kuyruk arasında "biri oldu, öbürü olmadı" durumu kalmaz. Kuyruk geçici olarak
-erişilemezse olay kaybolmaz, yalnızca gecikir.
+erişilemezse olay kaybolmaz, yalnızca gecikir: yayın deneme sayısıyla sınırlı değildir.
+
+Teslim kuralları (`RabbitMqBroker`):
+
+- Yayın onaylı kanaldan yapılır; broker mesajı almadan outbox kaydı "yayınlandı" sayılmaz.
+- Bağlantı koparsa başarılana kadar yeniden denenir ve tüketici abonelikleri geri kurulur.
+- İşlenemeyen mesaj `<kuyruk>.retry` üzerinden 30 sn arayla 5 kez yeniden denenir, sonra
+  `<kuyruk>.failed` kuyruğuna düşer. Bu kuyruk kendiliğinden boşaltılmaz; elle incelenir.
+- Teslim en-az-bir-kezdir: bildirimler olay kimliğiyle tekilleştirilir, **e-posta
+  tekilleştirilmez** (nadiren aynı e-posta iki kez gidebilir).
 
 ## Önbellek
 
@@ -124,7 +133,11 @@ Redis iki iş yapar:
   değişimi ve askıya alma anında anahtarı siler, böylece yetki değişiklikleri jeton süresini
   beklemeden geçerli olur.
 
-Önbellek erişilemezse sistem yavaşlar ama çalışmayı sürdürür; okuma hataları yutulur.
+Katalog ve yetki önbelleği erişilemezse sistem yavaşlar ama çalışır; okuma hataları yutulur.
+
+**Redis yine de zorunlu bir bağımlılıktır:** bekleyen OAuth giriş isteği gibi kısa ömürlü durum yalnızca
+orada tutulur. Redis kapalıyken kimse giriş yapamaz ve hesap başına giriş sınırı uygulanmaz
+(bkz. [bulgu A8](audit/INITIAL-FINDINGS.md)).
 
 ## Süreçler
 

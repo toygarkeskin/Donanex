@@ -459,7 +459,8 @@ export interface ReturnRepository {
   isFullyReturned(packageId: string): Promise<boolean>;
   refundedCents(packageId: string): Promise<number>;
   /** Para iadesi kaydı: yalnızca eklenir. */
-  recordRefund(refund: Row): Promise<void>;
+  /** Brüt tutarı alır; müşteriye dönen nakit tutarı döndürür. */
+  recordRefund(refund: Row): Promise<number>;
 }
 
 /** Garanti talepleri. Para iadesi ReturnRepository.recordRefund ile yazılır. */

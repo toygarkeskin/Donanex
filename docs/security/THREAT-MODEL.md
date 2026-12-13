@@ -22,7 +22,7 @@ mağaza hakedişi · imzalama ve şifreleme anahtarları · yedekler.
 | Yetkisiz kayda erişim (IDOR) | Sahiplik sorgunun parçası, mağaza kapsamlı izin | Yeni uç eklerken izin ve test unutulabilir |
 | Fiyat / toplam oynama | Sunucuda hesap, fiyat değişiminde onay | |
 | Aşırı satış, çift sipariş | Satır kilidi, koşullu stok düşümü, Idempotency-Key | |
-| Çift iade | İade ve garanti adetleri birlikte sayılır, paket tutarı tavanı | Sadakat puanlı iade tutarı (A1) |
+| Çift iade | İade ve garanti adetleri birlikte sayılır, paket tutarı tavanı | |
 | Sahte ya da tekrarlanan webhook | HMAC, zaman toleransı, tekrar kaydı, sonucu sağlayıcıya sorma | Gerçek sağlayıcıyla doğrulanmadı |
 | XSS ile jeton çalma | `v-html` yok, CSP | Erişim jetonu tarayıcıda; XSS olursa kısa süre kullanılabilir |
 | CSRF | SameSite çerez, `originGuard` | |

@@ -25,4 +25,4 @@ tarama ve resmi OAuth/OIDC uyumluluk testi **yapılmadı**. Alınan önlemlerin 
 
 Bilinen kritik açık kalmadı. İki yüksek önemli iş mantığı hatası (çift iade, webhook kaybı) ve bir orta önemli
 jeton yarışı bu denetimde düzeltildi. Açık maddeler: [INITIAL-FINDINGS.md](INITIAL-FINDINGS.md#açık-bulgular).
-Gerçek satıştan önce en azından A1 ve A3 ele alınmalı ve bağımsız bir güvenlik testi yapılmalıdır.
+Gerçek satıştan önce en azından A3 ele alınmalı ve bağımsız bir güvenlik testi yapılmalıdır.

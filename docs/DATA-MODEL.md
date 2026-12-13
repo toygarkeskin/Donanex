@@ -69,6 +69,9 @@ girmesini veritabanında garanti eder. Grupta seçenek ve SKU tekildir (kısmi t
 varyant ayrı ürün satırı olduğu için stok, stok defteri, sepet, sipariş, mal kabul, iade ve kupon
 değişmeden varyant başına çalışır. `order_items.variant_label` sipariş anındaki açıklamadır.
 
+**Puanlı iade.** `refunds.amount_cents` müşteriye dönen nakit, `refunds.points_cents` puanla karşılanmış kısımdır;
+satışın geri alınan tutarı ikisinin toplamıdır (karar 101).
+
 **Para iadesi türleri.** `refunds.kind`: `return` (iade talebi), `warranty` (garanti), `manual` (elle
 "iade edildi"), `cancellation` (ödenmiş paketin iptali). Tablo yalnızca eklenir; mutabakat raporu
 tahsilat, sipariş ve iade kayıtlarını karşılaştırır.

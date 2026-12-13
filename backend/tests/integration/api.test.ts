@@ -5850,6 +5850,39 @@ test("sadakat puanı ödemede kullanılır: platform karşılar (mağaza payı d
   const son = (await musteri.get("/api/me/loyalty")).data;
   assert.equal(son.balance, 100);
   assert.ok(son.items.some((x: Row) => x.reason === "restored" && x.points === 100));
+
+  // İade kaydı müşterinin ÖDEDİĞİ tutarı yazar; puanla karşılanan kısım ayrı durur.
+  const iadeKaydi = async (orderId: string) =>
+    (
+      await app.pool.query(
+        "SELECT SUM(amount_cents)::int AS nakit, SUM(points_cents)::int AS puan FROM refunds WHERE order_id = $1",
+        [orderId]
+      )
+    ).rows[0];
+  assert.deepEqual(await iadeKaydi(siparis.data.orderId), { nakit: 95000, puan: 5000 });
+  assert.equal((await deneme.magazaci.get(paketYolu)).data.refunded.cents, 95000);
+
+  const bugun = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+  const magazaRaporu = async () =>
+    (await deneme.magazaci.get(`/api/stores/${deneme.storeId}/reconciliation?from=${bugun}&to=${bugun}`)).data;
+  const once = await magazaRaporu();
+
+  // İptalde de aynı: ödenen geri döner, puanlar geri verilir.
+  // Sepette yukarıda reddedilen siparişin ürünü hâlâ duruyor.
+  const ikinci = await musteri.post("/api/orders", checkout({ ...iletisim, loyaltyPoints: 100 }));
+  assert.equal(ikinci.status, 201, JSON.stringify(ikinci.data));
+  assert.equal((await musteri.post(`/api/orders/${ikinci.data.orderId}/payment`, { outcome: "success" })).status, 200);
+  const ikinciYol = `/api/stores/${deneme.storeId}/orders/${ikinci.data.orderNumber}`;
+  assert.equal((await deneme.magazaci.patch(`${ikinciYol}/status`, { status: "cancelled" })).status, 200);
+  assert.deepEqual(await iadeKaydi(ikinci.data.orderId), { nakit: 95000, puan: 5000 });
+  assert.equal((await musteri.get("/api/me/loyalty")).data.balance, 100);
+
+  // Mağaza tarafında iptal edilen satış tümüyle geri alınır (puan kısmı dahil): hakediş değişmez.
+  const rapor = await magazaRaporu();
+  assert.equal(rapor.totals.sales - once.totals.sales, 100000);
+  assert.equal(rapor.totals.refunds - once.totals.refunds, 100000);
+  assert.equal(rapor.totals.payout, once.totals.payout);
+  assert.ok(!rapor.issues.some((x: Row) => [siparis.data.orderNumber, ikinci.data.orderNumber].includes(x.orderNumber)));
 });
 
 test("satın alma siparişi: iskonto ve KDV toplamı belirler, taslakta güncellenir, geçersiz oran reddedilir", opts, async () => {
@@ -6558,4 +6591,124 @@ test("takip kodu şifreli saklanır; geçmişte ve detayda aynı kalır; takip s
   await app.pool.query("UPDATE orders SET tracking_code_enc = NULL WHERE id = $1", [orderId]);
   assert.equal((await buyer.get(`/api/me/orders/${orderId}`)).data.trackingCode, null);
   assert.equal((await anon.post("/api/orders/track", { orderNumber, trackingCode })).status, 200);
+});
+
+/* ------------------------------------------------ kategori ve marka kimliği */
+
+test("ürün: var olmayan ya da bozuk kategori ve marka kimliği 500 değil 400 döner", opts, async () => {
+  const { magazaci, storeId, urun, govde } = await denemeUrunu();
+  for (const alan of ["categoryId", "brandId"]) {
+    for (const deger of [crypto.randomUUID(), "bozuk"]) {
+      const ekle = await magazaci.post(`/api/stores/${storeId}/products`, { ...govde, sku: `K-${Date.now()}`, [alan]: deger });
+      assert.equal(ekle.status, 400, `ekleme ${alan}=${deger}`);
+      const guncelle = await magazaci.put(`/api/stores/${storeId}/products/${urun.id}`, { ...govde, [alan]: deger });
+      assert.equal(guncelle.status, 400, `güncelleme ${alan}=${deger}`);
+    }
+  }
+});
+
+/* ------------------------------------------------ mağaza yalıtımı (tarama) */
+
+/*
+ * Dosyanın SONUNDA durur: yukarıdaki testlerin başka mağazalarda açtığı gerçek
+ * kayıtları kullanır. Saldırgan kendi mağazasının adresi altında başka
+ * mağazanın kimliklerini dener; izin denetimi geçer, sahiplik geçmemelidir.
+ */
+test("mağaza yalıtımı: iç içe kimlik alan hiçbir uç başka mağazanın kaydını okutmaz ya da değiştirtmez", opts, async () => {
+  const saldirgan = new Client(app.base);
+  assert.ok((await saldirgan.signIn("oyuncu@donanex.test", DEMO_PASSWORD)).ok);
+  const kendi = (await saldirgan.get("/api/me")).data.stores[0].id as string;
+  const yol = `/api/stores/${kendi}`;
+
+  const eksik: string[] = [];
+  const birini = async (ad: string, sql: string) => {
+    const satir = (await app.pool.query(sql, [kendi])).rows[0];
+    if (!satir) eksik.push(ad);
+    return (satir ?? { id: crypto.randomUUID(), reference: "YOK", ek: crypto.randomUUID() }) as Row;
+  };
+  const yabanci = (tablo: string) => `SELECT * FROM ${tablo} WHERE store_id <> $1 ORDER BY id LIMIT 1`;
+
+  const urun = (await birini("ürün", yabanci("products"))).id;
+  const paket = (await birini("paket", yabanci("order_packages"))).id;
+  const tedarikci = (await birini("tedarikçi", yabanci("suppliers"))).id;
+  const kabul = (await birini("mal kabul", yabanci("goods_receipts"))).reference;
+  const po = await birini("satın alma siparişi", yabanci("purchase_orders"));
+  const kupon = (await birini("kupon", yabanci("coupons"))).id;
+  const iade = (await birini("iade", yabanci("return_requests"))).reference;
+  const garanti = (await birini("garanti", yabanci("warranty_claims"))).reference;
+  const talep = (await birini("destek talebi", yabanci("support_tickets"))).id;
+  const ek = await birini(
+    "talep eki",
+    "SELECT a.ticket_id AS id, a.id AS ek FROM support_attachments a JOIN support_tickets t ON t.id = a.ticket_id WHERE t.store_id IS DISTINCT FROM $1 LIMIT 1"
+  );
+  const yorum = (
+    await birini("yorum", "SELECT r.id FROM product_reviews r JOIN products p ON p.id = r.product_id WHERE p.store_id <> $1 LIMIT 1")
+  ).id;
+  assert.deepEqual(eksik, [], "tarama için her türden bir yabancı kayıt olmalı");
+
+  const fotograf = async () =>
+    JSON.stringify(
+      (
+        await app.pool.query(
+          `SELECT (SELECT row_to_json(x) FROM products x WHERE id = $1) AS urun,
+                  (SELECT row_to_json(x) FROM order_packages x WHERE id = $2) AS paket,
+                  (SELECT row_to_json(x) FROM suppliers x WHERE id = $3) AS tedarikci,
+                  (SELECT row_to_json(x) FROM purchase_orders x WHERE id = $4) AS po,
+                  (SELECT row_to_json(x) FROM coupons x WHERE id = $5) AS kupon,
+                  (SELECT row_to_json(x) FROM return_requests x WHERE reference = $6) AS iade,
+                  (SELECT row_to_json(x) FROM warranty_claims x WHERE reference = $7) AS garanti,
+                  (SELECT row_to_json(x) FROM support_tickets x WHERE id = $8) AS talep`,
+          [urun, paket, tedarikci, po.id, kupon, iade, garanti, talep]
+        )
+      ).rows[0]
+    );
+  const once = await fotograf();
+
+  const urunGovde = { name: "Ele geçirildi", description: "x", price: "1.00", stock: 1, sku: `X-${Date.now()}`, imageUrl: "/images/urunler/ssd.png", status: "active" };
+  const poGovde = { supplierId: tedarikci, items: [{ productId: urun, quantity: 1, unitCost: "1" }] };
+  const denemeler: [string, () => Promise<{ status: number; data: any }>][] = [
+    ["GET ürün", () => saldirgan.get(`${yol}/products/${urun}`)],
+    ["PUT ürün", () => saldirgan.put(`${yol}/products/${urun}`, urunGovde)],
+    ["PATCH ürün durumu", () => saldirgan.patch(`${yol}/products/${urun}/status`, { status: "archived" })],
+    ["DELETE ürün", () => saldirgan.delete(`${yol}/products/${urun}`)],
+    ["GET stok hareketleri", () => saldirgan.get(`${yol}/products/${urun}/stock-movements`)],
+    ["GET fiyat geçmişi", () => saldirgan.get(`${yol}/products/${urun}/price-history`)],
+    ["GET maliyet geçmişi", () => saldirgan.get(`${yol}/products/${urun}/cost-history`)],
+    ["GET varyantlar", () => saldirgan.get(`${yol}/products/${urun}/variants`)],
+    ["POST varyant grubu", () => saldirgan.post(`${yol}/products/${urun}/variant-group`, { name: "X", axes: ["Renk"], options: { Renk: "Mavi" } })],
+    ["POST varyant", () => saldirgan.post(`${yol}/products/${urun}/variants`, { ...urunGovde, options: { Renk: "Mavi" } })],
+    ["PUT varyant", () => saldirgan.put(`${yol}/products/${urun}/variant`, { options: { Renk: "Mavi" } })],
+    ["GET paket", () => saldirgan.get(`${yol}/orders/${paket}`)],
+    ["PATCH paket durumu", () => saldirgan.patch(`${yol}/orders/${paket}/status`, { status: "cancelled" })],
+    ["PATCH kargo", () => saldirgan.patch(`${yol}/orders/${paket}/shipping`, { carrier: "X", trackingNumber: "1" })],
+    ["PATCH tedarikçi", () => saldirgan.patch(`${yol}/suppliers/${tedarikci}`, { name: "Ele geçirildi" })],
+    ["GET mal kabul", () => saldirgan.get(`${yol}/goods-receipts/${kabul}`)],
+    ["GET satın alma", () => saldirgan.get(`${yol}/purchase-orders/${po.reference}`)],
+    ["GET satın alma PDF", () => saldirgan.get(`${yol}/purchase-orders/${po.id}/pdf`)],
+    ["PUT satın alma", () => saldirgan.put(`${yol}/purchase-orders/${po.id}`, poGovde)],
+    ["POST satın alma durumu", () => saldirgan.post(`${yol}/purchase-orders/${po.id}/status`, { status: "cancelled" })],
+    ["POST satın alma onayı", () => saldirgan.post(`${yol}/purchase-orders/${po.id}/approve`, {})],
+    ["POST satın alma gönder", () => saldirgan.post(`${yol}/purchase-orders/${po.id}/send`, {})],
+    ["PATCH kupon", () => saldirgan.patch(`${yol}/coupons/${kupon}`, { active: false })],
+    ["GET iade", () => saldirgan.get(`${yol}/returns/${iade}`)],
+    ["POST iade kararı", () => saldirgan.post(`${yol}/returns/${iade}/decision`, { decision: "approve" })],
+    ["POST iade tamamla", () => saldirgan.post(`${yol}/returns/${iade}/complete`, { items: [] })],
+    ["GET garanti", () => saldirgan.get(`${yol}/warranty-claims/${garanti}`)],
+    ["POST garanti kararı", () => saldirgan.post(`${yol}/warranty-claims/${garanti}/decision`, { decision: "approve" })],
+    ["POST garanti sonucu", () => saldirgan.post(`${yol}/warranty-claims/${garanti}/resolve`, { resolution: "refunded" })],
+    ["GET talep", () => saldirgan.get(`${yol}/tickets/${talep}`)],
+    ["PUT talep", () => saldirgan.put(`${yol}/tickets/${talep}`, { status: "closed", reply: "x" })],
+    ["GET talep eki", () => saldirgan.get(`${yol}/tickets/${ek.id}/ekler/${ek.ek}`)],
+    ["POST yorum yanıtı", () => saldirgan.post(`${yol}/reviews/${yorum}/reply`, { body: "Rakip yanıtı." })]
+  ];
+
+  const sizan: string[] = [];
+  for (const [ad, dene] of denemeler) {
+    const yanit = await dene();
+    // Başarılı ama BOŞ liste sızıntı değildir; dolu yanıt ya da yazma başarısı sızıntıdır.
+    const bos = ad.startsWith("GET") && yanit.status === 200 && Array.isArray(yanit.data?.items) && yanit.data.items.length === 0;
+    if (yanit.status >= 500 || (yanit.status < 400 && !bos)) sizan.push(`${ad}: ${yanit.status}`);
+  }
+  assert.deepEqual(sizan, []);
+  assert.equal(await fotograf(), once, "yabancı kayıtlar değişmedi");
 });

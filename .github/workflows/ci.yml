@@ -1,5 +1,5 @@
 # Her gönderim ve çekme isteğinde: tip kontrolü, birim + mimari + gerçek
-# PostgreSQL/Redis ile API testleri (yerelde çalışan docker-compose.test.yml'in
+# PostgreSQL/Redis/RabbitMQ ile API testleri (yerelde çalışan docker-compose.test.yml'in
 # aynısı) ve arayüz derlemesi.
 #
 # Üçüncü taraf Action'lar etikete değil commit SHA'sına sabitli (etiket sonradan
@@ -50,7 +50,7 @@ jobs:
         working-directory: backend
         run: npm audit --omit=dev --audit-level=high
 
-      - name: Bütün testler (PostgreSQL + Redis, tek kullanımlık)
+      - name: Bütün testler (PostgreSQL + Redis + RabbitMQ, tek kullanımlık)
         run: docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
 
       - name: Test ortamını kaldır

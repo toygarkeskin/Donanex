@@ -12,7 +12,7 @@ Portföy ve gösterim amacıyla yayımlanabilir. **Gerçek satışa hazır deği
 | Docker imajları | VERIFIED (derleme) |
 | Alışveriş, sipariş, iade, garanti akışları | VERIFIED |
 | Kimlik ve yetkilendirme | VERIFIED (uyumluluk testi olmadan) |
-| Sadakat puanlı iade tutarı | NEEDS IMPROVEMENT |
+| Sadakat puanlı iade tutarı | VERIFIED |
 | Hesap başına giriş sınırı | VERIFIED |
 | iyzico ödeme ve pazaryeri | IMPLEMENTED (yalnız sahte sunucu) |
 | Gerçek tahsilat | BLOCKED (sağlayıcı hesabı) |
@@ -24,8 +24,7 @@ Portföy ve gösterim amacıyla yayımlanabilir. **Gerçek satışa hazır deği
 ## Gerçek satıştan önce
 
 1. iyzico sandbox ile ödeme, webhook ve iade denemesi (A3).
-2. Sadakat puanlı iade için muhasebe kararı ve düzeltme (A1).
-3. Yasal bilgiler ve metinler ([YASAL-BILGILER.md](../YASAL-BILGILER.md)), [SECURITY.md](../SECURITY.md) listesi.
-4. Yük testi ve bağımsız güvenlik testi.
+2. Yasal bilgiler ve metinler ([YASAL-BILGILER.md](../YASAL-BILGILER.md)), [SECURITY.md](../SECURITY.md) listesi.
+3. Yük testi ve bağımsız güvenlik testi.
 
 Bulguların ayrıntısı: [INITIAL-FINDINGS.md](INITIAL-FINDINGS.md).

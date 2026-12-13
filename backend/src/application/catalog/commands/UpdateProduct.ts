@@ -4,6 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ConflictError, NotFoundError, ValidationError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { Product, type ProductInput } from "../../../domain/catalog/Product";
+import { assertCatalogRefs } from "../catalogRefs";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -37,6 +38,7 @@ export class UpdateProductHandler implements Handler<UpdateProductCommand, Row, 
     const product = Product.create({ ...data, id: productId, storeId });
 
     const saved = await this.unitOfWork.run(async (repos) => {
+      await assertCatalogRefs(repos, product);
       const mevcut = await repos.variants.lockProduct(storeId, productId);
       if (mevcut?.variantGroupId) {
         if (!product.sku) throw new ValidationError("Bu ürün bir varyant; stok kodu boş bırakılamaz.");

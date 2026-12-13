@@ -7,6 +7,7 @@ Donanex'in teknik ve işletme belgeleri. Başlamak için [ana README](../README.
 
 | Belge | Ne anlatır |
 |---|---|
+| [ROADMAP.md](ROADMAP.md) | Sıradaki işler |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Katmanlar, CQRS, bağımlılık yönü, olay akışı (outbox) |
 | [DATA-MODEL.md](DATA-MODEL.md) | Tablolar, ilişkiler, migration geçmişi |
 | [API.md](API.md) | HTTP uçları, yetkiler, hata biçimi |
