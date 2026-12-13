@@ -93,17 +93,17 @@ export class PgAnalyticsReadModel implements AnalyticsReadModel {
     ).rows.map(sayilar);
 
     // Müşteri: dönemde alışveriş edenler; daha önce de bu mağazadan almış olan "tekrar eden".
+    // Eski müşteriler bir kez toplanır; müşteri başına satışları yeniden taramak veri büyüdükçe yavaşlıyordu.
+    const kim = "COALESCE(s.user_id::text, lower(s.contact_email))";
     const [musteri] = await q(
       `WITH donemde AS (
-         SELECT DISTINCT COALESCE(s.user_id::text, lower(s.contact_email)) AS kim FROM (${SATIS}) s WHERE ${donem}
+         SELECT DISTINCT ${kim} AS kim FROM (${SATIS}) s WHERE ${donem}
+       ), onceki AS (
+         SELECT DISTINCT ${kim} AS kim FROM (${SATIS}) s
+         WHERE s.store_id = $1 AND s.paid_at < NOW() - make_interval(days => $2)
        )
-       SELECT COUNT(*)::int AS customers,
-              COUNT(*) FILTER (WHERE EXISTS (
-                SELECT 1 FROM (${SATIS}) e
-                WHERE e.store_id = $1 AND COALESCE(e.user_id::text, lower(e.contact_email)) = d.kim
-                  AND e.paid_at < NOW() - make_interval(days => $2)
-              ))::int AS returning
-       FROM donemde d`
+       SELECT COUNT(*)::int AS customers, COUNT(o.kim)::int AS returning
+       FROM donemde d LEFT JOIN onceki o ON o.kim = d.kim`
     );
 
     return {

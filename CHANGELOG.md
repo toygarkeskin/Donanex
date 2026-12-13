@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- Mağaza analitiğinde tekrar eden müşteri sayımı tek geçişte yapılıyor; 100 bin siparişlik denemede bu sorgu 1,5 sn’den 0,5–0,9 sn’ye indi.
+- Test yığınında RabbitMQ sağlık denetimi sunucuyu açılışta düşürebiliyordu.
+
 ### Değişti
 - Belgeler `docs/architecture`, `features`, `security`, `development` ve `operations` klasörlerine ayrıldı; kararlar tek tek karar kayıtlarına bölündü.
 

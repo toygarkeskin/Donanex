@@ -36,7 +36,8 @@ services:
       RABBITMQ_DEFAULT_USER: donanex
       RABBITMQ_DEFAULT_PASS: test-only-password
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      # rabbitmq kullanıcısıyla: root çalışırsa .erlang.cookie dosyasını sunucudan önce yaratıp onu düşürebiliyor.
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 5s
       timeout: 10s
       retries: 30
