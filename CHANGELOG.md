@@ -6,6 +6,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Düzeltildi
+- Mağazanın ürün görseli yükleme ucu da yükleme hız sınırına bağlandı.
 - Ürün eklerken ve güncellerken geçersiz kategori ya da marka kimliği sunucu hatası yerine açıklayıcı ret döndürür.
 - Kuyruk uzun süre kapalı kalınca olaylar artık bırakılmaz; yayın broker onayıyla yapılır.
 - Kuyruk bağlantısı yeniden kurulunca e-posta ve bildirim tüketicileri geri abone olur.

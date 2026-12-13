@@ -216,6 +216,7 @@ export function storePanelRoutes({
   router.post(
     "/:storeId/gorseller",
     may("catalog:product:write"),
+    limiters.mediaUpload,
     raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: "2mb" }),
     async (req, res) => {
       if (!Buffer.isBuffer(req.body)) {

@@ -168,6 +168,7 @@ test("çift yükleme yeni kayıt açmaz ve fazladan dosya bırakmaz", opts, asyn
 
 test("kullanım yerleri gösterilir; kullanımdaki medya arşivlenemez, boştaki arşivlenir", opts, async () => {
   const yukleme = await owner.upload(`/api/stores/${ownerStore}/media`, pngOf(256, 256, 12), "image/png", hdr());
+  assert.equal(yukleme.status, 201, JSON.stringify(yukleme.data));
   const media = yukleme.data.media;
 
   const urun = await owner.post(`/api/stores/${ownerStore}/products`, {
@@ -215,7 +216,9 @@ test("medya izinleri tohumlandı: sahip tam, çalışan yalnız okur ve yükler"
 
 test("kategori görseli ve banner kullanımı da sayılır; kullanımdaki medya arşivlenemez", opts, async () => {
   const kat = await admin.upload("/api/admin/media", pngOf(400, 300, 21), "image/png", hdr());
+  assert.equal(kat.status, 201, JSON.stringify(kat.data));
   const ban = await admin.upload("/api/admin/media", pngOf(1200, 500, 22), "image/png", hdr());
+  assert.equal(ban.status, 201, JSON.stringify(ban.data));
 
   await app.pool.query("INSERT INTO categories (id, slug, name, image_url) VALUES (gen_random_uuid(), 'medya-test-kat', 'Medya Test Kategorisi', $1)", [kat.data.media.url]);
   await app.pool.query(

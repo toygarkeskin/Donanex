@@ -284,7 +284,7 @@ docker compose -f docker-compose.test.yml down -v
 cd backend && npm run test:unit
 ```
 
-**420 arka uç testi** (13 Aralık 2026) ve ayrıca arayüz testleri: gerçek PostgreSQL, Redis ve RabbitMQ ile testler, birim testleri ve mimari testleri.
+**421 arka uç testi** (13 Aralık 2026) ve ayrıca arayüz testleri: gerçek PostgreSQL, Redis ve RabbitMQ ile testler, birim testleri ve mimari testleri.
 Tek kullanımlık veritabanı kullanılır; gerçek veriye, çalışan sisteme ve gerçek SMTP'ye dokunulmaz.
 
 Testler yalnızca "mutlu yol"u değil, güvenlik sınırlarını da kontrol eder: eş zamanlı sipariş,
