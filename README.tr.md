@@ -4,71 +4,50 @@
 
 # Donanex
 
+**Gerçek bir mağazanın ihtiyaçlarına göre kurulmuş, çok satıcılı teknoloji pazaryeri.**
+
+Çok mağaza · tek sepet · tek ödeme · her paket mağaza bazında izlenir, iade edilir, mutabakata girer.
+
 [English](README.md) · **Türkçe**
-
-**Çok satıcılı teknoloji e-ticaret platformu.**
-
-Vue 3 arayüz · Clean Architecture + CQRS backend · kendi OAuth 2.1 / OIDC sunucusu · tek komutla ayağa kalkar
 
 [![CI](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/toygarkeskin/Donanex/actions/workflows/codeql.yml)
 [![Sürüm](https://img.shields.io/github/v/release/toygarkeskin/Donanex?label=s%C3%BCr%C3%BCm)](https://github.com/toygarkeskin/Donanex/releases)
 [![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue.svg)](LICENSE)
 [![Durum: portföy projesi](https://img.shields.io/badge/durum-portf%C3%B6y%20projesi-yellow.svg)](#proje-durumu)
-![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933?logo=node.js&logoColor=white)
-![Vue](https://img.shields.io/badge/vue-3-4FC08D?logo=vue.js&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/postgresql-16-336791?logo=postgresql&logoColor=white)
-
-[Hızlı başlangıç](#hızlı-başlangıç) ·
-[Neler çalışıyor](#neler-çalışıyor) ·
-[Mimari](#mimari) ·
-[Testler](#testler) ·
-[Belgeler](#belgeler) ·
-[Katkı](CONTRIBUTING.md)
+[![Node](https://img.shields.io/badge/node-%E2%89%A5%2022-lightgrey.svg)](#hızlı-başlangıç)
 
 </div>
 
 ---
 
+## Proje durumu
+
+> **Çalışıyor, ama hiçbir şey satılmıyor.** Vitrin, mağaza paneli, yönetim paneli ve yetkilendirme sunucusu
+> uçtan uca çalışır ve gerçek PostgreSQL, Redis ve RabbitMQ ile test edilir. Ödemeler benzetimdir; iyzico
+> pazaryeri bağlantısı yalnızca sahte sunucuya karşı denendi. Yük testi ve bağımsız sızma testi yapılmadı.
+> Neyin çalıştığı, neyin çalışmadığı [aşağıdaki tabloda](#ne-çalışıyor-ne-henüz-yok); sıradakiler
+> [yol haritasında](docs/roadmap.md).
+>
+> [Yayın öncesi listeyi](docs/security/hardening.md) tamamlamadan gerçek müşteriye açmayın. Yasal
+> sayfalardaki şirket bilgileri gerçek satışa geçilene kadar boştur
+> ([ayrıntı](docs/operations/legal-info.md)).
+
 ## Donanex nedir?
 
 Donanex, birden çok mağazanın tek vitrinde satış yaptığı bir teknoloji pazar yeridir. Müşteri farklı
-mağazalardan ürün alır, **tek sepette tek ödeme** yapar; sipariş mağaza paketlerine bölünür, her mağaza
-kendi paketini hazırlar, kargolar, iade ve garanti taleplerini yönetir. Platform yöneticisi mağazaları
-onaylar, komisyonu ve hakedişi mutabakatta görür.
+mağazalardan ürün alır ve **bir kez öder**; sipariş mağaza paketlerine bölünür, her mağaza kendi paketini
+hazırlar, kargolar, iade ve garanti taleplerini yönetir. Platform yöneticisi mağazaları onaylar, komisyonu
+ve hakedişi mutabakatta görür.
 
 Üç ilke üzerine kuruludur:
 
-1. **Kurallar sunucudadır.** Arayüz yalnızca gösterir; yetki, stok, iade tutarı, yorum hakkı gibi kuralların
-   hepsi API'de denetlenir. Arayüz atlansa da kural çiğnenemez.
-2. **Hiçbir olay kaybolmaz.** Bildirim ve e-postalar veritabanıyla aynı işlemde *outbox*'a yazılır,
-   RabbitMQ üzerinden Worker'a gider. Kuyruk ne kadar kapalı kalırsa kalsın olaylar sonra işlenir;
-   işlenemeyen mesaj yeniden denenir, sonra ölü mektup kuyruğuna alınır.
-3. **Depoda sır yok.** Parola, anahtar ve gerçek kişisel veri depoya girmez; sistem eksik ya da zayıf
-   ayarla açılmayı reddeder.
-
-## Proje durumu
-
-> **Portföy projesi; gerçek satış yapılmaz.** Donanex bir okul / portföy çalışmasıdır. Ödemeler
-> benzetimdir (iyzico bağlantısı sandbox ile denenecek şekilde hazırdır), e-postalar yalnızca yerel
-> Mailpit kutusuna düşer, demo verisi örnektir. Yasal sayfalardaki şirket bilgileri tek bir ayardan gelir
-> ve gerçek satışa geçilene kadar boştur; ayrıntı [docs/operations/legal-info.md](docs/operations/legal-info.md).
->
-> Bunun dışında yazılım gerçek bir mağazanın ihtiyaçlarına göre kurulmuştur: kimlik doğrulama,
-> yetkilendirme, şifreleme, yedekleme, izleme ve test disiplini canlı kullanım için yazıldı.
-> Canlıya almadan önce [docs/security/hardening.md](docs/security/hardening.md) listesini tamamlayın.
-
-## Öne çıkanlar
-
-| | |
-|---|---|
-| **Çok satıcılı pazar yeri** | Birden çok mağaza tek vitrinde satar; tek sepet, tek ödeme. Siparişler mağaza paketlerine bölünür, hakediş ve %10 komisyon mutabakatta görünür. |
-| **Kendi kimlik sunucusu** | OAuth 2.1 / OpenID Connect, PKCE, RS256 JWT, döndürmeli yenileme jetonu; e-posta kodu, passkey, kurtarma kodları, QR ile cihaz eşleştirme. |
-| **Temiz mimari** | `domain → application → infrastructure/presentation`; CQRS ile komut ve sorgu ayrı. Katman kuralları yalnızca belgede değil, **testlerde** zorlanır. |
-| **Gerçek iş akışları** | İade (kalem kalem), garanti, kupon, varyant, mal kabul, stok defteri, analitik, risk incelemesi, doğrulanmış satın alma sonrası yorum. |
-| **İçerik yönetimi** | Banner, kategori, sayfa, menü, footer, SSS ve medya kütüphanesi panelden; kod değişikliği gerekmez. |
-| **İşletme hazırlığı** | Şifreli kişisel veri (AES-256-GCM) ve yedekler, KVKK veri dökümü ve hesap silme, sitemap/SEO, çerez onayı, erişilebilirlik. |
-| **Telefon uygulaması** | [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil) (Expo / React Native) aynı API ile alışverişin tamamını yapar. |
+1. **Kurallar sunucudadır.** Yetki, stok, iade tutarı ve yorum hakkı API'de denetlenir. Arayüz atlansa da
+   kural çiğnenemez.
+2. **Hiçbir olay kaybolmaz.** Bildirim ve e-postalar veriyle aynı işlemde *outbox*'a yazılır, RabbitMQ
+   üzerinden işlenir; işlenemeyen mesaj yeniden denenir, sonra ölü mektup kuyruğuna alınır. *Teslim en az bir
+   kezdir: aynı e-posta iki kez gidebilir.*
+3. **Mimariyi testler zorlar.** Temiz mimari ve CQRS; katman hatası kod incelemesine kalmaz, derlemede kırılır.
 
 ## Ekran görüntüleri
 
@@ -110,6 +89,28 @@ onaylar, komisyonu ve hakedişi mutabakatta görür.
 
 Görüntüler çalışan demodan, kurgusal demo verisiyle
 [`scripts/readme-ekran-goruntuleri.cjs`](scripts/readme-ekran-goruntuleri.cjs) betiğiyle alınır.
+
+## Ne çalışıyor, ne henüz yok
+
+Orta sütun çalışan sürümde yapılabilenler, sağ sütun eksik olanlardır. Ayrıntılı liste
+[aşağıda](#neler-çalışıyor).
+
+| Alan | Çalışıyor | Henüz yok |
+|---|---|---|
+| **Alışveriş** | Üyeliksiz sipariş, sepet taşıma, arama ve filtre, varyant, favoriler, fotoğraflı yorum, soru | Ürün karşılaştırma |
+| **Sipariş** | Tek ödeme, mağaza paketleri, iptal, 14 gün içinde kalem kalem iade, 2 yıl garanti | Müşterinin başlattığı değişim |
+| **Para** | Kuruş hesabı, mağaza kuponu, sadakat puanı, %10 komisyon, hakediş, mutabakat | Çift tahsilatta otomatik iade |
+| **Ödeme** | Benzetim; iyzico formu, imzalı webhook ve pazaryeri (sahte sunucuya karşı) | **iyzico sandbox doğrulaması** |
+| **Mağaza paneli** | Ürün, CSV aktarma, görsel, sipariş, iade, garanti, tedarikçi, satın alma, mal kabul, stok defteri, analitik, çalışan | Toplu fiyat düzenleme |
+| **Platform** | Mağaza onayı, rol ve izin, içerik, medya, bakım modu, sistem ve güvenlik panoları, risk incelemesi | Ölü mektup kuyruğunun panelde görünmesi |
+| **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, passkey, kurtarma kodları, QR ile eşleştirme | Redis olmadan giriş |
+| **Gizlilik** | Alan şifreleme, şifreli yedek, veri dökümü, hesap silme | Bağımsız güvenlik incelemesi |
+| **Arayüz** | Türkçe, açık ve koyu tema, 390 px'te kullanılabilir | İngilizce arayüz |
+
+## Platform desteği
+
+Her şey konteynerde çalışır; bilgisayarda Docker yeterlidir. CI Linux'ta derler ve test eder, günlük
+geliştirme Windows'ta yapılır. `.env` üretmek ve konteyner dışında kod çalıştırmak için Node 22+ gerekir.
 
 ---
 
@@ -365,7 +366,7 @@ ssh -L 8092:localhost:8092 kullanici@sunucu
 | Ödeme ve pazaryeri (iyzico) | [docs/features/payments.md](docs/features/payments.md) |
 | Alan şifreleme ve yedekler | [docs/security/encryption.md](docs/security/encryption.md) · [docs/operations/backup.md](docs/operations/backup.md) |
 | SEO | [docs/features/seo.md](docs/features/seo.md) |
-| İçerik yönetimi | [docs/ICERIK.md](docs/features/content.md) |
+| İçerik yönetimi | [docs/features/content.md](docs/features/content.md) |
 | Demoyu göstermek | [docs/development/demo.md](docs/development/demo.md) |
 | Yasal bilgiler (gerçek satış kontrol listesi) | [docs/operations/legal-info.md](docs/operations/legal-info.md) |
 

@@ -12,7 +12,7 @@ const path = require("node:path");
 const SITE = process.env.SITE_URL || "http://localhost:8090";
 const MAILPIT = process.env.MAILPIT_URL || "http://localhost:8093";
 const PAROLA = process.env.DEMO_PAROLA || "Donanex2026Demo";
-const CIKTI = path.join(__dirname, "..", "docs", "screenshots");
+const CIKTI = path.join(__dirname, "..", "docs", "images");
 
 async function sonKod(eposta, oncekiId) {
   for (let i = 0; i < 30; i++) {

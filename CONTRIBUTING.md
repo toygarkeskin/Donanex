@@ -1,8 +1,53 @@
-# Bu depoda çalışma rehberi
+# Donanex'e katkı
 
-Bu dosya, depoda değişiklik yapacak geliştiriciler içindir. Amacı mimariyi tarif etmek değil
-(onun için [docs/architecture/overview.md](docs/architecture/overview.md) var), **nereye ne yazılacağını ve nelerin
-kırılacağını** söylemek.
+İlginiz için teşekkürler. Donanex para, stok ve kişisel veri kurallarını ciddiye alan bir proje olduğu için
+çekirdekteki değişikliklerde çıta yüksektir; çekirdek dışında da yapılacak çok iş vardır.
+
+## Proje durumu
+
+Çalışan bir portföy projesi. Neyin çalışıp neyin eksik olduğu
+[README](README.tr.md#ne-çalışıyor-ne-henüz-yok)'de, sıradakiler [yol haritasında](docs/roadmap.md).
+
+## Katkı yolları
+
+| | Ne demek |
+|---|---|
+| **Tasarım incelemesi** | Belgeleri ve [karar kayıtlarını](docs/architecture/decisions/README.md) okuyup tartışmak |
+| **Kod** | [Yol haritasındaki](docs/roadmap.md) açık maddeler |
+| **Deneme** | Kurup kullanmak, kırılan yeri bildirmek |
+| **Belge** | Açıklık, doğruluk, örnek |
+| **Çeviri** | Arayüz henüz yalnızca Türkçe |
+
+## Başlamadan önce
+
+**Küçük düzeltmeler dışında önce issue açın.** Özellikle yetki, ödeme, stok ya da kimlik doğrulamaya
+dokunan işlerde tasarımı kodlamadan konuşmak, reddedilen bir PR'dan iyidir.
+
+## Pazarlığa açık olmayan kurallar
+
+1. **Gizli değer günlüğe yazılmaz.** Parola, jeton, anahtar ve kart bilgisi hiçbir günlükte, hata
+   mesajında ya da test verisinde görünmez.
+2. **Bir şey çalışsın diye güvenlik gevşetilmez.** Bir önlem engel oluyorsa bunu tasarım sorusu olarak açın.
+3. **Testler geçsin diye doğrulama gevşetilmez, test silinmez.**
+4. **Para tam sayı kuruştur**; mali ve stok defterlerine yalnızca ekleme yapılır.
+5. **Gerçek kimlik bilgisi ya da gerçek kişisel veri depoya girmez**, test için bile.
+
+## Pull request
+
+Açmadan önce:
+
+```bash
+cd backend && npm run typecheck && npm run test:unit
+cd frontend && npm run lint && npm test && npm run build
+```
+
+Açıklamada şunları yazın:
+
+- Hangi sorunu çözüyor, neden bu yol
+- Ne denediniz
+- **Ne yapmadınız**: eksik test, denenmemiş durum, bilinen sınır. Söylemek, incelemede bulunmasından iyidir.
+
+Her PR tek konu olsun; yeniden düzenleme ile davranış değişikliğini aynı PR'a koymayın.
 
 ## Önce bunu çalıştırın
 
@@ -37,26 +82,26 @@ Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
 
 ## Yeni kullanım senaryosu eklemek
 
-1. Dosyayı açın: `backend/src/application/<bağlam>/commands/<Senaryo>.js`
-   (ya da `queries/<Senaryo>.js`).
+1. Dosyayı açın: `backend/src/application/<bağlam>/commands/<Senaryo>.ts`
+   (ya da `queries/<Senaryo>.ts`).
 2. İçinde iki şey dışa açılır: `<Senaryo>Command` + `<Senaryo>Handler`
    (sorgu için `<Senaryo>Query`). Mesaj `Command` ya da `Query` sınıfından türemeli.
-3. `backend/src/application/<bağlam>/index.js` içindeki listeye ekleyin. Başka kayıt yeri yoktur;
-   `container.js` değişmez.
+3. `backend/src/application/<bağlam>/index.ts` içindeki listeye ekleyin. Başka kayıt yeri yoktur;
+   `container.ts` değişmez.
 4. Rotayı `backend/src/presentation/http/routes/` altına yazın ve yetkiyi
    `requirePermission(...)` ile belirtin.
 5. Test yazın: iş kuralı için `tests/unit/`, uçtan uca davranış için `tests/integration/api.test.ts`.
 
 ## Yeni bağlam (bounded context) eklemek
 
-`application/<ad>/index.js` dosyasını `defineContext({ name, commands, queries })` ile oluşturun ve
-`bootstrap/container.js` içindeki `MODULES` listesine ekleyin. Başka dokunulacak yer yoktur.
+`application/<ad>/index.ts` dosyasını `defineContext({ name, commands, queries })` ile oluşturun ve
+`bootstrap/container.ts` içindeki `MODULES` listesine ekleyin. Başka dokunulacak yer yoktur.
 
 ## Yeni dış bağımlılık (port) eklemek
 
-1. Sözleşmeyi `application/shared/ports.js` içine yazın.
+1. Sözleşmeyi `application/shared/ports.ts` içine yazın.
 2. Somut sınıfı `infrastructure/` altına koyun.
-3. `bootstrap/container.js` içinde bağlayın.
+3. `bootstrap/container.ts` içinde bağlayın.
 
 `assertPorts` açılışta doğrular: eksik bir metot ilk istekte değil, sunucu kalkarken yakalanır.
 
@@ -67,14 +112,14 @@ Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
   birbirinin transaction'ına yazar ve stok kilidi gibi kurallar sessizce bozulur.
 - **Güvenlik etkisi olan adımı, hata fırlatacağınız transaction'a koymayın.** Yetkilendirme kodunu
   tüketmek ve çalınan jeton ailesini iptal etmek KENDİ transaction'larındadır
-  (`application/identity/commands/ExchangeToken.js`); aynı işleme konsaydı geri alma bu etkiyi de
+  (`application/identity/commands/ExchangeToken.ts`); aynı işleme konsaydı geri alma bu etkiyi de
   silerdi.
 - **Stok değiştiren her komut katalog önbelleğini temizlemeli:**
   `await this.cache.deleteByPrefix("catalog:")`. Yoksa satılmış ürün bir süre "stokta" görünür.
 - **Hız sınırlarının Redis öneki ayrı olmalı.** Ortak önek tüm limitleri tek sayaca bağlar ve en dar
   limit bütün siteyi kilitler.
 - **Para her yerde kuruş (tam sayı).** `domain/shared/Money` dışında aritmetik yapmayın.
-  PostgreSQL BIGINT'i metin döndürdüğü için `pool.js` içinde sayıya çevrilir.
+  PostgreSQL BIGINT'i metin döndürdüğü için `pool.ts` içinde sayıya çevrilir.
 - **Kullanıcı girdisinden gelen her kimlik UUID doğrulamasından geçer** (`requireUuid`).
 - **Kapsamlı yetki:** mağazaya bağlı izinler `{ storeId }` ile sorulur. Kapsamsız sorulursa
   mağaza rolü izni vermez — bu kasıtlıdır.
@@ -94,7 +139,7 @@ Bir kuralı çiğnemek gerekiyorsa testi değiştirmeden önce nedenini
   `localStorage`'a jeton yazmayın.
 - Tüm HTTP çağrıları `src/lib/api.js` üzerinden geçer; 401'de jeton bir kez sessizce yenilenir.
 - Rotalardaki korumalar kullanım kolaylığı içindir, **güvenlik değildir**. Asıl denetim sunucudadır.
-- Yeni bir ekran rol gerektiriyorsa hem `router/index.js` meta alanını hem sunucudaki izni ayarlayın.
+- Yeni bir ekran rol gerektiriyorsa hem `router/index.ts` meta alanını hem sunucudaki izni ayarlayın.
 
 ## Demo ortamı
 
