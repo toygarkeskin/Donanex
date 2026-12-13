@@ -1,6 +1,6 @@
 # Bulgular
 
-12 Aralık 2026, `7f441d8` üzerinde. Önceki denetimin ([BULGULAR.md](../../BULGULAR.md)) kapattığı maddeler
+12 Aralık 2026, `7f441d8` üzerinde. Önceki denetimin ([findings.md](history/findings.md)) kapattığı maddeler
 yeniden listelenmez. Satır numaraları düzeltme sonrası dosyalara aittir.
 
 ## Bu denetimde düzeltilenler

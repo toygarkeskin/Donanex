@@ -54,7 +54,7 @@ const sections = [
     JWT_PUBLIC_KEY: inline(publicKey),
     TOKEN_PEPPER: crypto.randomBytes(32).toString("hex")
   }],
-  ["Alan şifreleme (AES-256-GCM; ilk anahtar etkin, yenilerken başa ekleyin — docs/SIFRELEME.md)", {
+  ["Alan şifreleme (AES-256-GCM; ilk anahtar etkin, yenilerken başa ekleyin — docs/security/encryption.md)", {
     DATA_ENCRYPTION_KEYS: `v1:${crypto.randomBytes(32).toString("base64")}`
   }],
   ["Adresler ve portlar", {

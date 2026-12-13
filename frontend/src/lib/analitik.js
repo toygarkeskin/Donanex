@@ -14,7 +14,7 @@ import { analitikIzni } from "./cerezTercihi";
  * "connect-src 'self'" diyor; betik adresi ve olay uç noktası oraya
  * eklenmeden tarayıcı betiği engeller. Bu bilinçli: analitik hizmeti
  * seçilip alan adı belli olunca CSP o tek adresle genişletilmeli
- * (bkz. docs/SEO.md, "Analitik açma").
+ * (bkz. docs/features/seo.md, "Analitik açma").
  *
  * Kabul geri alınırsa betik sayfadan kaldırılır; ancak çalışmış betiğin
  * belleğini boşaltmak için sayfa yenilemesi gerekir, bu yüzden geri alma

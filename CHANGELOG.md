@@ -5,6 +5,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Değişti
+- Belgeler `docs/architecture`, `features`, `security`, `development` ve `operations` klasörlerine ayrıldı; kararlar tek tek karar kayıtlarına bölündü.
+
 ### Düzeltildi
 - Mağazanın ürün görseli yükleme ucu da yükleme hız sınırına bağlandı.
 - Ürün eklerken ve güncellerken geçersiz kategori ya da marka kimliği sunucu hatası yerine açıklayıcı ret döndürür.

@@ -24,7 +24,7 @@ Portföy ve gösterim amacıyla yayımlanabilir. **Gerçek satışa hazır deği
 ## Gerçek satıştan önce
 
 1. iyzico sandbox ile ödeme, webhook ve iade denemesi (A3).
-2. Yasal bilgiler ve metinler ([YASAL-BILGILER.md](../YASAL-BILGILER.md)), [SECURITY.md](../SECURITY.md) listesi.
+2. Yasal bilgiler ve metinler ([legal-info.md](../operations/legal-info.md)), [SECURITY.md](../security/hardening.md) listesi.
 3. Yük testi ve bağımsız güvenlik testi.
 
 Bulguların ayrıntısı: [INITIAL-FINDINGS.md](INITIAL-FINDINGS.md).

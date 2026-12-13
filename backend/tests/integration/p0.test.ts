@@ -4,7 +4,7 @@
  * P0 doğrulama: ödeme / sipariş durum makinesi / stok / tenant izolasyonu.
  * Kargo ve iptal akışının kapsanmayan köşeleri (ödenmemiş sipariş, çift tıklama,
  * iki kez iptal, çok satıcılı bölünme) ve para alanlarının tam sayı kuruş olması.
- * Rapor: docs/P0-DOGRULAMA.md
+ * Rapor: docs/audit/history/p0-verification.md
  */
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -239,7 +239,7 @@ export class PgOrderReadModel implements OrderReadModel {
       const term = bind(`%${escapeLike(filters.search)}%`);
       where.push(`(o.order_number ILIKE ${term} OR o.contact_full_name ILIKE ${term}
                    OR o.contact_email ILIKE ${term})`);
-      // Telefonla arama yok: telefon şifreli saklanıyor (docs/SIFRELEME.md).
+      // Telefonla arama yok: telefon şifreli saklanıyor (docs/security/encryption.md).
     }
     if (filters.status) where.push(`o.status = ${bind(filters.status)}`);
     if (filters.from) where.push(`(o.placed_at AT TIME ZONE 'Europe/Istanbul')::date >= ${bind(filters.from)}::date`);
