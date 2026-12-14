@@ -3024,6 +3024,11 @@ test("yorum: tek kişi tek yorum, satın alma rozeti, fotoğraf sınırı", opts
   assert.equal(liste.data.summary.count >= 1, true);
   assert.ok(liste.data.summary.distribution.length === 5);
 
+  // Listedeki kart aynı puanı taşır (yıldızlar bu alanlardan çizilir).
+  const karttaki = (await anon.get(`/api/products?q=${encodeURIComponent(String(urun.name))}&pageSize=60`)).data.items.find((u: Row) => u.id === urun.id);
+  assert.equal(karttaki.ratingCount, 1);
+  assert.equal(karttaki.ratingAverage, 5);
+
   // Fotoğraf: en fazla 3; başkasının yorumuna eklenemez.
   const fotoYolu = `${yol}/${ilk.data.id}/fotograflar`;
   const yukle = (client: Client) =>

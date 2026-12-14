@@ -23,7 +23,12 @@ const CARD = `
   -- Varyantlı üründe satıştaki seçenek sayısı (kartta "3 seçenek").
   CASE WHEN p.variant_group_id IS NULL THEN NULL
        ELSE (SELECT COUNT(*)::int FROM products v WHERE v.variant_group_id = p.variant_group_id AND v.status = 'active')
-  END AS "variantCount"`;
+  END AS "variantCount",
+  -- Karttaki yıldızlar: ürün sayfasıyla aynı kural, yalnızca yayındaki yorumlar.
+  (SELECT ROUND(AVG(r.rating)::numeric, 1)::float FROM product_reviews r
+    WHERE r.product_id = p.id AND r.status = 'published') AS "ratingAverage",
+  (SELECT COUNT(*)::int FROM product_reviews r
+    WHERE r.product_id = p.id AND r.status = 'published') AS "ratingCount"`;
 
 /*
  * Varyant grubu vitrinde TEK kart. Temsilci, FİLTRELERE UYAN varyantlar

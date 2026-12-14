@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router";
 import { money } from "../lib/format";
 import ProductImage from "./ProductImage.vue";
 import FavoriDugmesi from "./FavoriDugmesi.vue";
-import AppIcon from "./AppIcon.vue";
+import YildizPuan from "./YildizPuan.vue";
 
 /*
  * Ürün kartı.
@@ -45,6 +45,22 @@ const props = defineProps({
 });
 
 const vitrin = computed(() => props.gorunum === "vitrin");
+
+/*
+ * Görselin altındaki şerit: yalnızca veride karşılığı olan bilgi.
+ * Stok uyarısı önce gelir; yoksa son 30 günde yayınlanan ürün "Yeni"dir.
+ */
+const YENI_SURESI = 30 * 24 * 60 * 60 * 1000;
+const serit = computed(() => {
+  const { stock, publishedAt } = props.product;
+  if (!vitrin.value && stock <= 5) {
+    return stock > 0 ? { metin: `Son ${stock} ürün`, sinif: "bg-amber-400 text-night" } : { metin: "Stokta yok", sinif: "bg-night text-white" };
+  }
+  if (publishedAt && Date.now() - new Date(publishedAt).getTime() < YENI_SURESI) {
+    return { metin: "Rafta yeni", sinif: "bg-brand-600 text-white" };
+  }
+  return null;
+});
 
 /*
  * Fareyle fotoğraf gezme.
@@ -127,7 +143,8 @@ const adSiz = computed(() => {
            çok fotoğraf varsa. -->
       <span
         v-if="cokluGorsel"
-        class="pointer-events-none absolute inset-x-2 bottom-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+        class="pointer-events-none absolute inset-x-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100"
+        :class="serit ? 'bottom-8' : 'bottom-2'"
         aria-hidden="true"
       >
         <span
@@ -137,16 +154,11 @@ const adSiz = computed(() => {
           :class="i === sira ? 'bg-brand-600' : 'bg-ink-300/70'"
         />
       </span>
-    </RouterLink>
 
-    <!-- Stok rozeti görselin köşesinde; vitrinde gösterilmez (aşağıdaki gerekçe). -->
-    <p
-      v-if="!vitrin && product.stock <= 5"
-      class="pointer-events-none absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm"
-      :class="product.stock > 0 ? 'bg-amber-400 text-night' : 'bg-night text-white'"
-    >
-      {{ product.stock > 0 ? `Son ${product.stock} ürün` : "Stokta yok" }}
-    </p>
+      <span v-if="serit" class="absolute inset-x-0 bottom-0 py-1.5 text-center text-xs font-bold" :class="serit.sinif">
+        {{ serit.metin }}
+      </span>
+    </RouterLink>
 
     <!-- Kalp, görsel bağlantısının DIŞINDA: <a> içine <button> koymak geçersiz HTML. -->
     <div class="absolute right-3 top-3 z-10">
@@ -202,21 +214,18 @@ const adSiz = computed(() => {
         </RouterLink>
       </h3>
 
+      <p v-if="product.ratingCount" class="flex items-center gap-1.5 text-xs text-ink-500">
+        <span class="font-semibold text-ink-700">{{ product.ratingAverage.toLocaleString("tr-TR") }}</span>
+        <YildizPuan :puan="product.ratingAverage" :boyut="13" />
+        <span>({{ product.ratingCount }})</span>
+      </p>
+
       <!--
         Fiyat kartın en güçlü öğesi: düğme gittiği için kullanıcının aradığı
         bilgi bu. Marka mavisiyle yazılıyor, böylece ızgarada göz fiyattan
         fiyata atlayabiliyor.
       -->
-      <div class="mt-2 flex items-center justify-between gap-2">
-        <p class="text-lg font-bold leading-tight tracking-[-0.02em] tabular-nums text-ink-900 sm:text-xl">{{ money(product.price) }}</p>
-        <!-- Kartın tıklanabilir olduğunu söyleyen işaret; dokunmatikte hover yok, orada gizli. -->
-        <span
-          class="hidden size-8 shrink-0 -translate-x-1 items-center justify-center rounded-full bg-brand-600 text-white opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
-          aria-hidden="true"
-        >
-          <AppIcon name="sag" :size="15" />
-        </span>
-      </div>
+      <p class="mt-2 text-lg font-bold leading-tight tracking-[-0.02em] tabular-nums text-ink-900 sm:text-xl">{{ money(product.price) }}</p>
     </div>
   </article>
 </template>
