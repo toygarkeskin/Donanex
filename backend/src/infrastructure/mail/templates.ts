@@ -42,7 +42,7 @@ function layout(title: string, bodyHtml: string): string {
       ${bodyHtml}
     </div>
     <p style="color:#6b7280;font-size:12px;margin-top:20px">
-      Bu ileti Donanex demo ortamından gönderildi.
+      Bu ileti Donanex tarafından otomatik gönderildi; lütfen yanıtlamayın.
     </p>
   </div>
 </body></html>`;

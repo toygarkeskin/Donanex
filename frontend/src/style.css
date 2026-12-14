@@ -41,16 +41,14 @@
   --color-night-accent: #2997ff;
 
   /*
-   * Ürün fotoğrafının arkasındaki zemin. "night" gibi, bu da iki temada
-   * AYNI kalır ve aşağıdaki koyu tema bloğunda yeniden tanımlanmaz.
-   *
-   * Neden açık: ürün fotoğrafları beyaz fonda çekiliyor. Koyu bir kutuya
-   * konduklarında fotoğrafın kendi beyaz fonu kutunun içinde ayrı bir
-   * dikdörtgen gibi duruyor ve her kart başka türlü görünüyordu. Açık ve
-   * her yerde aynı olan bir zeminde fotoğraf kutuyla kaynaşıyor, liste
-   * tek elden çıkmış gibi duruyor.
+   * Ürün fotoğrafının zemini: ortası aydınlık, kenarı bir ton koyu "stüdyo"
+   * geçişi. Fotoğraflar beyaz fonda çekiliyor; "multiply" karışımıyla o beyaz,
+   * zeminin kendisine dönüşür (bkz. .urun-zemin). Böylece kart içinde ayrı bir
+   * beyaz dikdörtgen kalmaz. Koyu temada zemin tamamen koyulaşamaz (ürün
+   * görünmez olurdu), yumuşak bir griye iner.
    */
-  --color-urun: #fbfbfd;
+  --color-urun: #f2f3f5;
+  --color-urun-isik: #ffffff;
 }
 
 @layer base {
@@ -106,7 +104,14 @@
   }
   /* Tıklanabilir kart: kenar marka rengine döner ve kart hafifçe yükselir. */
   .card-link {
-    @apply transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.28)];
+    @apply transition duration-300 hover:-translate-y-1 hover:border-brand-600/45 hover:shadow-[0_22px_44px_-24px_rgb(0_0_0/0.3)];
+  }
+
+  .urun-zemin {
+    background: radial-gradient(115% 105% at 50% 38%, var(--color-urun-isik) 30%, var(--color-urun) 100%);
+  }
+  .urun-zemin img {
+    mix-blend-mode: multiply;
   }
 
   /*
@@ -215,13 +220,13 @@
 }
 
 :root[data-theme="dark"] {
-  --color-ink-50: #101216;
-  --color-ink-100: #1c2027;
-  --color-ink-200: #272c36;
-  --color-ink-300: #3d4553;
-  --color-ink-400: #7c8697;
-  --color-ink-500: #98a3b4;
-  --color-ink-600: #b7c0cd;
+  --color-ink-50: #0e1014;
+  --color-ink-100: #20252e;
+  --color-ink-200: #2b313d;
+  --color-ink-300: #424a59;
+  --color-ink-400: #8b95a7;
+  --color-ink-500: #a0aabb;
+  --color-ink-600: #bbc4d1;
   --color-ink-700: #cfd6e0;
   --color-ink-800: #e4e9f0;
   --color-ink-900: #f4f6f9;
@@ -234,7 +239,70 @@
   --color-brand-600: #3b82f6;
   --color-brand-700: #6c9bff;
 
-  --color-surface: #181b21;
+  --color-surface: #171a21;
+  --color-urun: #b9bec9;
+  --color-urun-isik: #dfe2e8;
+}
+
+/* Her temada koyu duran bantlar koyu sayfada zemine karışıyordu; ince bir çerçeve sınırını gösterir. */
+:root[data-theme="dark"] :is(section, header).bg-night {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+/* Koyu zeminde beyaz yazılı birincil düğme: kontrast için bir ton koyu mavi. */
+:root[data-theme="dark"] .btn-primary {
+  background-color: #2563eb;
+}
+:root[data-theme="dark"] .btn-primary:hover {
+  background-color: #1d4ed8;
+}
+
+/* Alanlar kartın üstünde "çukur" dursun; aynı renkte olunca sınırı kayboluyordu. */
+:root[data-theme="dark"] .field:not(:disabled) {
+  background-color: var(--color-ink-50);
+}
+
+:root[data-theme="dark"] .card-link:hover {
+  box-shadow: 0 22px 44px -22px rgb(0 0 0 / 0.75);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-brand-600);
+}
+
+/*
+ * Durum renkleri (hata, uyarı, başarı) Tailwind'in sabit tonlarıdır: açık
+ * temaya göre seçildikleri için koyu zeminde yazı okunmuyor, soluk zemin ise
+ * parlak leke oluyordu. Yazı açılır, zemin ve kenar koyulaşır. Dolu düğmeler
+ * (bg-red-600 gibi) olduğu gibi kalır.
+ */
+:root[data-theme="dark"] :is(.text-red-600, .text-red-700, .text-red-800, .text-red-900) {
+  color: var(--color-red-300);
+}
+:root[data-theme="dark"] :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900) {
+  color: var(--color-amber-300);
+}
+:root[data-theme="dark"] :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-green-600, .text-green-700) {
+  color: var(--color-emerald-300);
+}
+:root[data-theme="dark"] .bg-red-50 {
+  background-color: color-mix(in srgb, var(--color-red-500) 14%, var(--color-surface));
+}
+:root[data-theme="dark"] :is(.bg-amber-50, .bg-amber-100) {
+  background-color: color-mix(in srgb, var(--color-amber-500) 14%, var(--color-surface));
+}
+:root[data-theme="dark"] .bg-emerald-50 {
+  background-color: color-mix(in srgb, var(--color-emerald-500) 14%, var(--color-surface));
+}
+:root[data-theme="dark"] :is(.border-red-200, .border-red-300) {
+  border-color: color-mix(in srgb, var(--color-red-500) 40%, transparent);
+}
+:root[data-theme="dark"] :is(.border-amber-200, .border-amber-300) {
+  border-color: color-mix(in srgb, var(--color-amber-500) 40%, transparent);
+}
+:root[data-theme="dark"] .border-emerald-200 {
+  border-color: color-mix(in srgb, var(--color-emerald-500) 40%, transparent);
 }
 
 /* Koyu zeminde Tailwind'in sabit kırmızı tonları okunmuyor; yalnızca
@@ -246,9 +314,13 @@
   @apply border-red-900 text-red-300 hover:bg-red-950;
 }
 
-/* Ürün görselleri çoğunlukla beyaz zeminli PNG; koyu temada parlamasın. */
+/* Görseller koyu temada parlamasın. Ürün zeminindekiler hariç: orada karışım
+   rengi zeminden alıyor, filtre fotoğrafın fonunu zeminden ayırırdı. */
 :root[data-theme="dark"] img {
   filter: brightness(0.92);
+}
+:root[data-theme="dark"] .urun-zemin img {
+  filter: none;
 }
 
 /* Uyarı kutuları, rozetler ve bildirimler Tailwind'in sabit pastel tonlarını kullanır; koyu zeminde
@@ -258,7 +330,6 @@
 :root[data-theme="dark"] .bildirim {
   background-color: color-mix(in srgb, currentColor 12%, var(--color-surface));
   border-color: color-mix(in srgb, currentColor 35%, transparent);
-  filter: brightness(1.35);
 }
 
 /* Rozetlerin halkası (ring) sabit açık tondadır; koyu temada yazının

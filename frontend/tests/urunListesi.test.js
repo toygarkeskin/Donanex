@@ -172,3 +172,22 @@ describe("ProductsView: filtre değişince", () => {
     }
   });
 });
+
+describe("ProductsView: öne çıkanlar", () => {
+  const vitrin = (w) => w.find('section[aria-label="Öne çıkan ürünler"]');
+
+  it("süzgeçsiz ilk sayfada listedeki ürünlerle dolar; ayrı istek atılmaz, sepete ekle düğmesi yoktur", async () => {
+    const { w } = await liste();
+    expect(vitrin(w).text()).toContain("Ürün 1");
+    // Vitrin için ayrı istek yok: ürün istekleri yalnızca liste sorgusu (önceki testlerin gecikmeli aramaları dahil).
+    for (const [yol] of api.get.mock.calls.filter((c) => c[0].startsWith("/products"))) expect(yol).toContain("pageSize=20");
+    expect(w.text()).not.toContain("Sepete ekle");
+  });
+
+  it("süzgeç, sıralama ya da sonraki sayfada gösterilmez", async () => {
+    for (const query of [{ kategori: "laptop" }, { sirala: "price_asc" }, { sayfa: "2" }, { ara: "x" }]) {
+      const { w } = await liste(URUNLER, query);
+      expect(vitrin(w).exists()).toBe(false);
+    }
+  });
+});

@@ -21,6 +21,9 @@ const PLACEHOLDER = /^(guclu-bir|change-?me|password|parola|secret|admin|test|12
 /** loadConfig'in kimlik numarası verilmediğinde kullandığı sahte değer. */
 const PLACEHOLDER_IDENTITY_NUMBER = "11111111111";
 
+/** Postayı yakalayıp internete çıkarmayan geliştirme sunucuları (compose'daki "mail" Mailpit'tir). */
+const DEV_SMTP_HOSTS = ["mail", "mailpit", "localhost", "127.0.0.1", "::1"];
+
 function flag(value: string | undefined, fallback: boolean): boolean {
   if (value === undefined || value === "") return fallback;
   return String(value).toLowerCase() === "true";
@@ -160,9 +163,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       host: env.SMTP_HOST || "",
       port: Number(env.SMTP_PORT || 1025),
       secure: flag(env.SMTP_SECURE, false),
+      // Üretimde STARTTLS zorunlu: sunucu sunmuyorsa kimlik bilgisi düz metin gönderilmez.
+      requireTLS: isProduction && !flag(env.SMTP_SECURE, false),
       user: env.SMTP_USER || "",
       pass: env.SMTP_PASS || "",
-      from: env.SMTP_FROM || "Donanex <bildirim@donanex.test>"
+      from: env.SMTP_FROM || "Donanex <noreply@donanex.test>"
     }),
 
     bootstrapAdmin: Object.freeze({
@@ -246,6 +251,21 @@ export function validateConfig(config: AppConfig): string[] {
         );
       }
     }
+    // Üretimde posta kullanıcının kendi kutusuna gitmeli; yakalayıcı ya da boş ayar sessizce yutar.
+    const smtpHost = (config.smtp.host || "").trim().toLowerCase();
+    if (!smtpHost || DEV_SMTP_HOSTS.includes(smtpHost)) {
+      problems.push(
+        'Üretimde SMTP_HOST gerçek bir e-posta sağlayıcısı olmalıdır (boş, "mail" ya da localhost olamaz); aksi halde doğrulama ve parola sıfırlama e-postaları kimseye ulaşmaz.'
+      );
+    }
+    const gonderen = (/<([^>]*)>\s*$/.exec(config.smtp.from || "")?.[1] ?? config.smtp.from ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gonderen) || /\.(test|local|localhost)$/i.test(gonderen)) {
+      problems.push("Üretimde SMTP_FROM doğrulanmış alan adınızdan bir adres olmalıdır (ör. Donanex <noreply@donanex.com>).");
+    }
+    if (Boolean(config.smtp.user) !== Boolean(config.smtp.pass)) {
+      problems.push("SMTP_USER ve SMTP_PASS birlikte verilmelidir (ya da ikisi de boş olmalıdır).");
+    }
+
     const adminEposta = config.bootstrapAdmin.email.trim().toLowerCase();
     if (!adminEposta || adminEposta.endsWith(".test")) {
       problems.push(

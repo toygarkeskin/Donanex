@@ -41,7 +41,7 @@ x-backend-env: &backend-env
   SMTP_SECURE: ${SMTP_SECURE:-false}
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASS: ${SMTP_PASS:-}
-  SMTP_FROM: ${SMTP_FROM:-Donanex <bildirim@donanex.test>}
+  SMTP_FROM: ${SMTP_FROM:-Donanex <noreply@donanex.test>}
   PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8090}
   # PUBLIC_URL bir tünele çevrildiğinde yereldeki girişin kırılmaması için
   # kabul edilen EK dönüş adresleri. Verilmezse geliştirmede localhost
@@ -179,7 +179,10 @@ services:
       disable: true
     depends_on:
       api: {condition: service_healthy}
-    networks: [data]
+    # "data" internal olduğundan oradan internete çıkılamaz. Worker e-postayı
+    # gönderdiği ve zamanlanmış işler ödeme sağlayıcısını çağırdığı için ayrı
+    # bir çıkış ağına da bağlıdır.
+    networks: [data, outbound]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -237,6 +240,8 @@ networks:
     internal: true
   # Web konteyneri ile API arasındaki bağlantı.
   edge:
+  # Worker'ın dış servislere (SMTP sağlayıcısı, iyzico) çıkışı; port yayınlanmaz.
+  outbound:
   # Yalnızca gözlem araçlarının arayüzlerini bu bilgisayara açmak için.
   admin:
 

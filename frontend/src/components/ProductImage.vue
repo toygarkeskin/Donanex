@@ -11,10 +11,9 @@
  * koyu temada apaçık görünüyor ve "iki fotoğraf üst üste binmiş" gibi
  * duruyordu. Kaldırıldı: bir ürünün bir fotoğrafı olur.
  *
- * Zemin (--color-urun) İKİ TEMADA DA AÇIK. Ürün fotoğrafları beyaz fonda
- * çekiliyor; koyu bir kutuya konduklarında fotoğrafın kendi beyaz fonu
- * kutunun içinde ayrı bir dikdörtgen gibi duruyor. Açık zeminde fotoğraf
- * kutuyla kaynaşıyor ve bütün liste tek elden çıkmış gibi görünüyor.
+ * Zemin ".urun-zemin" (style.css): iki temada da aydınlık bir geçiş ve
+ * "multiply" karışımı. Ürün fotoğraflarının beyaz fonu zeminde eriyor, kart
+ * içinde ayrı bir beyaz dikdörtgen kalmıyor.
  */
 defineProps({
   src: { type: String, required: true },
@@ -27,7 +26,7 @@ defineProps({
 </script>
 
 <template>
-  <div class="flex h-full w-full items-center justify-center overflow-hidden bg-urun">
+  <div class="flex h-full w-full items-center justify-center overflow-hidden urun-zemin">
     <img
       :src="src"
       :alt="alt"

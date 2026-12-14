@@ -78,7 +78,7 @@ const sections = [
     SMTP_SECURE: "false",
     SMTP_USER: "",
     SMTP_PASS: "",
-    SMTP_FROM: "Donanex <bildirim@donanex.test>"
+    SMTP_FROM: "Donanex <noreply@donanex.test>"
   }],
   ["İlk kurulum — parola boşsa rastgele üretilir ve günlüğe yazılır", {
     BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.test",

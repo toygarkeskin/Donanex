@@ -102,12 +102,12 @@ onBeforeUnmount(() => {
       -->
       <div
         v-if="solVar"
-        class="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-surface to-transparent"
+        class="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-ink-50 to-transparent"
         aria-hidden="true"
       />
       <div
         v-if="sagVar"
-        class="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-surface to-transparent"
+        class="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-ink-50 to-transparent"
         aria-hidden="true"
       />
 
@@ -135,7 +135,7 @@ onBeforeUnmount(() => {
 
       <div
         ref="serit"
-        class="flex snap-x snap-proximity overflow-x-auto scroll-smooth [&>*]:snap-start [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        class="flex snap-x snap-proximity overflow-x-auto scroll-smooth [&>*]:snap-start [scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!"
         :class="bosluk"
         @scroll="durumuGuncelle"
       >

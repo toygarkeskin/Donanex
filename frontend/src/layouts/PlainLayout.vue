@@ -70,7 +70,7 @@ const maddeler = [
         <RouterView />
 
         <p class="mt-5 text-center text-xs text-ink-400">
-          Donanex — demo ortamı. Giden e-postalar Mailpit arayüzünde görünür.
+          Donanex — demo ortamı: gerçek satış yapılmaz, ödemeler benzetimdir.
         </p>
       </div>
     </main>

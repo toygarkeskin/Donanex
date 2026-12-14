@@ -6,12 +6,24 @@
 #   · Önüne Caddy konur; sertifikayı Let's Encrypt'ten kendisi alır ve yeniler.
 #   · 80 ve 443 dışarı açılır, web konteynerinin kendi portu KAPANIR —
 #     siteye yalnızca TLS üzerinden girilir.
-#   · Gözlem arayüzleri (Seq, Mailpit, RabbitMQ) dışarı hiç açılmaz.
+#   · Gözlem arayüzleri (Seq, RabbitMQ) dışarı hiç açılmaz; Mailpit çalışmaz.
+#   · E-posta gerçek SMTP sağlayıcısından gider (docs/operations/email.md).
 #
 # Önce .env.production.example dosyasına bakın: DOMAIN, ACME_EMAIL,
 # COOKIE_SECURE=true ve PUBLIC_URL=https://... tanımlı olmalıdır.
 
+# Üretimde e-posta gerçek sağlayıcıya gider; değer verilmezse compose başlamaz.
+x-smtp: &smtp
+  SMTP_HOST: ${SMTP_HOST:?gerçek SMTP sunucunuzu .env içinde tanımlayın (docs/operations/email.md)}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_FROM: ${SMTP_FROM:?gönderen adresini .env içinde tanımlayın}
+
 services:
+  api:
+    environment: *smtp
+  worker:
+    environment: *smtp
+
   proxy:
     image: caddy:2.10-alpine
     restart: unless-stopped
@@ -48,7 +60,9 @@ services:
   #   ssh -L 8092:localhost:8092 kullanici@sunucu
   logs:
     ports: !reset []
+  # Mailpit yalnızca geliştirme içindir; üretimde hiç başlatılmaz.
   mail:
+    profiles: [mailpit]
     ports: !reset []
   queue:
     ports: !reset []

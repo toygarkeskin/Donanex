@@ -63,8 +63,9 @@ script çalıştırmaya izin vermez.
    docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
    ```
 
-   Bu katmanda web konteynerinin kendi portu kapanır ve gözlem arayüzleri (Seq, Mailpit, RabbitMQ)
-   dışarı hiç açılmaz — onlara SSH tüneliyle erişilir.
+   Bu katmanda web konteynerinin kendi portu kapanır ve gözlem arayüzleri (Seq, RabbitMQ)
+   dışarı hiç açılmaz — onlara SSH tüneliyle erişilir. Mailpit başlatılmaz; `SMTP_*` değerleri gerçek
+   sağlayıcıyı göstermelidir ([email.md](../operations/email.md)).
 2. **Gerçek ödeme sağlayıcısı bağlayın**, `PAYMENTS_MODE` değerini benzetimden çıkarın.
    Benzetim açıkken, bir siparişin takip kodunu bilen herkes onu "ödendi" yapabilir.
 3. `SEED_DEMO_DATA=false` yapın ve demo hesaplarını silin.
