@@ -795,6 +795,7 @@ export interface UserReadModel {
   /** Ham rol atamalarını döndürür; AccessPolicy nesnesini çağıran kurar. */
   getAccessPolicy(userId: string): Promise<RoleAssignmentRow[]>;
   getSessionVersion(userId: string): Promise<number | null>;
+  isSessionRevoked(sessionId: string): Promise<boolean>;
   listAddresses(userId: string): Promise<Row[]>;
   /** Kullanıcının passkey'leri (açık anahtar dışarı verilmez). */
   listPasskeys(userId: string): Promise<Row[]>;
@@ -1196,7 +1197,15 @@ export interface Pkce {
  * eskimiş yanıt döndürmenin en kolay yoludur. Her çağıran ömrünü bilinçli
  * seçmek durumunda.
  */
+/** Geçici kayda yazılacak gizli değeri şifreler. */
+export interface SecretBox {
+  seal(text: string): string;
+  open(sealed: string): string;
+}
+
 export interface Cache {
+  /** false: önbellek şu an erişilemiyor (belirtilmezse erişilebilir sayılır). */
+  readonly available?: boolean;
   get<T = any>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
   delete(key: string): Promise<void>;
@@ -1385,6 +1394,7 @@ export interface Services {
   /* altyapı */
   readonly cache: Cache;
   readonly transientStore: TransientStore;
+  readonly secretBox: SecretBox;
   readonly mailer: Mailer;
   readonly purchaseOrderPdf: PurchaseOrderPdf;
   readonly fileStorage: FileStorage;

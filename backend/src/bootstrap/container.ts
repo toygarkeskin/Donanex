@@ -165,6 +165,10 @@ export function buildContainer(
     // altyapı
     cache,
     transientStore: new PgTransientStore(pool),
+    secretBox: {
+      seal: (text: string) => cipher.encrypt(text, "transient") as string,
+      open: (sealed: string) => cipher.decrypt(sealed, "transient") as string
+    },
     mailer: createMailer(config.smtp, logger),
     fileStorage: new LocalFileStorage({ directory: config.uploadDir }),
     imageOptimizer: new SharpImageOptimizer(),

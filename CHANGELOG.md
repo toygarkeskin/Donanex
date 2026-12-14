@@ -6,6 +6,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Düzeltildi
+- Vitrin araması trigram dizini kullanıyor.
+- Redis kapalıyken sipariş tekrarı aynı yanıtı veriyor ve kapatılan oturum hemen geçersiz oluyor.
+- Yeniden teslim edilen olay ikinci e-posta göndermiyor; SMTP ve ödeme sağlayıcısı asılınca istekler birikmiyor.
 - E-posta gönderim kayıtları alıcının açık adresini Seq'e yazmıyor.
 - Yoğun trafikte ürün listesi 500 veriyordu: aynı listeyi isteyenler artık tek sorguyu paylaşıyor.
 - Boş karakter ve aşırı büyük sayı içeren istekler 500 yerine 400/200 dönüyor.

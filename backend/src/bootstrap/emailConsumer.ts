@@ -49,21 +49,26 @@ export function startEmailConsumer({
   mailer,
   queries,
   config,
-  logger
+  logger,
+  transientStore
 }: {
   broker: RabbitMqBroker;
   mailer: Services["mailer"];
   queries: QueryBus<UseCaseContext>;
   config: AppConfig;
   logger: Logger;
+  transientStore?: Services["transientStore"];
 }): Promise<void> {
   return broker.subscribe(QUEUE, PATTERNS, async ({ type, payload }: BrokerMessage) => {
     const govde = payload as Row;
     const data = (govde.payload ?? govde) as Row;
+    const anahtar = govde.id ? `mail:${String(govde.id)}` : null;
+    if (anahtar && (await transientStore?.get(anahtar))) return;
     const sonuc = await sendEventEmail(type, data, { mailer, queries, publicUrl: config.publicUrl });
     if (sonuc === "yok") return; // E-postası olmayan ya da alıcının kapattığı olay.
     if (sonuc === "gitmedi") throw new Error(`E-posta gönderilemedi: ${type}`);
 
+    if (anahtar) await transientStore?.set(anahtar, true, 7 * 24 * 60 * 60);
     logger.info("Olay e-postaya dönüştürüldü: {EventType}", { EventType: type, Recipient: maskEmail(String(data.email)) });
   });
 }

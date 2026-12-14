@@ -44,7 +44,9 @@ export class NodemailerMailer implements Mailer {
       secure: smtp.secure,
       ...(smtp.user ? { auth: { user: smtp.user, pass: smtp.pass } } : {}),
       connectionTimeout: 10_000,
-      greetingTimeout: 10_000
+      greetingTimeout: 10_000,
+      // Yanıt vermeyen sunucu kuyruk tüketicisini dakikalarca tutmasın.
+      socketTimeout: 20_000
     });
   }
 

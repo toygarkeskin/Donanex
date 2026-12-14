@@ -51,7 +51,12 @@ export class ResolveAccessPolicyHandler implements Handler<ResolveAccessPolicyQu
   }
 
   async handle({ userId, sessionId }: ResolveAccessPolicyQuery): Promise<ResolvedPolicy> {
-    if (sessionId && (await this.cache.get(revokedSessionKey(sessionId)))) {
+    const iptal =
+      sessionId &&
+      (this.cache.available === false
+        ? await this.readModel.isSessionRevoked(sessionId)
+        : await this.cache.get(revokedSessionKey(sessionId)));
+    if (iptal) {
       return { policy: AccessPolicy.empty(), sessionVersion: null, sessionRevoked: true };
     }
     const key = `policy:${userId}`;
