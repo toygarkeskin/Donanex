@@ -39,7 +39,7 @@ export const PORTS = {
     "listForAdmin",
     "getForAdmin"
   ],
-  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "listAddresses", "listPasskeys", "listSessions", "listSecurityEvents", "securityCounts"],
+  userReadModel: ["getProfile", "listForAdmin", "getAccessPolicy", "getSessionVersion", "isSessionRevoked", "listAddresses", "listPasskeys", "listSessions", "listSecurityEvents", "securityCounts"],
   supportReadModel: ["listForUser", "listForStore", "listForAdmin", "get", "getAttachment"],
   notificationReadModel: ["list", "countUnread"],
   feedbackReadModel: ["listReviews", "listQuestions"],
@@ -61,6 +61,7 @@ export const PORTS = {
   safeEqual: null,
 
   /* ---------- Altyapı servisleri ---------- */
+  secretBox: ["seal", "open"],
   cache: ["get", "set", "delete", "deleteByPrefix", "take"],
   transientStore: ["set", "get", "take", "purgeExpired"],
   mailer: ["send"],

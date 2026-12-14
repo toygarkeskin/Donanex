@@ -59,9 +59,15 @@ export function iyzicoWebhookSignature(secretKey: string, p: Row): string {
   return crypto.createHmac("sha256", secretKey).update(metin).digest("hex");
 }
 
+/** Bu kadar art arda erişim hatasından sonra, süre dolana dek sağlayıcıya gidilmez. */
+const KESICI_ESIGI = 5;
+const KESICI_SURESI_MS = 30_000;
+
 export class IyzicoGateway implements PaymentGateway {
   readonly provider = "iyzico";
   private readonly config: IyzicoConfig;
+  private hataSayisi = 0;
+  private acikBitis = 0;
 
   constructor(config: IyzicoConfig) {
     this.config = { ...config, baseUrl: config.baseUrl.replace(/\/+$/, "") };
@@ -95,6 +101,26 @@ export class IyzicoGateway implements PaymentGateway {
     return veri;
   }
 
+  /**
+   * Yalnız ödeme formu açılışı için: istek gönderilmeden reddetmek güvenlidir.
+   * Sonuç sorgusu ve iade her zaman sağlayıcıya gider.
+   */
+  private async kesiciyle(cagri: () => Promise<Row>): Promise<Row> {
+    if (Date.now() < this.acikBitis) {
+      throw new ConflictError("Ödeme sağlayıcısına şu an ulaşılamıyor. Biraz sonra yeniden deneyin.", {
+        reason: "provider_unavailable"
+      });
+    }
+    try {
+      const veri = await cagri();
+      this.hataSayisi = 0;
+      return veri;
+    } catch (hata) {
+      if (++this.hataSayisi >= KESICI_ESIGI) this.acikBitis = Date.now() + KESICI_SURESI_MS;
+      throw hata;
+    }
+  }
+
   async initializeCheckout(r: CheckoutRequest): Promise<CheckoutSession> {
     const adres = (a: CheckoutRequest["shippingAddress"]) => ({
       contactName: a.contactName,
@@ -103,7 +129,7 @@ export class IyzicoGateway implements PaymentGateway {
       address: a.address,
       ...(a.zipCode ? { zipCode: a.zipCode } : {})
     });
-    const veri = await this.post(INITIALIZE_PATH, {
+    const veri = await this.kesiciyle(() => this.post(INITIALIZE_PATH, {
       locale: "tr",
       conversationId: r.conversationId,
       price: tutar(r.priceCents),
@@ -135,7 +161,7 @@ export class IyzicoGateway implements PaymentGateway {
         price: tutar(l.priceCents),
         ...(l.subMerchantKey ? { subMerchantKey: l.subMerchantKey, subMerchantPrice: tutar(l.subMerchantPriceCents ?? l.priceCents) } : {})
       }))
-    });
+    }));
     if (veri.status !== "success" || !veri.token || !veri.paymentPageUrl) {
       throw new ConflictError(`Ödeme sayfası açılamadı: ${String(veri.errorMessage ?? "sağlayıcı isteği reddetti")}`, {
         reason: "provider_rejected"

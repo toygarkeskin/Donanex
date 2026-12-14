@@ -10,5 +10,8 @@ bekleyip devam eder.
 
 **Reddedilen:** kesintide sınırlayıcıyı devre dışı bırakmak (parola denemesi sınırsız kalırdı).
 
-**Kalan sınır:** kesinti sırasında kapatılan bir oturumun erişim jetonu, süresi dolana kadar geçerli
-kalabilir (iptal işareti önbellekte). Anlık bildirim akışı açılışta Redis yoksa kapalıdır.
+Redis erişilemezken kapatılan oturum veritabanından denetlenir; siparişin tekrar kaydı da PostgreSQL'dedir
+(takip kodu şifreli).
+
+**Kalan sınır:** Redis yeniden başlatılır ya da iptal işaretini bellekten atarsa, kapatılan oturumun erişim
+jetonu süresi dolana kadar geçerli kalabilir. Anlık bildirim akışı açılışta Redis yoksa kapalıdır.

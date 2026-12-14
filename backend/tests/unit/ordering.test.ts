@@ -69,7 +69,9 @@ function setup(seed: Partial<FakeState> = {}) {
     ids: fakeIds,
     paymentsMode: "simulated",
     // Stok degisince katalog onbellegi temizlenir; testte sayaci tutmak yeter.
-    cache: new InMemoryCache()
+    cache: new InMemoryCache(),
+    transientStore: new InMemoryCache(),
+    secretBox: { seal: (t: string) => t, open: (t: string) => t }
   };
 
   const bus = new CommandBus<Row>();

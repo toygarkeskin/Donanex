@@ -155,7 +155,9 @@ function kur(seed: Partial<FakeState> = {}) {
     clock: fixedClock(),
     ids: fakeIds,
     paymentsMode: "simulated",
-    cache: new InMemoryCache()
+    cache: new InMemoryCache(),
+    transientStore: new InMemoryCache(),
+    secretBox: { seal: (t: string) => t, open: (t: string) => t }
   };
   const bus = new CommandBus<Row>();
   for (const [Message, Handler] of ordering.commandHandlers) {

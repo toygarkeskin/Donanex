@@ -46,3 +46,35 @@ test("Redis kapalıyken IP ve hesap deneme sınırları sürer", opts, async () 
   }
   assert.ok(hesap.includes(429), `hesap sınırı: ${hesap}`);
 });
+
+test("Redis kapalıyken aynı tekrar anahtarı aynı siparişi döndürür", opts, async () => {
+  const misafir = new Client(app.base);
+  const urun = (await misafir.get("/api/products?pageSize=60")).data.items.find((p: { stock: number }) => p.stock > 2);
+  await misafir.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const govde = {
+    contact: { email: "tekrar@example.com", fullName: "Tekrar Alıcı", phone: "0555 000 11 22" },
+    shippingAddress: { fullName: "Tekrar Alıcı", phone: "0555 000 11 22", city: "Ankara", district: "Çankaya", line: "Deneme Mah. 1. Cad. No:3" }
+  };
+  const baslik = { "Idempotency-Key": "redis-kapali-tekrar-0001" };
+  const ilk = await misafir.post("/api/orders", govde, baslik);
+  assert.equal(ilk.status, 201, JSON.stringify(ilk.data));
+  const ikinci = await misafir.post("/api/orders", govde, baslik);
+  assert.equal(ikinci.status, 201, JSON.stringify(ikinci.data));
+  assert.equal(ikinci.data.orderId, ilk.data.orderId);
+  assert.equal(ikinci.data.trackingCode, ilk.data.trackingCode);
+  const kayit = await app.pool.query("SELECT value::text AS v FROM transient_entries WHERE key LIKE 'idem:order:%'");
+  assert.ok(!kayit.rows[0].v.includes(ilk.data.trackingCode), "takip kodu açık saklanmaz");
+});
+
+test("Redis kapalıyken kapatılan oturumun jetonu hemen geçersiz olur", opts, async () => {
+  const ilk = new Client(app.base);
+  const a = await ilk.signIn("oyuncu@donanex.test", DEMO_PASSWORD);
+  assert.ok(a.ok, "ilk giriş: " + JSON.stringify(a));
+  const ikinci = new Client(app.base);
+  const b = await ikinci.signIn("oyuncu@donanex.test", DEMO_PASSWORD);
+  assert.ok(b.ok, "ikinci giriş: " + JSON.stringify(b));
+  assert.equal((await ilk.get("/api/me")).status, 200);
+  assert.equal((await ikinci.post("/api/me/sessions/revoke-others")).status, 200);
+  assert.equal((await ilk.get("/api/me")).status, 401);
+  assert.equal((await ikinci.get("/api/me")).status, 200);
+});

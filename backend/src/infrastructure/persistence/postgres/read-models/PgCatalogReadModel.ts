@@ -67,7 +67,11 @@ export class PgCatalogReadModel implements CatalogReadModel {
 
     if (filters.search) {
       const term = bind(`%${escapeLike(filters.search)}%`);
-      where.push(`(p.name ILIKE ${term} OR p.description ILIKE ${term} OR s.name ILIKE ${term})`);
+      // Tek OR koşulunda planlayıcı üçlü harf dizinlerini seçmiyor; iki küme ayrı bulunup birleştirilir.
+      where.push(`p.id IN (
+        SELECT id FROM products WHERE name ILIKE ${term} OR description ILIKE ${term}
+        UNION ALL
+        SELECT id FROM products WHERE store_id IN (SELECT id FROM stores WHERE name ILIKE ${term}))`);
     }
     // Çoklu seçim: aynı türden filtreler VEYA'lanır (laptop YA DA monitör),
     // farklı türdekiler VE'lenir (laptop kategorisi VE şu mağaza).

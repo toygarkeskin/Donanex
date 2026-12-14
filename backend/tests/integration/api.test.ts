@@ -5311,9 +5311,11 @@ test("içerik: mağaza, müşteri ve oturumsuz kullanıcı kategori yönetemez",
   const admin = await adminGirisi();
   const kat = (await admin.post("/api/admin/categories", { name: `Yetki kategori ${Date.now()}` })).data;
   const magaza = new Client(app.base);
-  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  const magazaGiris = await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD);
+  assert.ok(magazaGiris.ok, JSON.stringify(magazaGiris));
   const musteri = new Client(app.base);
-  assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  const musteriGiris = await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD);
+  assert.ok(musteriGiris.ok, JSON.stringify(musteriGiris));
   for (const kisi of [magaza, musteri]) {
     assert.equal((await kisi.get("/api/admin/categories")).status, 403);
     assert.equal((await kisi.put(`/api/admin/categories/${kat.id}`, { version: 1, name: "Ele geçirildi" })).status, 403);

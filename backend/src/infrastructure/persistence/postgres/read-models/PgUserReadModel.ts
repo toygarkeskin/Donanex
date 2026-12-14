@@ -40,6 +40,11 @@ export class PgUserReadModel implements UserReadModel {
     return rows;
   }
 
+  async isSessionRevoked(sessionId: string): Promise<boolean> {
+    const { rows } = await this.db.query("SELECT 1 FROM auth_sessions WHERE id = $1 AND revoked_at IS NOT NULL", [sessionId]);
+    return rows.length > 0;
+  }
+
   async getSessionVersion(userId: string): Promise<number | null> {
     const { rows } = await this.db.query("SELECT session_version AS version, status FROM users WHERE id = $1", [
       userId

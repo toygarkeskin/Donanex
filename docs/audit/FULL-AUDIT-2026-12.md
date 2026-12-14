@@ -89,17 +89,17 @@ Akış: tarayıcı → nginx → API → PostgreSQL / Redis; sipariş + outbox a
 ya da jeton görülmedi. Saklama süresi doğrulanmadı. Kayıtlarda bir saat içinde 56 açılış uyarısı var; o anki sebebi
 kayıtlardan anlaşılmıyor, kapsayıcıların yeniden başlatma sayacı şu an 0.
 
-## 8. Açık bulgular
+## 8. Bulguların durumu
 
-| Kimlik | Önem | Bulgu | Güven | Öneri / doğrulama |
-|---|---|---|---|---|
-| F-01 | P2 | Yoğun farklı aramada p95 3,4 sn; `ILIKE` için dizin yok (`PgCatalogReadModel.ts:70`) | Yüksek (ölçüldü) | `pg_trgm` GIN dizini; aynı yük betiğiyle önce/sonra |
-| F-02 | P2 | Her siparişte tüm `catalog:` önbelleği siliniyor (`PlaceOrder.ts`); yoğun satışta isabet düşer | Orta (koddan) | Önce isabet oranını ölç |
-| F-03 | P2 | Ödeme çağrısı istek içinde 15 sn'ye kadar bekler; devre kesici yok (`IyzicoGateway.ts`) | Orta (koddan) | Yavaş sahte sağlayıcıyla yük testi |
-| F-04 | P3 | Kuyruk mesajı yeniden teslim edilirse aynı e-posta iki kez gidebilir (`emailConsumer.ts`) | Orta (koddan) | Olay kimliğiyle gönderim kaydı |
-| F-05 | P3 | Tekrar anahtarı yalnız Redis'te: Redis kapalıyken yeniden gönderim 409 alır. İkinci sipariş açılmaz | Orta (koddan, denenmedi) | Kaydı PostgreSQL'e taşımak; takip kodu açık saklanmamalı |
-| F-06 | P3 | SMTP `socketTimeout` ayarlı değil; asılan sunucu tüketiciyi uzun bekletir | Orta (koddan) | Zaman aşımı ekle |
-| F-07 | P3 | LRU baskısında ya da Redis kesintisinde iptal edilen oturum, jeton süresi dolana dek geçerli kalabilir | Orta (koddan) | Yol haritasında |
+| Kimlik | Önem | Bulgu | Durum |
+|---|---|---|---|
+| F-01 | P2 | Arama için dizin yoktu | Düzeltildi: trigram dizini (migration 050) ve sorgu. 100.000 üründe ortanca 510 ms → 23,5 ms (nadir geçen terimler) |
+| F-02 | P2 | Her siparişte tüm `catalog:` önbelleği siliniyor | Açık. Daraltmak vitrinde eski stok göstermek demek; ürün kararı ve gerçek trafikte isabet ölçümü gerekir |
+| F-03 | P2 | Yavaş ödeme sağlayıcısı istekleri biriktirir | Düzeltildi: 5 art arda erişim hatasından sonra ödeme formu 30 sn beklemeden reddedilir. İade ve sonuç sorgusu etkilenmez |
+| F-04 | P3 | Yeniden teslimde aynı e-posta iki kez gidebilirdi | Düzeltildi: olay kimliği 7 gün saklanır. Gönderim ile kayıt arasında çökme hâlâ tekrara yol açar |
+| F-05 | P3 | Tekrar anahtarı yalnız Redis'teydi | Düzeltildi: PostgreSQL'de, takip kodu şifreli |
+| F-06 | P3 | SMTP `socketTimeout` yoktu | Düzeltildi: 20 sn |
+| F-07 | P3 | Redis kesintisinde iptal edilen oturum geçerli kalıyordu | Düzeltildi: kesintide veritabanına bakılır. Redis yeniden başlatılır ya da LRU işareti atarsa jeton süresi dolana dek (kısa) geçerli kalabilir |
 
 ## 9. Yapılmayanlar
 

@@ -10,7 +10,7 @@ import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { resolveCart } from "../services/resolveCart";
 import { assertCouponUsable, couponDiscountCents, normalizeCouponCode } from "../../../domain/ordering/Coupon";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, Clock, IdGenerator, OpaqueTokens, Row, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, IdGenerator, OpaqueTokens, Row, Services, UnitOfWork } from "../../shared/contracts";
 
 export class PlaceOrderCommand extends Command {
   readonly userId: string | null;
@@ -75,6 +75,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
   private readonly ids: IdGenerator;
   private readonly clock: Clock;
   private readonly cache: Cache;
+  private readonly transientStore: Services["transientStore"];
+  private readonly secretBox: Services["secretBox"];
   private readonly platformCommissionBps: number;
   private readonly paymentsMode: string;
 
@@ -84,6 +86,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     ids,
     clock,
     cache,
+    transientStore,
+    secretBox,
     platformCommissionBps,
     paymentsMode
   }: {
@@ -92,6 +96,8 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     ids: IdGenerator;
     clock: Clock;
     cache: Cache;
+    transientStore: Services["transientStore"];
+    secretBox: Services["secretBox"];
     platformCommissionBps?: number;
     paymentsMode?: string;
   }) {
@@ -102,6 +108,13 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     this.ids = ids;
     this.clock = clock;
     this.cache = cache;
+    this.transientStore = transientStore;
+    this.secretBox = secretBox;
+  }
+
+  private async oncekiYanit(anahtar: string): Promise<PlacedOrderView | null> {
+    const kayit = await this.transientStore.get<PlacedOrderView>(anahtar);
+    return kayit ? { ...kayit, trackingCode: this.secretBox.open(kayit.trackingCode) } : null;
   }
 
   async handle(
@@ -118,7 +131,7 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     const aliciOzeti = this.opaqueTokens.hash(alici);
     const tekrarAnahtari = idempotencyKey ? `idem:order:${this.opaqueTokens.hash(`${alici}|${idempotencyKey}`)}` : null;
     if (tekrarAnahtari) {
-      const onceki = await this.cache.get<PlacedOrderView>(tekrarAnahtari);
+      const onceki = await this.oncekiYanit(tekrarAnahtari);
       if (onceki) return onceki;
     }
 
@@ -294,13 +307,17 @@ export class PlaceOrderHandler implements Handler<PlaceOrderCommand, PlacedOrder
     } catch (hata) {
       // Aynı anahtarla eşzamanlı gelen ikinci istek: ilki bitmiş olabilir, yanıtını ver.
       if (tekrarAnahtari && hata instanceof ConflictError) {
-        const onceki = await this.cache.get<PlacedOrderView>(tekrarAnahtari);
+        const onceki = await this.oncekiYanit(tekrarAnahtari);
         if (onceki) return onceki;
       }
       throw hata;
     }
 
-    if (tekrarAnahtari) await this.cache.set(tekrarAnahtari, result, IDEMPOTENCY_TTL_SECONDS);
+    if (tekrarAnahtari) {
+      // Redis'te değil: kesintide ya da yeniden başlatmada tekrar isteği aynı yanıtı almalı.
+      const kayit = { ...result, trackingCode: this.secretBox.seal(result.trackingCode) };
+      await this.transientStore.set(tekrarAnahtari, kayit, IDEMPOTENCY_TTL_SECONDS);
+    }
     // Stok değişti: vitrin listesi bayatlamasın.
     await this.cache.deleteByPrefix("catalog:");
     return result;

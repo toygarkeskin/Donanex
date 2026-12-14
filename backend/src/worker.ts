@@ -47,7 +47,7 @@ async function start(): Promise<void> {
   await broker.connect();
   logger.info("RabbitMQ bağlantısı kuruldu");
 
-  await startEmailConsumer({ broker, mailer: services.mailer, queries, config, logger });
+  await startEmailConsumer({ broker, mailer: services.mailer, queries, config, logger, transientStore: services.transientStore });
 
   /*
    * Site içi bildirimler. Gerçek zamanlı kanal Redis'e bağlı: yoksa bildirim
