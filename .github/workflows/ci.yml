@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   # PR da yeni itme eskisini iptal eder; main de her commit kendi grubundadır, koşular yarıda kalmaz.
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || format('{0}-{1}', github.ref, github.sha) }}
   cancel-in-progress: true
 
 jobs:
