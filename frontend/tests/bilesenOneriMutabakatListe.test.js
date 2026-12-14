@@ -18,7 +18,6 @@ import GarantiListesi from "../src/components/GarantiListesi.vue";
 import CategoryStrip from "../src/components/CategoryStrip.vue";
 import AnalitikSerit from "../src/components/AnalitikSerit.vue";
 import { useCartStore } from "../src/stores/cart";
-import { useToastStore } from "../src/stores/toast";
 import { ac, para, hata, temizle } from "./destek.js";
 
 const LINK = { props: ["to"], template: `<a :data-to="JSON.stringify(to)"><slot /></a>` };
@@ -57,16 +56,14 @@ describe("Öneri şeridi", () => {
       }
     });
   };
-  const dugme = (w, i) => w.findAll("article")[i].find("button");
-
-  it("sepetteki ürünlere göre öneri ister; ürünler bağlantı, kategori ve fiyatla listelenir", async () => {
+  it("sepetteki ürünlere göre öneri ister; ortak ürün kartıyla ad, fiyat ve ürün bağlantısı listelenir", async () => {
     const { w } = await ser();
     expect(api.get).toHaveBeenCalledWith("/oneriler?adet=24&urun=b&urun=a");
     const kartlar = w.findAll("article");
     expect(kartlar).toHaveLength(2);
-    expect(kartlar[0].text()).toContain("Klavye");
+    expect(kartlar[0].text()).toContain("Ürün x");
     expect(kartlar[0].text()).toContain("₺1.299,00");
-    expect(hedef(kartlar[0].findAll("a")[1])).toEqual({ name: "product", params: { storeSlug: "ilk", productSlug: "urun-x" } });
+    expect(kartlar[0].findAll("a").map(hedef)).toContainEqual({ name: "product", params: { storeSlug: "ilk", productSlug: "urun-x" } });
     expect(w.text()).toContain("Bunları da sepete ekleyebilirsiniz");
   });
 
@@ -89,31 +86,10 @@ describe("Öneri şeridi", () => {
     expect(api.get).toHaveBeenLastCalledWith("/oneriler?adet=24&urun=a&urun=b&urun=c");
   });
 
-  it("sepete ekler, bildirir; eklenirken düğme kilitlenir ve sepetteyse 'Bir tane daha' yazar", async () => {
-    let bitir;
-    api.post.mockImplementation(() => new Promise((r) => (bitir = r)));
-    const { w, pinia } = await ser({ sepet: [{ productId: "y", quantity: 1 }] });
-    expect(dugme(w, 0).text()).toBe("Sepete ekle");
-    expect(dugme(w, 1).text()).toBe("Bir tane daha");
-    await dugme(w, 0).trigger("click");
-    expect(api.post).toHaveBeenCalledWith("/cart/items", { productId: "x", quantity: 1 });
-    expect(dugme(w, 0).text()).toBe("Ekleniyor…");
-    expect(dugme(w, 0).attributes("disabled")).toBeDefined();
-    expect(dugme(w, 1).attributes("disabled")).toBeUndefined();
-    bitir({ items: [{ productId: "x", quantity: 1 }], itemCount: 1 });
-    await flushPromises();
-    expect(useToastStore(pinia).items.at(-1)).toMatchObject({ message: "Ürün x sepete eklendi." });
-    expect(dugme(w, 0).text()).toBe("Bir tane daha");
-    expect(dugme(w, 0).attributes("disabled")).toBeUndefined();
-  });
-
-  it("sepete eklenemezse sunucu mesajı gösterilir ve düğme açılır", async () => {
-    api.post.mockRejectedValue(hata("Stok tükendi."));
-    const { w, pinia } = await ser();
-    await dugme(w, 0).trigger("click");
-    await flushPromises();
-    expect(useToastStore(pinia).items.at(-1)).toMatchObject({ message: "Stok tükendi." });
-    expect(dugme(w, 0).text()).toBe("Sepete ekle");
+  it("öneri kartında 'Sepete ekle' düğmesi yoktur ve sepete istek gitmez; ekleme ürün sayfasında yapılır", async () => {
+    const { w } = await ser({ sepet: [{ productId: "y", quantity: 1 }] });
+    for (const kart of w.findAll("article")) expect(kart.text()).not.toMatch(/Sepete ekle|Bir tane daha/);
+    expect(api.post).not.toHaveBeenCalled();
   });
 
   it("sepet değişince öneri isteği başarısız olursa eski öneriler kalmaz", async () => {

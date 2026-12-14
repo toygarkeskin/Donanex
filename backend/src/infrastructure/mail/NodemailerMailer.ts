@@ -8,15 +8,17 @@ import type { Logger, Mailer } from "../../application/shared/contracts";
 /**
  * SMTP ile e-posta gönderir.
  *
- * Demo ortamında Mailpit'e bağlanır: posta GERÇEKTEN SMTP üzerinden gönderilir
- * ve web arayüzünde görünür, ama internete çıkmaz. Böylece e-posta akışları
- * (kayıt doğrulama, parola sıfırlama, sipariş bildirimi) demoda eksiksiz
- * çalışır ve kimseye istenmeyen posta gitmez.
+ * Hangi sunucuya bağlanacağını yalnızca SMTP_* değişkenleri belirler:
+ * geliştirmede Mailpit (posta yakalanır, internete çıkmaz), üretimde gerçek
+ * bir sağlayıcı (posta kullanıcının kendi kutusuna gider). Kurulum:
+ * docs/operations/email.md
  */
 export interface SmtpConfig {
   readonly host?: string;
   readonly port?: number;
   readonly secure?: boolean;
+  /** true ise STARTTLS kurulamayan bağlantıda gönderim yapılmaz. */
+  readonly requireTLS?: boolean;
   readonly user?: string;
   readonly pass?: string;
   readonly from?: string;
@@ -42,6 +44,7 @@ export class NodemailerMailer implements Mailer {
       host: smtp.host,
       port: smtp.port,
       secure: smtp.secure,
+      requireTLS: smtp.requireTLS,
       ...(smtp.user ? { auth: { user: smtp.user, pass: smtp.pass } } : {}),
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,

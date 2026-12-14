@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router";
 import { money } from "../lib/format";
 import ProductImage from "./ProductImage.vue";
 import FavoriDugmesi from "./FavoriDugmesi.vue";
+import AppIcon from "./AppIcon.vue";
 
 /*
  * Ürün kartı.
@@ -96,12 +97,14 @@ const adSiz = computed(() => {
 
 <template>
   <!--
-    Kare görsel alanı: ürün fotoğrafları çoğunlukla kare çekiliyor, 4:3'te
-    yanlarda boşluk kalıyordu. Kare oran kartı bir miktar UZATIR; ekran başına
-    düşen ürün sayısındaki artış orandan değil, ızgaranın 4 sütuna çıkması ve
-    iç boşlukların daralmasından geliyor.
+    Görsel kartın kenarına kadar uzanan kare alan: ürün fotoğrafları çoğunlukla
+    kare çekiliyor ve kartta en çok yeri onlar hak ediyor.
+
+    Kartın TAMAMI ürüne götürür: ürün adı bağlantısı ::after ile kartı kaplıyor,
+    marka, mağaza, favori ve görsel bağlantıları z-10 ile onun üstünde duruyor.
+    Böylece bağlantılar iç içe girmeden boş alana tıklamak da çalışıyor.
   -->
-  <article class="card card-link group relative flex h-full min-w-0 flex-col p-1.5">
+  <article class="card card-link group relative flex h-full min-w-0 flex-col overflow-hidden">
     <!--
       Tek fotoğraflı üründe eski hafif büyüme duruyor; çok fotoğraflıda
       büyüme kapalı, çünkü fare gezdikçe hem değişen hem büyüyen görsel
@@ -109,11 +112,14 @@ const adSiz = computed(() => {
     -->
     <RouterLink
       :to="{ name: 'product', params: { storeSlug: product.storeSlug, productSlug: product.slug } }"
-      class="relative block aspect-square overflow-hidden rounded-xl bg-urun"
+      class="urun-zemin relative z-10 block aspect-square overflow-hidden"
       @pointermove="gez"
       @pointerleave="birak"
     >
-      <div class="h-full w-full transition" :class="cokluGorsel ? '' : 'group-hover:scale-105'">
+      <div
+        class="h-full w-full transition duration-500 ease-out"
+        :class="[cokluGorsel ? '' : 'group-hover:scale-[1.07]', product.stock === 0 ? 'opacity-55' : '']"
+      >
         <ProductImage :src="gorseller[sira]" :alt="product.name" />
       </div>
 
@@ -136,25 +142,25 @@ const adSiz = computed(() => {
     <!-- Stok rozeti görselin köşesinde; vitrinde gösterilmez (aşağıdaki gerekçe). -->
     <p
       v-if="!vitrin && product.stock <= 5"
-      class="pointer-events-none absolute left-3 top-3 rounded-lg px-2 py-1 text-[11px] font-bold"
+      class="pointer-events-none absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm"
       :class="product.stock > 0 ? 'bg-amber-400 text-night' : 'bg-night text-white'"
     >
       {{ product.stock > 0 ? `Son ${product.stock} ürün` : "Stokta yok" }}
     </p>
 
     <!-- Kalp, görsel bağlantısının DIŞINDA: <a> içine <button> koymak geçersiz HTML. -->
-    <div class="absolute right-3 top-3">
+    <div class="absolute right-3 top-3 z-10">
       <FavoriDugmesi :product-id="product.id" :boyut="18" />
     </div>
 
-    <div class="flex flex-1 flex-col gap-1 px-2 pb-2 pt-3">
+    <div class="flex flex-1 flex-col gap-1 border-t border-ink-200/70 px-3.5 pb-3.5 pt-3 sm:px-4 sm:pb-4">
       <p v-if="product.variantCount > 1" class="text-[11px] font-medium text-brand-600">{{ product.variantCount }} seçenek</p>
 
       <!-- Mağaza adı yalnızca listede: vitrinde karşılaştırma yapılmıyor. -->
       <RouterLink
         v-if="!vitrin"
         :to="{ name: 'store', params: { slug: product.storeSlug } }"
-        class="text-xs font-medium text-ink-400 hover:text-brand-600"
+        class="relative z-10 self-start text-xs font-medium text-ink-500 hover:text-brand-600"
       >
         {{ product.storeName }}
       </RouterLink>
@@ -170,13 +176,13 @@ const adSiz = computed(() => {
         Markası olmayan üründe yalnızca ad yazılıyor.
       -->
       <h3
-        class="flex-1 text-sm leading-snug text-ink-800"
+        class="flex-1 text-sm leading-snug text-ink-800 sm:text-[15px]"
         :class="vitrin ? 'line-clamp-2 sm:line-clamp-1' : 'line-clamp-2'"
       >
         <RouterLink
           v-if="product.brandSlug"
           :to="{ name: 'brand', params: { slug: product.brandSlug } }"
-          class="font-bold text-ink-900 hover:text-brand-600 hover:underline"
+          class="relative z-10 font-bold text-ink-900 hover:text-brand-600 hover:underline"
           @click.stop
         >
           {{ product.brandName }}
@@ -190,7 +196,7 @@ const adSiz = computed(() => {
         <span>{{ " " }}</span>
         <RouterLink
           :to="{ name: 'product', params: { storeSlug: product.storeSlug, productSlug: product.slug } }"
-          class="font-medium"
+          class="font-medium after:absolute after:inset-0 group-hover:text-brand-600"
         >
           {{ product.brandSlug ? adSiz : product.name }}
         </RouterLink>
@@ -201,9 +207,16 @@ const adSiz = computed(() => {
         bilgi bu. Marka mavisiyle yazılıyor, böylece ızgarada göz fiyattan
         fiyata atlayabiliyor.
       -->
-      <p class="mt-1 text-base font-semibold leading-tight tracking-[-0.01em] tabular-nums text-ink-900 sm:text-lg">{{ money(product.price) }}</p>
-
-
+      <div class="mt-2 flex items-center justify-between gap-2">
+        <p class="text-lg font-bold leading-tight tracking-[-0.02em] tabular-nums text-ink-900 sm:text-xl">{{ money(product.price) }}</p>
+        <!-- Kartın tıklanabilir olduğunu söyleyen işaret; dokunmatikte hover yok, orada gizli. -->
+        <span
+          class="hidden size-8 shrink-0 -translate-x-1 items-center justify-center rounded-full bg-brand-600 text-white opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
+          aria-hidden="true"
+        >
+          <AppIcon name="sag" :size="15" />
+        </span>
+      </div>
     </div>
   </article>
 </template>

@@ -12,6 +12,7 @@ import PageHeader from "../../components/PageHeader.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import CategoryStrip from "../../components/CategoryStrip.vue";
 import FiltreBolumu from "../../components/FiltreBolumu.vue";
+import OneCikanSlider from "../../components/OneCikanSlider.vue";
 import { sayfayiTanimla } from "../../lib/sayfaBilgisi";
 
 const route = useRoute();
@@ -200,6 +201,19 @@ watch(
   { immediate: true }
 );
 
+/*
+ * Öne çıkanlar: yalnızca süzgeçsiz ilk sayfada (liste "en yeniler" sırasında),
+ * ayrı istek atmadan o sayfanın stoktaki ilk ürünleri. Süzgeç açıkken
+ * kullanıcı bir şey arıyor; üstte bir vitrin sonuçları aşağı iterdi.
+ */
+const oneCikanlar = computed(() => {
+  const suzgecsiz =
+    !filters.q && !filters.category.length && !filters.store.length && !filters.brand.length &&
+    !filters.minPrice && !filters.maxPrice && !filters.inStock && filters.sort === "newest" && filters.page === 1;
+  if (!suzgecsiz || loading.value || yuklemeHatasi.value) return [];
+  return result.value.items.filter((urun) => urun.stock > 0 && urun.imageUrl).slice(0, 5);
+});
+
 /** Yükleme bitmeden sayı yazılmıyor: bir an "0 ürün" görünmesi yanlış bilgi. */
 const sayfaAciklamasi = computed(() => {
   if (loading.value) return "";
@@ -332,15 +346,14 @@ onMounted(ilkYukle);
     <PageHeader :title="sayfaBasligi" :description="sayfaAciklamasi" />
 
     <!--
-      Kategori şeridi ARTIK SADECE BURADA.
+      Kategori karoları yalnızca burada.
       Eskiden her sayfanın üstündeydi ve bütün sayfaları birbirine
       benzetiyordu. Burada ise bir filtre aracı: tıklanan kategori adres
       çubuğuna yazılıyor ve liste ona göre süzülüyor.
     -->
-    <CategoryStrip
-      :categories="categories"
-      class="-mx-4 mb-4 rounded-none border-x-0 border-t-0 sm:mx-0 sm:rounded-xl sm:border lg:hidden"
-    />
+    <CategoryStrip :categories="categories.filter((k) => k.productCount !== 0)" class="mb-5" />
+
+    <OneCikanSlider v-if="oneCikanlar.length" :urunler="oneCikanlar" class="mb-6" />
 
     <!--
       Dar ekranda filtreler KATLI gelir. Onay kutulu listeler açılır listelerden
@@ -549,7 +562,7 @@ onMounted(ilkYukle);
           <button type="button" class="btn-secondary" @click="reset">Filtreleri temizle</button>
         </EmptyState>
 
-        <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] sm:gap-4">
+        <div v-else class="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(15.5rem,1fr))] sm:gap-5">
           <ProductCard v-for="(product, i) in result.items" :key="product.id" v-reveal="i % 6" :product="product" />
         </div>
 

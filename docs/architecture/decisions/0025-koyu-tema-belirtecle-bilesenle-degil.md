@@ -7,6 +7,10 @@ Koyu tema `ink` rampasını ters çevirip `surface` belirtecini koyulaştırır 
 değişmez. Tek şart: bileşen ham renk yazmaz. Bu yüzden şablonlardaki 11 `bg-white` kullanımı
 `bg-surface` ile değiştirildi.
 
+Durum renkleri (kırmızı, sarı, yeşil) Tailwind'in sabit tonlarıdır; koyu temada `style.css` içinde tek
+blokta açılır. Ürün fotoğrafları beyaz fonlu olduğu için zeminleri `.urun-zemin` ile "multiply"
+karıştırılır.
+
 **Tercih tarayıcıda durur**, sunucuda değil: hesaba bağlı bir ayar değil, cihaza ait bir görünüm
 tercihidir. İlk ziyarette işletim sisteminin tercihi (`prefers-color-scheme`) kullanılır.
 

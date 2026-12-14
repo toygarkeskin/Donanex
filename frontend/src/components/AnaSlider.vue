@@ -184,7 +184,7 @@ onBeforeUnmount(durdur);
             class="aspect-video w-full rounded-xl object-cover sm:hidden"
           />
         </template>
-        <div v-else-if="slayt.gorsel" class="hg hg-3 hidden aspect-square overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgb(63_111_230/0.9)] sm:block">
+        <div v-else-if="slayt.gorsel" class="hg hg-3 hidden aspect-square overflow-hidden rounded-2xl urun-zemin shadow-[0_30px_60px_-30px_rgb(63_111_230/0.9)] sm:block">
           <ProductImage :src="slayt.gorsel" alt="" padding="p-4" />
         </div>
       </div>

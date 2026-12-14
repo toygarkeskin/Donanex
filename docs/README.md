@@ -54,6 +54,7 @@ Belge ile kod çelişirse **ne var** sorusunda kod, **neden böyle** sorusunda k
 | Belge | İçerik |
 |---|---|
 | [operations/backup.md](operations/backup.md) | Şifreli yedek ve geri yükleme |
+| [operations/email.md](operations/email.md) | SMTP sağlayıcısı, SPF/DKIM/DMARC, yeniden deneme |
 | [operations/legal-info.md](operations/legal-info.md) | Gerçek satıştan önce doldurulacak şirket bilgileri |
 
 ### Denetim (12 Aralık 2026)

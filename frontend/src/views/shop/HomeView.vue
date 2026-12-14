@@ -95,11 +95,11 @@ onMounted(load);
             :to="{ name: 'product', params: { storeSlug: yeniUrun.storeSlug, productSlug: yeniUrun.slug } }"
             class="card card-link flex items-center gap-4 p-4"
           >
-            <div class="size-28 shrink-0 overflow-hidden rounded-xl bg-urun">
+            <div class="urun-zemin size-28 shrink-0 overflow-hidden rounded-xl">
               <ProductImage :src="yeniUrun.imageUrl" alt="" padding="p-2" />
             </div>
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-[#bf4800]">Rafta yeni</p>
+              <p class="text-xs font-semibold text-amber-700">Rafta yeni</p>
               <p class="mt-1 line-clamp-2 text-sm font-semibold text-ink-900">{{ yeniUrun.name }}</p>
               <p class="mt-1.5 text-lg font-semibold tabular-nums text-ink-900">{{ money(yeniUrun.price) }}</p>
             </div>
@@ -140,15 +140,14 @@ onMounted(load);
           :key="kategori.id"
           v-reveal="i % 6"
           :to="{ name: 'products', query: { kategori: kategori.slug } }"
-          class="group relative flex aspect-[5/4] flex-col justify-end overflow-hidden rounded-[24px] bg-urun p-4 ring-1 ring-ink-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-22px_rgb(0_0_0/0.3)] sm:p-5"
+          class="card card-link group flex flex-col overflow-hidden"
         >
-          <div
-            v-if="kategori.imageUrl"
-            class="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-          >
-            <ProductImage :src="kategori.imageUrl" alt="" padding="p-6 pb-16 sm:p-8 sm:pb-20" />
-          </div>
-          <span class="relative">
+          <span class="urun-zemin block aspect-[4/3] overflow-hidden">
+            <span v-if="kategori.imageUrl" class="block h-full transition-transform duration-500 ease-out group-hover:scale-[1.06]">
+              <ProductImage :src="kategori.imageUrl" alt="" padding="p-4 sm:p-6" />
+            </span>
+          </span>
+          <span class="block border-t border-ink-200/70 px-4 py-3 sm:px-5">
             <span class="block text-base font-semibold tracking-[-0.015em] text-ink-900 sm:text-lg">{{ kategori.name }}</span>
             <span class="mt-0.5 flex items-center gap-1 text-xs text-ink-500 sm:text-sm">
               {{ kategori.productCount }} ürün

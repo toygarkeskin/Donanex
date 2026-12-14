@@ -65,8 +65,23 @@ const production = {
   IYZICO_SECRET_KEY: "canli-s",
   IYZICO_BASE_URL: "https://api.iyzipay.com",
   IYZICO_BUYER_IDENTITY_NUMBER: "10000000146",
-  BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.com"
+  BOOTSTRAP_ADMIN_EMAIL: "admin@donanex.com",
+  SMTP_HOST: "smtp.saglayici.example",
+  SMTP_FROM: "Donanex <noreply@donanex.com>"
 };
+
+test("Üretimde e-posta yakalayıcısı, boş sunucu ya da .test gönderen reddedilir", () => {
+  for (const SMTP_HOST of ["", "mail", "localhost", "127.0.0.1"]) {
+    assert.match(problemsFor({ ...production, SMTP_HOST }), /SMTP_HOST/);
+  }
+  assert.match(problemsFor({ ...production, SMTP_FROM: "" }), /SMTP_FROM/);
+  assert.match(problemsFor({ ...production, SMTP_FROM: "Donanex <noreply@donanex.test>" }), /SMTP_FROM/);
+  assert.match(problemsFor({ ...production, SMTP_USER: "kullanici" }), /SMTP_PASS/);
+  assert.equal(loadConfig({ ...valid, ...production }).smtp.requireTLS, true);
+  assert.equal(loadConfig(valid).smtp.requireTLS, false);
+  // Geliştirmede Mailpit geçerli kalır.
+  assert.deepEqual(validateConfig(loadConfig({ ...valid, SMTP_HOST: "mail" })), []);
+});
 
 test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
   // Üretim varsayılanları zaten güvenli: Secure çerez açık, benzetim kapalı.
