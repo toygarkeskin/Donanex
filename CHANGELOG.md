@@ -8,6 +8,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ### Eklendi
 - Gerçek SMTP sağlayıcısı için üretim ayarları ve belgesi (`docs/operations/email.md`); üretimde Mailpit başlatılmaz.
 - Ürünler sayfasında öne çıkanlar kaydırıcısı ve görsel kategori karoları.
+- Ürün kartında yorum puanı ve son 30 günde yayınlanan ürün için "Rafta yeni" şeridi.
 
 ### Değişti
 - Koyu tema ve ürün görseli zemini yenilendi; ürün kartının tamamı ürün sayfasına götürür.
@@ -15,6 +16,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - Üretimde sunucu gerçek `SMTP_HOST` ve doğrulanmış `SMTP_FROM` olmadan başlamaz.
 
 ### Düzeltildi
+- Ürün kartında üzerine gelince beliren, tıklanmayan ok kaldırıldı.
 - Worker yalnızca iç Docker ağında olduğu için gerçek SMTP sağlayıcısına ulaşamıyordu.
 - Vitrin araması trigram dizini kullanıyor.
 - Redis kapalıyken sipariş tekrarı aynı yanıtı veriyor ve kapatılan oturum hemen geçersiz oluyor.

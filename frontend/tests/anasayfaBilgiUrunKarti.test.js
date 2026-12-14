@@ -91,6 +91,23 @@ describe("Ürün kartı", () => {
     expect((await kart(urun({ stock: 1 }), "vitrin")).w.text()).not.toContain("Son 1 ürün");
   });
 
+  it("puan yalnızca yorum varsa gösterilir", async () => {
+    const { w } = await kart(urun({ ratingAverage: 4.5, ratingCount: 3 }));
+    expect(w.text()).toContain("4,5");
+    expect(w.text()).toContain("(3)");
+    expect(w.find('[aria-label="5 üzerinden 4,5 puan"]').exists()).toBe(true);
+    temizle();
+    const yorumsuz = await kart(urun({ ratingAverage: null, ratingCount: 0 }));
+    expect(yorumsuz.w.find('[aria-label$="puan"]').exists()).toBe(false);
+  });
+
+  it("'Rafta yeni' şeridi son 30 günde yayınlanan üründe çıkar", async () => {
+    expect((await kart(urun())).w.text()).toContain("Rafta yeni");
+    temizle();
+    const eski = new Date(Date.now() - 40 * 86400000).toISOString();
+    expect((await kart(urun({ publishedAt: eski }))).w.text()).not.toContain("Rafta yeni");
+  });
+
   it("birden çok seçenek varsa '2 seçenek' yazar, tek seçenekte yazmaz", async () => {
     expect((await kart(urun({ variantCount: 2 }))).w.text()).toContain("2 seçenek");
     temizle();
