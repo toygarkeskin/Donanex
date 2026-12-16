@@ -1,10 +1,11 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { UnauthorizedError, ForbiddenError } from "../../../domain/shared/errors";
+import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../../domain/shared/errors";
 import { UserStatus } from "../../../domain/identity/User";
 import { isUuid } from "../../../domain/shared/guards";
 import { finishSignIn, loginCodeHash, type SignedIn } from "../services/loginCode";
+import { KOD_BEKLEME_SN, acquireCodeAttempt, clearCodeAttempts } from "../services/loginThrottle";
 import {
   LOGIN_CODE_LENGTH,
   LOGIN_CODE_MAX_ATTEMPTS,
@@ -49,7 +50,8 @@ export interface SignInCodeVerified extends SignedIn {
 type Sonuc =
   | { durum: "tamam"; sonuc: SignInCodeVerified; kapatilan: string[] }
   | { durum: "yanlis"; kalan: number }
-  | { durum: "gecersiz"; mesaj: string };
+  | { durum: "gecersiz"; mesaj: string }
+  | { durum: "sinir" };
 
 const GECERSIZ = "Kodun süresi doldu ya da geçersiz. Lütfen yeniden giriş yapın.";
 
@@ -98,6 +100,8 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
         return { durum: "gecersiz", mesaj: GECERSIZ };
       }
 
+      if (!kurtarma && !(await acquireCodeAttempt(this.cache, String(challenge.userId)))) return { durum: "sinir" };
+
       const dogru = kurtarma
         ? bicimDogru &&
           (await repos.recoveryCodes.consume(challenge.userId, this.opaqueTokens.hash(kurtarmaKodu as string), now))
@@ -121,6 +125,7 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
 
       // Doğru kod: tek kullanımlık, hemen siliniyor.
       await repos.loginChallenges.remove(challenge.id);
+      await clearCodeAttempts(this.cache, String(challenge.userId));
 
       const user = await repos.users.findById(challenge.userId);
       if (!user) return { durum: "gecersiz", mesaj: GECERSIZ };
@@ -183,6 +188,12 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
     if (sonuc.durum === "yanlis") {
       const ne = kurtarma ? "Kurtarma kodu hatalı ya da daha önce kullanılmış." : "Kod hatalı.";
       throw new UnauthorizedError(`${ne} ${sonuc.kalan} deneme hakkınız kaldı.`);
+    }
+    if (sonuc.durum === "sinir") {
+      throw new TooManyAttemptsError(
+        "Bu hesapta çok fazla hatalı kod denendi. Bir saat sonra tekrar deneyin ya da parolanızı sıfırlayın.",
+        { retryAfterSeconds: KOD_BEKLEME_SN }
+      );
     }
     if (sonuc.durum === "gecersiz") throw new UnauthorizedError(sonuc.mesaj);
     await Promise.all(sonuc.kapatilan.map((id) => this.cache.set(revokedSessionKey(id), true, REVOKED_SESSION_MARK_SECONDS)));

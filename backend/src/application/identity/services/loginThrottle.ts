@@ -40,3 +40,24 @@ export async function clearSignInAttempts(cache: Cache, anahtar: string): Promis
   await cache.delete(sayac(anahtar));
   await cache.delete(bekleme(anahtar));
 }
+
+/*
+ * E-posta kodu için hesap başına sınır.
+ *
+ * Her girişte yeni 5 deneme açılıyor; parolayı bilen biri girişi tekrarlayarak
+ * kodu sınırsız deneyebilirdi. Sayaç kullanıcıya bağlı; doğru kod ve parola
+ * sıfırlama siler. Kurtarma kodu, passkey ve güvenilen cihaz etkilenmez.
+ */
+export const KOD_DENEME_SINIRI = 15;
+export const KOD_BEKLEME_SN = 60 * 60;
+
+const kodSayaci = (userId: string) => `login:code:${userId}`;
+
+/** false: bu hesapta kod denemesi hakkı kalmadı. */
+export async function acquireCodeAttempt(cache: Cache, userId: string): Promise<boolean> {
+  return (await cache.increment(kodSayaci(userId), KOD_BEKLEME_SN)) <= KOD_DENEME_SINIRI;
+}
+
+export async function clearCodeAttempts(cache: Cache, userId: string): Promise<void> {
+  await cache.delete(kodSayaci(userId));
+}

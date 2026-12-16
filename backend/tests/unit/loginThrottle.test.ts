@@ -3,7 +3,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { acquireSignInAttempt, clearSignInAttempts } from "../../src/application/identity/services/loginThrottle";
+import {
+  KOD_DENEME_SINIRI,
+  acquireCodeAttempt,
+  acquireSignInAttempt,
+  clearCodeAttempts,
+  clearSignInAttempts
+} from "../../src/application/identity/services/loginThrottle";
 import { InMemoryCache } from "../../src/infrastructure/cache/RedisCache";
 
 const clock = { now: () => new Date() };
@@ -44,4 +50,20 @@ test("giriş sınırı: bir saat sessizlikten sonra sayaç düşer", async (t) =
   for (let i = 0; i < 6; i++) await acquireSignInAttempt(cache, clock, "a");
   t.mock.timers.tick(3600_000 + 1);
   for (let i = 0; i < 6; i++) assert.equal(await acquireSignInAttempt(cache, clock, "a"), 0);
+});
+
+test("kod sınırı: hesap başına sayılır, temizlenince ve bir saat sonra açılır", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  const cache = new InMemoryCache();
+
+  for (let i = 0; i < KOD_DENEME_SINIRI; i++) assert.equal(await acquireCodeAttempt(cache, "a"), true);
+  assert.equal(await acquireCodeAttempt(cache, "a"), false);
+  assert.equal(await acquireCodeAttempt(cache, "b"), true, "başka hesap etkilenmez");
+
+  await clearCodeAttempts(cache, "a");
+  assert.equal(await acquireCodeAttempt(cache, "a"), true);
+
+  for (let i = 0; i < KOD_DENEME_SINIRI; i++) await acquireCodeAttempt(cache, "a");
+  t.mock.timers.tick(3600_000 + 1);
+  assert.equal(await acquireCodeAttempt(cache, "a"), true);
 });
