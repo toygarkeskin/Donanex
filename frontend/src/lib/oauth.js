@@ -35,7 +35,10 @@ export function guvenliDonus(deger) {
   if (typeof deger !== "string" || !deger.startsWith("/") || deger.startsWith("//") || deger.startsWith("/\\")) return "/";
   try {
     const url = new URL(deger, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : "/";
+    // Sonuç da denetlenir: "/.//kotu.site" aynı sitede çözülür ama yolu "//kotu.site"
+    // olur; tarayıcı bunu başka alan adı sayar.
+    if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return "/";
+    return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return "/";
   }
