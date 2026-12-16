@@ -453,7 +453,7 @@ export function storePanelRoutes({
     res.json({ ...sonuc, message: "Sipariş onaylandı." });
   });
 
-  router.post("/:storeId/purchase-orders/:orderId/send", may("catalog:product:write"), async (req, res) => {
+  router.post("/:storeId/purchase-orders/:orderId/send", may("catalog:product:write"), limiters.supplierMail, async (req, res) => {
     const sonuc = await commands.execute<Sonuc>(
       new SendPurchaseOrderCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId"), email: req.body?.email }),
       req.context()
