@@ -3,7 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ValidationError } from "../../../domain/shared/errors";
 import { assertPasswordStrength } from "../../../domain/identity/User";
-import { clearSignInAttempts } from "../services/loginThrottle";
+import { clearCodeAttempts, clearSignInAttempts } from "../services/loginThrottle";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
 
@@ -81,6 +81,7 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
     });
 
     await this.cache.delete(`policy:${userId}`);
+    await clearCodeAttempts(this.cache, userId);
     // Parolasını sıfırlayan sahibi, başkasının tetiklediği beklemeye takılmasın.
     if (email) await clearSignInAttempts(this.cache, this.opaqueTokens.hash(email.toLowerCase()));
     return { reset: true };

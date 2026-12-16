@@ -830,6 +830,29 @@ test("giriş kodu: 5 hatalı denemeden sonra kod ölür; yeniden gönderim bekle
   assert.equal((await client.post("/api/auth/sign-in/verify", { challengeId: yanit.data.challengeId, code: 123456 })).status, 401);
 });
 
+test("kod denemesi hesap başına sınırlı: girişi yinelemek yeni hak kazandırmaz", opts, async () => {
+  const email = `kodsinir${Date.now()}@example.com`;
+  await anon.post("/api/auth/register", { fullName: "Kod Sınırı", email, password: "SinirParola1" });
+
+  for (let giris = 0; giris < 3; giris++) {
+    const client = new Client(app.base);
+    const { yanit, sira } = await parolaAdimi(client, email, "SinirParola1");
+    const kod = await client.loginCode(email, sira);
+    const yanlisKod = kod === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) {
+      const r = await client.post("/api/auth/sign-in/verify", { challengeId: yanit.data.challengeId, code: yanlisKod });
+      assert.equal(r.status, 401);
+    }
+  }
+
+  const client = new Client(app.base);
+  const { yanit, sira } = await parolaAdimi(client, email, "SinirParola1");
+  const kod = await client.loginCode(email, sira);
+  const engel = await client.post("/api/auth/sign-in/verify", { challengeId: yanit.data.challengeId, code: kod });
+  assert.equal(engel.status, 429, "15 yanlıştan sonra doğru kod da geçmez");
+  assert.match(engel.data.message, /parolanızı sıfırlayın/);
+});
+
 test("bu cihazı hatırla: aynı tarayıcıda kod sorulmaz, başka hesaba geçmez, parola değişince düşer", opts, async () => {
   const email = `cihaz${Date.now()}@example.com`;
   await anon.post("/api/auth/register", { fullName: "Cihaz Testi", email, password: "CihazParola1" });
