@@ -180,7 +180,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `POST …/returns/:iade/decision` · `…/complete` | `order:refund` |
 | `GET …/warranty-claims` · `GET …/warranty-claims/:garanti` | `order:read`. `:garanti` kimlik ya da `GT-2026-001000`; ayrıntı ürünün güncel stoğunu da verir |
 | `POST …/warranty-claims/:garanti/decision` · `…/resolve` | `order:refund` |
-| `GET/POST …/members` | `store:member:manage` |
+| `GET/POST …/members` | `store:member:manage`. Eklenecek kişinin e-postası doğrulanmış olmalı (değilse 409); çıkarmada şart yok |
 | `GET …/tickets` · `PUT …/tickets/:ticketId` | `support:read` / `support:respond`. Liste `?q=` (konu ve mesajda Türkçe tam metin; `DT-000123` yazılırsa doğrudan o talep), `?status=`, `?priority=` (`urgent`/`high`/`normal`/`low`) alır; tanınmayan süzgeç 400. Sıra: durum, öncelik, tarih. `PUT` gövdesinde `priority` verilmezse mevcut öncelik korunur |
 | `GET …/notifications` · `…/unread-count` · `POST …/notifications/:id/read` · `…/read-all` | `notification:read` (mağazanın ORTAK kutusu: okundu işareti de ortak) |
 
