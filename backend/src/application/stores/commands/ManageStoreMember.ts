@@ -77,6 +77,11 @@ export class ManageStoreMemberHandler implements Handler<ManageStoreMemberComman
         }
         await repos.roles.revoke({ userId: target.id, roleCode, storeId });
       } else {
+        // Kayıt adresin sahibini kanıtlamaz: doğrulanmamış hesaba yetki verilirse,
+        // adresi başkası adına açan kişi mağazaya girer. Çıkarmada şart aranmaz.
+        if (!target.emailVerified) {
+          throw new ConflictError("Bu kişinin e-posta adresi doğrulanmamış. Önce adresini doğrulamalı.");
+        }
         await repos.roles.assign({ userId: target.id, roleCode, storeId });
       }
 

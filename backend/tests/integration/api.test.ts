@@ -6478,6 +6478,16 @@ test("mağaza sahibi çalışan ekler ve çıkarır; yetki aynı oturumda hemen 
   assert.ok((await aday.signIn(email, "CalisanParola1")).ok);
   assert.equal((await aday.get(`/api/stores/${storeId}/products`)).status, 403, "eklenmeden önce erişemez");
 
+  const erken = await owner.post(`/api/stores/${storeId}/members`, { email, roleCode: "STORE_STAFF" });
+  assert.equal(erken.status, 409, "doğrulanmamış adrese yetki verilmez");
+  assert.match(erken.data.message, /doğrulanmamış/);
+  assert.equal((await aday.get(`/api/stores/${storeId}/products`)).status, 403);
+
+  const posta = await app.outbox.waitFor((m) => m.to === email && m.subject.includes("hoş geldiniz"));
+  assert.ok(posta, "kayıt e-postası");
+  const jeton = posta.text.match(/#token=([a-f0-9]{64})/)![1];
+  assert.equal((await anon.post("/api/auth/email/verify", { token: jeton })).status, 200);
+
   const ekle = await owner.post(`/api/stores/${storeId}/members`, { email, roleCode: "STORE_STAFF" });
   assert.equal(ekle.status, 200);
   assert.equal(ekle.data.email, email);

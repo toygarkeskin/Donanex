@@ -80,7 +80,7 @@ onMounted(load);
     />
 
     <AlertBox tone="info" class="mb-6">
-      Çalışan eklemek için kişinin Donanex'te hesabı olmalı. Verdiğiniz yetki <strong>yalnızca bu
+      Çalışan eklemek için kişinin Donanex'te hesabı ve doğrulanmış e-posta adresi olmalı. Verdiğiniz yetki <strong>yalnızca bu
       mağazada</strong> geçerlidir; başka mağazaların verisine erişemez.
     </AlertBox>
 
