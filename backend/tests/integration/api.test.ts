@@ -6080,6 +6080,17 @@ test("satın alma siparişi: satır KDV'si, onay eşiği (farklı kişi), taslak
   assert.equal((await magazaci.post(`${yol}/purchase-orders/${po3.data.id}/send`, {})).status, 400, "tedarikçide e-posta yok, istekte de yok");
   assert.equal((await anon.post(`${yol}/purchase-orders/${po1.data.id}/send`, {})).status, 401);
 
+  // Alıcıyı mağaza seçtiği için gönderim mağaza başına sınırlı (saatte 20).
+  // Sınırlı sunucuda giriş hakkı başka testte tükenmiş olabilir; açık oturum taşınır.
+  const sinirli = new Client(app.limitedBase);
+  Object.assign(sinirli.cookies, magazaci.cookies);
+  sinirli.accessToken = magazaci.accessToken;
+  for (let i = 0; i < 20; i++) {
+    assert.equal((await sinirli.post(`${yol}/purchase-orders/${po1.data.id}/send`, {})).status, 200);
+  }
+  const fazla = await sinirli.post(`${yol}/purchase-orders/${po1.data.id}/send`, {});
+  assert.equal(fazla.status, 429);
+
   // Onay eşiği: 500 TL ve üstü, oluşturandan farklı yetkilinin onayını ister.
   try {
     assert.equal((await anon.put(`${yol}/purchase-order-approval-threshold`, { threshold: "500" })).status, 401);

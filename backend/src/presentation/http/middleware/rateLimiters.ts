@@ -99,6 +99,7 @@ export interface RateLimiters {
   readonly storeApplication: RequestHandler;
   readonly dataExport: RequestHandler;
   readonly mediaUpload: RequestHandler;
+  readonly supplierMail: RequestHandler;
 }
 
 /**
@@ -154,6 +155,11 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
     // Kişisel veri dökümü ağır bir sorgu ve hassas bir dosya: seyrek istenir.
     dataExport: limiter("dataexport", 5, `Çok fazla veri indirme isteği. ${LATER}`),
     // Medya yükleme disk ve işlemci yer: yükleme başına sınır.
-    mediaUpload: limiter("mediaupload", 60, `Çok fazla görsel yüklendi. ${LATER}`)
+    mediaUpload: limiter("mediaupload", 60, `Çok fazla görsel yüklendi. ${LATER}`),
+    // Alıcı adresini mağaza seçer: sınır IP'ye değil mağazaya bağlı, yoksa platform istenmeyen posta aracı olur.
+    supplierMail: limiter("suppliermail", 20, `Bu mağazadan çok fazla sipariş e-postası gönderildi. ${LATER}`, {
+      windowMs: 60 * 60 * 1000,
+      keyGenerator: (req) => String(req.params.storeId)
+    })
   };
 }
