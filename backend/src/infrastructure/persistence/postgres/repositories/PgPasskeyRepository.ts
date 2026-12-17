@@ -69,6 +69,11 @@ export class PgPasskeyRepository implements PasskeyRepository {
     return kayit(rows[0]);
   }
 
+  async removeAllForUser(userId: string): Promise<number> {
+    const { rowCount } = await this.db.query("DELETE FROM webauthn_credentials WHERE user_id = $1", [userId]);
+    return rowCount ?? 0;
+  }
+
   async recordUse(id: string, counter: number, now: Date): Promise<boolean> {
     // Sayaç sıfır kalabilir (birçok platform sayaç tutmuyor); ama asla geri gitmez.
     const { rowCount } = await this.db.query(

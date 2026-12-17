@@ -236,11 +236,16 @@ export function authRoutes({
   });
 
   router.post("/password/reset", limiters.passwordReset, async (req, res) => {
-    await commands.execute(
+    const sonuc = await commands.execute<{ passkeysRemoved: number }>(
       new ResetPasswordCommand({ token: req.body?.token, newPassword: req.body?.password }),
       req.context()
     );
-    res.json({ message: "Parolanız güncellendi. Şimdi giriş yapabilirsiniz." });
+    res.json({
+      message:
+        "Parolanız güncellendi. Şimdi giriş yapabilirsiniz." +
+        (sonuc.passkeysRemoved ? " Güvenliğiniz için hesabınızdaki passkey'ler silindi; gerekirse yenisini ekleyin." : ""),
+      passkeysRemoved: sonuc.passkeysRemoved
+    });
   });
 
   router.post("/email/verify", async (req, res) => {

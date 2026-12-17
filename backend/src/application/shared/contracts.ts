@@ -199,6 +199,8 @@ export interface PasskeyRepository {
   /** Kullanıcının kendi passkey'i değilse false (başkasınınkine dokunulamaz). */
   rename(id: string, userId: string, name: string): Promise<boolean>;
   remove(id: string, userId: string): Promise<PasskeyRecord | null>;
+  /** Hesabın bütün passkey'lerini siler; silinen sayıyı döner. Parola sıfırlamada kullanılır. */
+  removeAllForUser(userId: string): Promise<number>;
   /** Sayaç YALNIZCA ileri gider; eşzamanlı ikinci kullanım güncellemez. */
   recordUse(id: string, counter: number, now: Date): Promise<boolean>;
 }
