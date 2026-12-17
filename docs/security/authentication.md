@@ -200,7 +200,9 @@ günlüklerine ve `Referer` başlığına düşmez. Arayüz jetonu okuduktan son
 İstek ucu, bir e-postanın kayıtlı olup olmadığını **asla** ele vermez: adres kayıtlı olsa da
 olmasa da aynı yanıt döner ve yanıt gönderim işlemini beklemez.
 
-Sıfırlama başarılı olunca kullanıcının tüm oturumları ve yenileme jetonları iptal edilir.
+Sıfırlama başarılı olunca kullanıcının tüm oturumları, yenileme jetonları ve **passkey'leri** silinir: sıfırlama
+hesabın ele geçirildiği varsayımıyla yapılır; aksi halde oturumu ele geçiren biri kendi passkey'ini ekleyip
+parola değişse de girmeye devam ederdi. Mevcut parolayla yapılan değiştirme passkey'lere dokunmaz.
 
 ## Girişte e-posta kodu
 

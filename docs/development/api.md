@@ -124,7 +124,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | `POST /api/auth/sign-in/resend` | `{ challengeId }` — yeni kod; 30 sn aralık, en fazla 5 gönderim (aşılırsa 409) |
 | `POST /api/auth/sign-out` | Oturumu ve yenileme jetonunu sunucuda iptal eder |
 | `POST /api/auth/password/forgot` | Sıfırlama bağlantısı. Adresin kayıtlı olup olmadığını **ele vermez** |
-| `POST /api/auth/password/reset` | `{ token, password }`; tüm oturumları düşürür |
+| `POST /api/auth/password/reset` | `{ token, password }`; tüm oturumları düşürür ve hesabın passkey'lerini siler (`passkeysRemoved`). Parola değiştirme (`PUT /api/me/password`) passkey'lere dokunmaz |
 | `POST /api/auth/email/verify` | E-posta doğrulama |
 
 ## Hesap (giriş gerekir)

@@ -22,9 +22,15 @@ export class ResetPasswordCommand extends Command {
 
 export interface ResetDone {
   readonly reset: true;
+  /** Silinen passkey sayısı: sıfırlama hesabın ele geçirildiği varsayımıyla yapılır. */
+  readonly passkeysRemoved: number;
 }
 
-/** Jeton tek kullanımlıktır; başarıda kullanıcının tüm oturumları sonlanır. */
+/**
+ * Jeton tek kullanımlıktır; başarıda kullanıcının tüm oturumları sonlanır ve passkey'leri silinir:
+ * hesabı ele geçiren biri kendi passkey'ini eklemiş olabilir, parola değişse de girmeye devam ederdi.
+ * (Parolayı kendi isteğiyle değiştirenin passkey'leri kalır; bkz. ChangePassword.)
+ */
 export class ResetPasswordHandler implements Handler<ResetPasswordCommand, ResetDone, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly passwordHasher: PasswordHasher;
@@ -57,7 +63,7 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
     assertPasswordStrength(newPassword);
     const passwordHash = await this.passwordHasher.hash(newPassword as string);
 
-    const { userId, email } = await this.unitOfWork.run(async (repos) => {
+    const { userId, email, passkeysRemoved } = await this.unitOfWork.run(async (repos) => {
       const claimed = await repos.verificationTokens.consume(
         "password_reset",
         this.opaqueTokens.hash(token as string),
@@ -69,21 +75,23 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
       await repos.authSessions.revokeAllForUser(claimed.userId);
       await repos.oauth.revokeRefreshTokensForUser(claimed.userId);
       await repos.loginChallenges.revokeTrustedDevices(claimed.userId);
+      const passkeysRemoved = await repos.passkeys.removeAllForUser(claimed.userId);
       await repos.audit.record({
         actorId: claimed.userId,
         action: "user.password_reset",
         resourceType: "user",
         resourceId: claimed.userId,
+        metadata: { passkeysRemoved },
         context
       });
       const user = await repos.users.findById(claimed.userId);
-      return { userId: claimed.userId as string, email: user?.email as string | undefined };
+      return { userId: claimed.userId as string, email: user?.email as string | undefined, passkeysRemoved };
     });
 
     await this.cache.delete(`policy:${userId}`);
     await clearCodeAttempts(this.cache, userId);
     // Parolasını sıfırlayan sahibi, başkasının tetiklediği beklemeye takılmasın.
     if (email) await clearSignInAttempts(this.cache, this.opaqueTokens.hash(email.toLowerCase()));
-    return { reset: true };
+    return { reset: true, passkeysRemoved };
   }
 }

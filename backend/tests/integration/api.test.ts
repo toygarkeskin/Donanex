@@ -1417,6 +1417,30 @@ test("passkey güvenliği: yanlış site, sayaç geri gidişi, doğrulamasız ci
   assert.ok(JSON.stringify(yabanci.data).includes("bu sitede kayıtlı değil"), JSON.stringify(yabanci.data));
 });
 
+test("parola sıfırlama passkey'leri siler; passkey'le giriş artık olmaz, parola değiştirme silmez", opts, async () => {
+  const { istemci, email, cihaz } = await passkeyliKullanici();
+  assert.equal(((await istemci.get("/api/me/passkeys")).data.items as Row[]).length, 1);
+
+  // Mevcut parolayla değiştirme: passkey kalır.
+  assert.equal((await istemci.put("/api/me/password", { currentPassword: "PasskeyTest2026", newPassword: "PasskeyTest2027" })).status, 200);
+  // Değiştirme eski oturumları düşürür; yeni oturumla bakılır.
+  const yeniOturum = new Client(app.base);
+  assert.ok((await yeniOturum.signIn(email, "PasskeyTest2027")).ok);
+  assert.equal(((await yeniOturum.get("/api/me/passkeys")).data.items as Row[]).length, 1, "değiştirme passkey'e dokunmaz");
+
+  // E-postayla sıfırlama: passkey silinir ve kullanıcıya söylenir.
+  await new Client(app.base).post("/api/auth/password/forgot", { email });
+  const mail = await app.outbox.waitFor((m) => m.to === email && m.subject.includes("sıfırlama"));
+  const token = mail!.text.match(/#token=([a-f0-9]{64})/)![1];
+  const sifirla = await new Client(app.base).post("/api/auth/password/reset", { token, password: "PasskeyYeni2028" });
+  assert.equal(sifirla.status, 200, JSON.stringify(sifirla.data));
+  assert.equal(sifirla.data.passkeysRemoved, 1);
+  assert.match(sifirla.data.message, /passkey/);
+
+  assert.equal((await passkeyIleGir(cihaz, { sayac: 50 })).sonuc.status, 401, "silinen passkey'le giriş olmaz");
+  assert.ok((await new Client(app.base).signIn(email, "PasskeyYeni2028")).ok, "yeni parolayla giriş olur");
+});
+
 /* ---------------------------------------------------- güvenlik merkezi */
 
 test("güvenlik merkezi: oturumlar, uzaktan kapatma (erişim jetonu hemen düşer), puan, olaylar", opts, async () => {
