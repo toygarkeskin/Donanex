@@ -117,7 +117,7 @@ onMounted(yukle);
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="hesap-izgara space-y-6">
     <PageHeader title="Güvenlik" description="Hesabınızın güvenlik durumu, açık oturumlarınız ve giriş yöntemleriniz." />
 
     <AlertBox v-if="hata" tone="error">{{ hata }}</AlertBox>

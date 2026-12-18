@@ -189,6 +189,51 @@
 }
 
 /*
+ * Panel yerleşimi (yönetim ve mağaza). Koyu lacivert menü, karşılama bandı ve
+ * alt gezinme iki temada da aynıdır; jetonlar yalnızca bu bölgede değişir.
+ */
+.panel-dock.gece {
+  --color-surface: #17223a;
+  --color-ink-50: #1f2c48;
+  --color-ink-100: #243152;
+  --color-ink-200: #2c3a5c;
+  --color-brand-50: #2a3f6e;
+  --color-brand-700: #ffffff;
+}
+
+/*
+ * Formlar tüm genişliği kullanır: geniş ekranda alanlar iki sütuna dizilir,
+ * ".tam" işaretli satırlar iki sütunu da kaplar.
+ */
+.form-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 80rem) {
+  .form-izgara {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-izgara > .tam {
+    grid-column: 1 / -1;
+  }
+  /* Hesap sayfaları panelde açılınca kartlar yan yana durur; vitrindeki hesabım aynı kalır. */
+  .panel .hesap-izgara {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .panel .hesap-izgara > * {
+    margin: 0;
+  }
+  .panel .hesap-izgara > :is(header, nav) {
+    grid-column: 1 / -1;
+  }
+}
+
+/*
  * Koyu tema.
  *
  * Bileşenler ham renk kodu kullanmadığı için tema değişimi yalnızca

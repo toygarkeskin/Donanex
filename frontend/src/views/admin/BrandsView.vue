@@ -105,8 +105,8 @@ onMounted(load);
       </template>
     </PageHeader>
 
-    <form v-if="editing" class="card mt-4 max-w-2xl space-y-4 p-5" @submit.prevent="kaydet">
-      <h2 class="text-base font-semibold text-ink-900">
+    <form v-if="editing" class="card form-izgara mt-4 p-5" @submit.prevent="kaydet">
+      <h2 class="tam text-base font-semibold text-ink-900">
         {{ editing === "yeni" ? "Yeni marka" : `${editing.name} düzenle` }}
       </h2>
       <FormField id="marka-ad" label="Marka adı" required>
@@ -139,7 +139,7 @@ onMounted(load);
           Resmî marka sayfası olarak onaylandı
         </label>
       </div>
-      <div class="flex gap-2">
+      <div class="tam flex gap-2">
         <button type="submit" class="btn-primary" :disabled="saving || uploading">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="editing = null">Vazgeç</button>
       </div>

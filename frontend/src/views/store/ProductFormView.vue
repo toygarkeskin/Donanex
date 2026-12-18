@@ -281,7 +281,7 @@ watch(
 </script>
 
 <template>
-  <div class="max-w-3xl">
+  <div>
     <PageHeader :title="isEdit ? 'Ürünü düzenle' : 'Yeni ürün'">
       <template #actions>
         <RouterLink :to="{ name: 'store-products', params: magazaParams }" class="btn-secondary">
@@ -294,7 +294,8 @@ watch(
 
     <YuklemeHatasi v-if="yuklemeHatasi" :mesaj="yuklemeHatasi" class="mb-6" @tekrar="tekrarYukle" />
 
-    <form v-if="formAcik" class="card space-y-4 p-5" @submit.prevent="submit">
+    <form v-if="formAcik" class="card form-izgara p-5" @submit.prevent="submit">
+      <div class="space-y-4">
       <FormField id="name" label="Ürün adı" required>
         <input id="name" v-model="form.name" type="text" class="field" required maxlength="250" />
       </FormField>
@@ -315,6 +316,8 @@ watch(
         </FormField>
       </div>
 
+      </div>
+      <div class="space-y-4">
       <FormField id="gorselDosya" label="Kapak görseli" hint="PNG, JPEG ya da WebP — en fazla 2 MB.">
         <div class="flex flex-wrap items-center gap-3">
           <input
@@ -384,7 +387,8 @@ watch(
         </li>
       </ul>
 
-      <div class="grid gap-4 sm:grid-cols-2">
+      </div>
+      <div class="tam grid gap-4 sm:grid-cols-3">
         <FormField id="categoryId" label="Kategori">
           <select id="categoryId" v-model="form.categoryId" class="field">
             <option value="">Seçilmedi</option>
@@ -476,7 +480,7 @@ watch(
         </FormField>
       </div>
 
-      <div class="flex gap-2 pt-2">
+      <div class="tam flex gap-2 pt-2">
         <button type="submit" class="btn-primary" :disabled="saving">
           {{ saving ? "Kaydediliyor…" : isEdit ? "Değişiklikleri kaydet" : "Ürünü oluştur" }}
         </button>
@@ -486,6 +490,7 @@ watch(
       </div>
     </form>
 
+    <div class="mt-6 grid items-start gap-6 xl:grid-cols-2">
     <VaryantYonetimi
       v-if="isEdit && formAcik && storeId"
       :key="`v-${route.params.productId}`"
@@ -493,10 +498,10 @@ watch(
       :store-slug="magazaParams.storeSlug"
       :product-id="String(route.params.productId)"
       :product-name="form.name"
-      class="mt-6"
     />
-    <StokGecmisi v-if="isEdit && formAcik && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
-    <FiyatGecmisi v-if="isEdit && formAcik && storeId" :key="`f-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
-    <AlisFiyatiGecmisi v-if="isEdit && formAcik && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" class="mt-6" />
+    <StokGecmisi v-if="isEdit && formAcik && storeId" :key="`s-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" />
+    <FiyatGecmisi v-if="isEdit && formAcik && storeId" :key="`f-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" />
+    <AlisFiyatiGecmisi v-if="isEdit && formAcik && storeId" :key="`a-${route.params.productId}`" :store-id="storeId" :product-id="String(route.params.productId)" />
+    </div>
   </div>
 </template>
