@@ -73,7 +73,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="max-w-4xl">
+  <div>
     <PageHeader
       title="Çalışanlar"
       description="Mağazanızda ürün ve sipariş yönetebilecek kişiler."

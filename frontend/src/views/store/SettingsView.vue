@@ -102,7 +102,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="max-w-2xl">
+  <div>
     <PageHeader title="Mağaza ayarları" description="Müşterilerin gördüğü bilgiler." />
 
     <LoadingBlock v-if="loading" :rows="3" />
@@ -127,6 +127,7 @@ onMounted(load);
         Ürünleriniz vitrinde görünmüyor. Ayrıntı için destek ekibiyle iletişime geçin.
       </AlertBox>
 
+      <div class="grid items-start gap-6 xl:grid-cols-2">
       <form class="card space-y-4 p-5" @submit.prevent="save">
         <FormField id="name" label="Mağaza adı" required>
           <input id="name" v-model="form.name" type="text" class="field" required maxlength="120" />
@@ -150,7 +151,7 @@ onMounted(load);
         </button>
       </form>
 
-      <section class="card mt-6 space-y-4 p-5" aria-labelledby="payout-title">
+      <section class="card space-y-4 p-5" aria-labelledby="payout-title">
         <div>
           <h2 id="payout-title" class="text-lg font-semibold text-ink-900">Ödeme hesabı (iyzico)</h2>
           <p class="text-sm text-ink-500">
@@ -260,6 +261,7 @@ onMounted(load);
           </button>
         </form>
       </section>
+      </div>
     </template>
   </div>
 </template>

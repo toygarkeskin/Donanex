@@ -81,7 +81,8 @@ onMounted(load);
     <PageHeader title="Bakım modu" description="Açıkken ziyaretçiler gezebilir ama sepet ve sipariş geçici olarak kapanır." />
     <LoadingBlock v-if="loading" :rows="3" />
     <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
-    <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="gonder">
+    <form v-else class="card form-izgara mt-4 p-5" @submit.prevent="gonder">
+      <div class="space-y-5">
       <p class="text-sm text-ink-600">
         Durum: <strong>{{ form.acik ? "Bakım AÇIK" : "Kapalı" }}</strong>
         <span v-if="kayitVar"> · sürüm {{ form.version }}</span>
@@ -95,6 +96,7 @@ onMounted(load);
         Bakım modunu aç
       </label>
       <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
+      </div>
       <div v-if="gecmis.length">
         <h3 class="text-sm font-semibold text-ink-900">Geçmiş</h3>
         <ul class="mt-2 divide-y divide-ink-200 text-sm text-ink-600">

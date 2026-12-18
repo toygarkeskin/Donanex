@@ -213,7 +213,7 @@ async function cihazlariUnut() {
 </script>
 
 <template>
-  <div class="space-y-6">
+  <div class="hesap-izgara space-y-6">
     <PageHeader title="Ayarlar" description="Hesap bilgileriniz, bildirim tercihleri, parola ve iki adımlı doğrulama." />
 
     <!-- Bölümlere atlama: telefonda uzun sayfada aranan ayarı bulmak için. -->

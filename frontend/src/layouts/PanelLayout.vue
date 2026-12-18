@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import { RouterLink, RouterView, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import { useMagaza } from "../lib/magaza";
@@ -201,6 +201,18 @@ const bolumler = computed(() => {
   return gruplar;
 });
 
+/* Bulunulan sayfa: üst çubuktaki konum ve sayfa başlığının üst etiketi. */
+const konum = computed(() => bolumler.value.flatMap((b) => b.baglantilar).find(aktifMi) ?? null);
+provide("panelBolumu", computed(() => konum.value?.grup ?? ""));
+
+/* Telefonda başparmakla erişilen dört sayfa; gerisi menüde. */
+const hizliAdlar = computed(() =>
+  isAdminPanel.value
+    ? ["admin-dashboard", "admin-orders", "admin-stores", "admin-tickets"]
+    : ["store-dashboard", "store-orders", "store-products", "store-tickets"]
+);
+const hizliBaglantilar = computed(() => hizliAdlar.value.map((ad) => links.value.find((l) => l.name === ad)).filter(Boolean));
+
 onMounted(() => {
   sayilariYukle();
   document.addEventListener("click", disaridaTiklandi);
@@ -230,18 +242,19 @@ async function signOut() {
 </script>
 
 <template>
-  <div class="flex min-h-screen bg-ink-50">
+  <div class="panel flex min-h-screen bg-ink-50">
     <!--
       Kenar menü temayı izler (açıkta beyaz, koyuda koyu); seçili satır soluk marka
       zemini ve soldaki şeritle belli olur. Geniş ekranda simgelere daraltılabilir.
     -->
     <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col border-r border-ink-200 bg-surface transition-[transform,width,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
-      :class="[sidebarOpen ? 'translate-x-0 shadow-2xl' : '', dar ? 'lg:w-[4.75rem]' : '']"
+      class="fixed inset-y-0 left-0 z-40 w-64 -translate-x-full transition-[transform,width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:py-2 lg:pl-2"
+      :class="[sidebarOpen ? 'translate-x-0 shadow-2xl' : '', dar ? 'lg:w-[5.25rem]' : '']"
     >
+      <div class="panel-dock gece flex h-full flex-col overflow-hidden bg-surface lg:rounded-3xl">
       <RouterLink
         :to="{ name: 'home' }"
-        class="flex h-16 shrink-0 items-center gap-3 border-b border-ink-200 px-5"
+        class="flex h-[72px] shrink-0 items-center gap-3 px-5"
         :class="dar ? 'lg:justify-center lg:px-0' : ''"
         aria-label="Donanex ana sayfa"
       >
@@ -254,7 +267,7 @@ async function signOut() {
 
       <nav class="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-3" aria-label="Panel menüsü">
         <div v-for="(bolum, i) in bolumler" :key="bolum.ad" :class="i ? 'mt-4' : ''">
-          <p class="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400" :class="dar ? 'lg:hidden' : ''">
+          <p class="flex items-center gap-2 px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-ink-400 after:h-px after:flex-1 after:bg-ink-200" :class="dar ? 'lg:hidden' : ''">
             {{ bolum.ad }}
           </p>
           <hr v-if="dar && i" class="mb-3 hidden border-ink-200 lg:block" />
@@ -272,9 +285,9 @@ async function signOut() {
             exact-active-class=""
             @click="sidebarOpen = false"
           >
-            <span v-if="aktifMi(link)" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-brand-600" aria-hidden="true" />
             <AppIcon :name="link.icon" :size="18" />
             <span class="flex-1 truncate" :class="dar ? 'lg:sr-only' : ''">{{ link.label }}</span>
+            <span v-if="aktifMi(link) && !sayilar[link.name]" class="size-1.5 shrink-0 rounded-full bg-amber-400" :class="dar ? 'lg:hidden' : ''" aria-hidden="true" />
             <span
               v-if="sayilar[link.name]"
               class="min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white"
@@ -329,6 +342,7 @@ async function signOut() {
           <AppIcon :name="dar ? 'sag' : 'sol'" :size="17" /> <span :class="dar ? 'sr-only' : ''">Menüyü daralt</span>
         </button>
       </div>
+      </div>
     </aside>
 
     <div v-if="sidebarOpen" class="perde-giris fixed inset-0 z-30 bg-night/50 backdrop-blur-sm lg:hidden" @click="sidebarOpen = false" />
@@ -343,7 +357,7 @@ async function signOut() {
         bildirim paneli telefonda BU başlığa göre konumlanıyor.
       -->
       <header
-        class="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-ink-200 bg-surface/80 px-4 backdrop-blur-xl lg:px-6"
+        class="sticky top-0 z-20 flex h-[72px] shrink-0 items-center gap-3 bg-ink-50/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8 2xl:px-10"
       >
         <button
           type="button"
@@ -353,6 +367,11 @@ async function signOut() {
         >
           <AppIcon name="menu" />
         </button>
+
+        <p v-if="konum" class="hidden w-56 min-w-0 shrink-0 xl:block">
+          <span class="block text-[10px] font-bold uppercase tracking-widest text-ink-400">{{ konum.grup }}</span>
+          <span class="block truncate text-[15px] font-semibold text-ink-900">{{ konum.label }}</span>
+        </p>
 
         <PanelArama :ogeler="aramaOgeleri" />
 
@@ -376,7 +395,7 @@ async function signOut() {
           <div ref="hesapKutusu" class="relative">
             <button
               type="button"
-              class="flex items-center gap-2 rounded-lg p-1 pr-2 hover:bg-ink-100"
+              class="flex items-center gap-2 rounded-full border border-ink-200 bg-surface p-1 pr-2 hover:border-brand-600/50"
               :aria-expanded="hesapAcik"
               aria-label="Hesap menüsü"
               @click="hesapAcik = !hesapAcik"
@@ -429,9 +448,40 @@ async function signOut() {
            tarayıcının geri tuşu kalıyordu. -->
       <GeriTusu />
 
-      <main class="mx-auto w-full min-w-0 max-w-[1500px] flex-1 p-4 lg:p-8">
+      <main class="mx-auto w-full min-w-0 max-w-[2400px] flex-1 px-4 pb-8 pt-3 sm:px-6 lg:px-8 2xl:px-10">
         <RouterView />
       </main>
+
+      <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-ink-200 px-4 pb-24 pt-4 text-xs text-ink-500 sm:px-6 lg:px-8 lg:pb-4 2xl:px-10">
+        <span class="flex items-center gap-2 font-semibold text-ink-900"><BrandLogo :size="20" :with-text="false" /> Donanex</span>
+        <span>{{ title }}</span>
+      </footer>
     </div>
+
+    <nav
+      aria-label="Hızlı gezinme"
+      class="panel-dock gece fixed inset-x-3 bottom-3 z-20 flex items-stretch rounded-3xl bg-surface p-1.5 shadow-2xl lg:hidden"
+    >
+      <RouterLink
+        v-for="link in hizliBaglantilar"
+        :key="link.name"
+        :to="{ name: link.name, params: link.params }"
+        class="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-semibold"
+        :class="aktifMi(link) ? 'bg-brand-50 text-brand-700' : 'text-ink-500'"
+        active-class=""
+        exact-active-class=""
+      >
+        <AppIcon :name="link.icon" :size="18" />
+        <span class="max-w-full truncate px-1">{{ link.label }}</span>
+      </RouterLink>
+      <button
+        type="button"
+        class="flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[10px] font-semibold text-ink-500"
+        @click.stop="sidebarOpen = true"
+      >
+        <AppIcon name="menu" :size="18" />
+        <span>Daha</span>
+      </button>
+    </nav>
   </div>
 </template>

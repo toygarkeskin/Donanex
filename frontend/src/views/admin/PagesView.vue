@@ -157,7 +157,7 @@ onMounted(load);
       </template>
     </PageHeader>
 
-    <form v-if="yeniAcik && !editing" class="card mt-4 flex max-w-3xl flex-wrap items-end gap-3 p-5" @submit.prevent="yeniSayfa">
+    <form v-if="yeniAcik && !editing" class="card mt-4 flex flex-wrap items-end gap-3 p-5" @submit.prevent="yeniSayfa">
       <FormField
         id="sy-yeni"
         label="Sayfa adresi"
@@ -174,10 +174,10 @@ onMounted(load);
       <button type="button" class="btn-secondary" @click="yeniAcik = false">Vazgeç</button>
     </form>
 
-    <form v-if="editing" class="card mt-4 max-w-3xl space-y-4 p-5" @submit.prevent="kaydet">
-      <h2 class="text-base font-semibold text-ink-900">{{ varsayilanBaslik(editing.slug) }}</h2>
-      <p class="text-xs text-ink-500">Adres: {{ editing.ozel ? "/sayfa/" : "/" }}{{ editing.slug }} (değişmez)</p>
-      <AlertBox v-if="editing.ornek" tone="warn">
+    <form v-if="editing" class="card form-izgara mt-4 p-5" @submit.prevent="kaydet">
+      <h2 class="tam text-base font-semibold text-ink-900">{{ varsayilanBaslik(editing.slug) }}</h2>
+      <p class="tam text-xs text-ink-500">Adres: {{ editing.ozel ? "/sayfa/" : "/" }}{{ editing.slug }} (değişmez)</p>
+      <AlertBox v-if="editing.ornek" tone="warn" class="tam">
         Koddaki varsayılan metin örnektir. Hukuki sayfalarda (KVKK, gizlilik, çerez, mesafeli satış, iptal-iade) gerçek
         şirket bilgilerini ve hukuki metni sorumlu kişi girmelidir; yayınlamadan önce hukuk danışmanından geçirin.
       </AlertBox>
@@ -187,7 +187,7 @@ onMounted(load);
       <FormField id="sy-acik" label="Kısa açıklama" hint="Arama sonuçlarında ve sekme açıklamasında görünür. En fazla 300 karakter.">
         <textarea id="sy-acik" v-model="form.description" class="field" rows="2" maxlength="300" />
       </FormField>
-      <fieldset v-if="sssListe" class="space-y-3">
+      <fieldset v-if="sssListe" class="tam space-y-3">
         <legend class="text-sm font-semibold text-ink-900">Sorular ve cevaplar</legend>
         <p class="text-xs text-ink-500">
           Sıra, listedeki sıradır. Cevapta boş satır yeni paragraf, “- ” ile başlayan satır madde olur. HTML yazılamaz.
@@ -206,6 +206,7 @@ onMounted(load);
       </fieldset>
       <FormField
         v-else
+        class="tam"
         id="sy-metin"
         label="Sayfa metni"
         hint="Boş satır yeni paragraf açar. “## ” ile başlayan satır ara başlık, “- ” ile başlayan satırlar madde olur. HTML yazılamaz."
@@ -223,12 +224,12 @@ onMounted(load);
           <option value="published">Yayında</option>
         </select>
       </FormField>
-      <div class="flex gap-2">
+      <div class="tam flex gap-2">
         <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="editing = null">Vazgeç</button>
       </div>
 
-      <div v-if="gecmis.length">
+      <div v-if="gecmis.length" class="tam">
         <h3 class="text-sm font-semibold text-ink-900">Sürüm geçmişi</h3>
         <ul class="mt-2 divide-y divide-ink-200 text-sm">
           <li v-for="r in gecmis" :key="r.version" class="flex items-center justify-between gap-3 py-2">

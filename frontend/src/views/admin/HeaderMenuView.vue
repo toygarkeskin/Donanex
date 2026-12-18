@@ -81,15 +81,16 @@ onMounted(load);
     <PageHeader title="Üst menü" description="Sitenin üstündeki ve telefondaki açılır menünün bağlantıları." />
     <LoadingBlock v-if="loading" :rows="4" />
     <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
-    <form v-else class="card mt-4 max-w-3xl space-y-5 p-5" @submit.prevent="kaydet">
-      <p class="text-sm text-ink-600">
+    <form v-else class="card form-izgara mt-4 p-5" @submit.prevent="kaydet">
+      <p class="tam text-sm text-ink-600">
         Durum: <strong>{{ DURUM[kayitVar ? form.status : "default"] }}</strong>
         <span v-if="kayitVar"> · sürüm {{ form.version }}</span>
       </p>
-      <AlertBox tone="info">
+      <AlertBox tone="info" class="tam">
         Yalnız site içi yol yazılır (<code>/urunler</code>, <code>/magazalar</code>). En fazla 8 bağlantı, en az 1.
         Var olmayan bir yol yazarsanız ziyaretçi “sayfa bulunamadı” görür; yayınlamadan önce vitrinde deneyin.
       </AlertBox>
+      <div class="space-y-3">
       <div v-for="(l, i) in form.links" :key="i" class="grid gap-2 sm:grid-cols-[1fr_1.2fr_8rem_auto]">
         <input v-model="l.label" class="field" maxlength="40" placeholder="Etiket" :aria-label="`Etiket ${i + 1}`" required />
         <input v-model="l.href" class="field font-mono text-sm" maxlength="300" placeholder="/urunler" :aria-label="`Adres ${i + 1}`" required />
@@ -105,6 +106,8 @@ onMounted(load);
       <button v-if="form.links.length < 8" type="button" class="btn-secondary" @click="form.links.push({ label: '', href: '/', icon: 'urunler' })">
         Bağlantı ekle
       </button>
+      </div>
+      <div class="space-y-5">
       <FormField id="mn-durum" label="Durum" hint="Taslakta vitrin koddaki varsayılan menüyü göstermeye devam eder.">
         <select id="mn-durum" v-model="form.status" class="field">
           <option value="draft">Taslak</option>
@@ -123,6 +126,7 @@ onMounted(load);
             <button type="button" class="btn-ghost" @click="form.links = kopya(r.data.links)">Forma yükle</button>
           </li>
         </ul>
+      </div>
       </div>
     </form>
   </div>

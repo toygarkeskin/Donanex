@@ -27,15 +27,15 @@ const basHarfler = computed(() =>
 </script>
 
 <template>
-  <section class="card relative mb-5 flex flex-wrap items-center gap-4 overflow-hidden p-5 sm:p-6">
+  <section class="panel-dock gece relative mb-4 flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-surface p-5 sm:p-8">
     <!-- Sağ köşedeki marka mavisi ışıma; yalnızca süs. -->
-    <div class="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full bg-brand-500/15 blur-3xl" aria-hidden="true" />
+    <div class="pointer-events-none absolute -right-16 -top-24 size-80 rounded-full bg-brand-500/30 blur-3xl" aria-hidden="true" />
     <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-lg font-semibold text-white" aria-hidden="true">
       {{ basHarfler }}
     </span>
     <div class="min-w-0 flex-1">
       <p class="text-sm text-ink-500">{{ selam }},</p>
-      <h1 class="truncate text-xl font-semibold tracking-[-0.022em] text-ink-900 sm:text-2xl">{{ auth.displayName }}</h1>
+      <h1 class="truncate text-2xl font-semibold tracking-[-0.022em] text-ink-900 sm:text-4xl">{{ auth.displayName }}</h1>
       <p v-if="baglam" class="truncate text-sm text-ink-500">{{ baglam }}</p>
     </div>
     <div class="relative flex flex-wrap gap-2"><slot /></div>

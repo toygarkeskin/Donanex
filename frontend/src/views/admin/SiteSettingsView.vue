@@ -114,12 +114,12 @@ onMounted(load);
     <PageHeader title="Footer" description="Alt bilgi bağlantıları, güven şeridi, iletişim ve sosyal medya." />
     <LoadingBlock v-if="loading" :rows="6" />
     <YuklemeHatasi v-else-if="yuklemeHatasi" :mesaj="yuklemeHatasi" @tekrar="load" />
-    <form v-else class="card mt-4 max-w-3xl space-y-6 p-5" @submit.prevent="kaydet">
-      <p class="text-sm text-ink-600">
+    <form v-else class="card form-izgara mt-4 p-5" @submit.prevent="kaydet">
+      <p class="tam text-sm text-ink-600">
         Durum: <strong>{{ DURUM[kayitVar ? form.status : "default"] }}</strong>
         <span v-if="kayitVar"> · sürüm {{ form.version }}</span>
       </p>
-      <AlertBox tone="info">
+      <AlertBox tone="info" class="tam">
         Bağlantı olarak site içi yol (<code>/urunler</code>) ya da {{ "instagram.com, facebook.com, x.com, youtube.com, linkedin.com, tiktok.com" }}
         gibi izinli sitelerde <code>https://</code> adresi yazılabilir. Taslakta ve kayıt yokken vitrin koddaki varsayılanı gösterir.
       </AlertBox>
@@ -196,12 +196,12 @@ onMounted(load);
           <option value="published">Yayında</option>
         </select>
       </FormField>
-      <div class="flex flex-wrap gap-2">
+      <div class="tam flex flex-wrap gap-2">
         <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="varsayilanaDon">Varsayılan değerleri yükle</button>
       </div>
 
-      <div v-if="gecmis.length">
+      <div v-if="gecmis.length" class="tam">
         <h3 class="text-sm font-semibold text-ink-900">Sürüm geçmişi</h3>
         <ul class="mt-2 divide-y divide-ink-200 text-sm">
           <li v-for="r in gecmis" :key="r.version" class="flex items-center justify-between gap-3 py-2">

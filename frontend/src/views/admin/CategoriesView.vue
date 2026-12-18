@@ -148,9 +148,9 @@ onMounted(load);
       </template>
     </PageHeader>
 
-    <form v-if="editing" class="card mt-4 max-w-2xl space-y-4 p-5" @submit.prevent="kaydet">
-      <h2 class="text-base font-semibold text-ink-900">{{ editing === "yeni" ? "Yeni kategori" : `${editing.name} düzenle` }}</h2>
-      <p v-if="editing !== 'yeni'" class="text-xs text-ink-500">Adres: /urunler?kategori={{ editing.slug }} (değişmez)</p>
+    <form v-if="editing" class="card form-izgara mt-4 p-5" @submit.prevent="kaydet">
+      <h2 class="tam text-base font-semibold text-ink-900">{{ editing === "yeni" ? "Yeni kategori" : `${editing.name} düzenle` }}</h2>
+      <p v-if="editing !== 'yeni'" class="tam text-xs text-ink-500">Adres: /urunler?kategori={{ editing.slug }} (değişmez)</p>
       <FormField id="kat-ad" label="Kategori adı" required>
         <input id="kat-ad" v-model="form.name" class="field" maxlength="120" required />
       </FormField>
@@ -192,7 +192,7 @@ onMounted(load);
       <FormField id="kat-seo-a" label="SEO açıklaması" hint="En fazla 160 karakter. Boşsa kategori açıklaması kullanılır.">
         <textarea id="kat-seo-a" v-model="form.seoDescription" class="field" rows="2" maxlength="160" />
       </FormField>
-      <div class="flex gap-2">
+      <div class="tam flex gap-2">
         <button type="submit" class="btn-primary" :disabled="saving || uploading">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="editing = null">Vazgeç</button>
       </div>

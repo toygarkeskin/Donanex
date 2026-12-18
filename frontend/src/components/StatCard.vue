@@ -44,6 +44,13 @@ const simgeTonlari = {
   bad: "bg-red-50 text-red-600"
 };
 
+const cizgiTonlari = {
+  neutral: "bg-brand-600",
+  good: "bg-emerald-500",
+  warn: "bg-amber-500",
+  bad: "bg-red-500"
+};
+
 const yukseliyor = computed(() => (props.trend ?? 0) >= 0);
 
 /** "+%12" / "-%8"; sıfır değişimde işaret yok. */
@@ -59,33 +66,25 @@ const trendMetni = computed(() => {
     v-reveal
     :is="to ? RouterLink : 'article'"
     :to="to || undefined"
-    class="card min-w-0 p-3.5 sm:p-5"
+    class="card relative min-w-0 p-3.5 sm:p-5"
     :class="to ? 'card-link block' : ''"
   >
-    <div class="flex items-start gap-2">
-      <div class="min-w-0 flex-1">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-ink-500">{{ label }}</p>
-        <!--
-          Telefonda kutular ikişerli diziliyor, yani genişlik yarıya iniyor.
-          Sayı orada text-2xl kalsaydı uzun tutarlar ("₺268.399,00") kutuyu
-          esnetiyordu; bu yüzden telefonda bir ölçü küçük ve break-words açık.
-        -->
-        <p class="mt-1.5 break-words text-xl font-semibold tracking-[-0.022em] tabular-nums sm:mt-2 sm:text-2xl 2xl:text-3xl" :class="tones[tone] || tones.neutral">
-          {{ value }}
-        </p>
-      </div>
-
-      <!-- Simge telefonda GİZLİ: 160px genişliğindeki kutuda sayının yerini
-           yiyordu ve etiket zaten aynı şeyi söylüyor. -->
+    <div class="flex items-center gap-2.5">
+      <!-- Simge telefonda GİZLİ: dar kutuda etiket zaten aynı şeyi söylüyor. -->
       <span
         v-if="icon"
-        class="hidden size-10 shrink-0 items-center justify-center rounded-xl sm:flex"
+        class="hidden size-9 shrink-0 items-center justify-center rounded-xl sm:flex"
         :class="simgeTonlari[tone] || simgeTonlari.neutral"
         aria-hidden="true"
       >
-        <AppIcon :name="icon" :size="18" />
+        <AppIcon :name="icon" :size="17" />
       </span>
+      <p class="min-w-0 flex-1 text-[11px] font-bold uppercase tracking-wider text-ink-500">{{ label }}</p>
     </div>
+    <!-- Telefonda kutular ikişerli; uzun tutarlar kutuyu esnetmesin. -->
+    <p class="mt-2 break-words text-xl font-semibold tracking-[-0.022em] tabular-nums sm:mt-3 sm:text-3xl" :class="tones[tone] || tones.neutral">
+      {{ value }}
+    </p>
 
     <div v-if="trendMetni || hint" class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
       <span
@@ -98,5 +97,6 @@ const trendMetni = computed(() => {
       <span v-if="trendHint" class="text-[11px] text-ink-400">{{ trendHint }}</span>
       <span v-if="hint" class="text-xs text-ink-500">{{ hint }}</span>
     </div>
+    <span class="absolute bottom-0 left-5 h-1 w-12 rounded-t-full" :class="cizgiTonlari[tone] || cizgiTonlari.neutral" aria-hidden="true" />
   </component>
 </template>
