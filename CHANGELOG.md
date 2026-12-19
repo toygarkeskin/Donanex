@@ -5,6 +5,18 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+## [1.0.0] - 2026-12-19
+
+### Güvenlik
+- Giriş sonrası dönüş adresindeki açık yönlendirme kapatıldı.
+- Mağazaya çalışan eklemek için doğrulanmış e-posta gerekir.
+- Giriş kodu denemesine hesap başına, sipariş e-postasına mağaza başına saatlik sınır kondu.
+- Parola sıfırlama hesabın passkey'lerini de siler.
+
+### Değişti
+- Yönetim ve mağaza panelleri yeni düzene geçti.
+- Bağımlılıklar ve GitHub Actions güncellendi.
+
 ### Eklendi
 - Gerçek SMTP sağlayıcısı için üretim ayarları ve belgesi (`docs/operations/email.md`); üretimde Mailpit başlatılmaz.
 - Ürünler sayfasında öne çıkanlar kaydırıcısı ve görsel kategori karoları.
@@ -80,5 +92,6 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - 330 test (birim, mimari, gerçek veritabanıyla uçtan uca); CI ve CodeQL.
 - Mobil uygulama: [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil).
 
-[Yayınlanmamış]: https://github.com/toygarkeskin/Donanex/compare/v0.1.0...HEAD
+[Yayınlanmamış]: https://github.com/toygarkeskin/Donanex/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/toygarkeskin/Donanex/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/toygarkeskin/Donanex/releases/tag/v0.1.0
