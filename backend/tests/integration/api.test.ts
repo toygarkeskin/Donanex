@@ -992,6 +992,11 @@ test("yenileme jetonu döner ve tekrar kullanımı oturumu kapatır", opts, asyn
   assert.ok(refreshed.data.access_token);
   assert.notEqual(client.cookies.dnx_rt, stolen, "yenileme jetonu döndürülür");
 
+  const digerCihaz = new Client(app.base);
+  assert.ok((await digerCihaz.signIn("ahmet@donanex.test", DEMO_PASSWORD)).ok);
+  client.accessToken = refreshed.data.access_token;
+  assert.equal((await client.get("/api/me")).status, 200);
+
   // Çalınan eski jeton kullanılırsa tüm zincir iptal edilir.
   const thief = new Client(app.base);
   const reuse = await thief.form("/oauth/token", {
@@ -1000,6 +1005,8 @@ test("yenileme jetonu döner ve tekrar kullanımı oturumu kapatır", opts, asyn
     refresh_token: stolen
   });
   assert.equal(reuse.status, 401);
+  assert.equal((await client.get("/api/me")).status, 401, "o oturumun erişim jetonu da hemen düşer");
+  assert.equal((await digerCihaz.get("/api/me")).status, 200, "diğer cihazın oturumu açık kalır");
 
   const afterReuse = await client.form("/oauth/token", { grant_type: "refresh_token", client_id: "donanex-web" });
   assert.equal(afterReuse.status, 401, "hırsızlık tespit edilince aile iptal edilir");

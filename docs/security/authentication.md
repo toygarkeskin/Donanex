@@ -75,7 +75,7 @@ Aynı jetonla eşzamanlı gelen isteklerden yalnızca biri yeni jeton alır; di�
 
 Harcanmış bir jeton ikinci kez kullanılırsa, bu jetonun çalındığı anlamına gelir: **tüm aile ve
 oturum iptal edilir**. İptal kendi transaction'ında kalıcı yapılır, hata sonra fırlatılır — aksi
-halde geri alma iptali de silerdi.
+halde geri alma iptali de silerdi. O oturumun eldeki erişim jetonu da hemen reddedilir.
 
 ### Erişim jetonunun içinde ne var, ne yok
 
