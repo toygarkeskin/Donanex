@@ -1037,6 +1037,19 @@ test("çıkış oturumu sunucuda iptal eder", opts, async () => {
     refresh_token: stolenRefresh
   });
   assert.equal(reuse.status, 401, "çalınmış jeton çıkıştan sonra işe yaramaz");
+  assert.ok(client.accessToken);
+  assert.equal((await client.get("/api/me")).status, 401, "erişim jetonu da çıkışta hemen düşer");
+});
+
+test("çıkış: tek cihazdan çıkış diğerini etkilemez, her yerden çıkış hepsinin jetonunu düşürür", opts, async () => {
+  const [a, b, c] = [new Client(app.base), new Client(app.base), new Client(app.base)];
+  for (const x of [a, b, c]) assert.ok((await x.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await a.post("/api/auth/sign-out");
+  assert.equal((await a.get("/api/me")).status, 401);
+  assert.equal((await b.get("/api/me")).status, 200, "diğer cihaz açık kalır");
+  await b.post("/api/auth/sign-out", { everywhere: true });
+  assert.equal((await b.get("/api/me")).status, 401);
+  assert.equal((await c.get("/api/me")).status, 401, "her yerden çıkış diğer cihazı da düşürür");
 });
 
 test("jeton olmadan ve sahte jetonla korunan uçlara girilemez", opts, async () => {
@@ -1825,6 +1838,22 @@ test("yönetici hesabı askıya alır ve son yöneticiyi koruyan kural çalış�
     (await admin.post(`/api/admin/users/${self.id}/roles`, { roleCode: "SYSTEM_ADMIN", revoke: true })).status,
     409
   );
+
+  // Son etkin yönetici hesabını da silemez; askıdaki yönetici sayılmaz.
+  const sil = (kisi: Client, parola: string) =>
+    kisi.post("/api/me/delete-account", { currentPassword: parola, confirm: "HESABIMI SİL" });
+  const engel = await sil(admin, ADMIN_PASSWORD);
+  assert.equal(engel.status, 409, JSON.stringify(engel.data));
+  assert.match(engel.data.message, /son yönetici/);
+  assert.equal((await admin.post(`/api/admin/users/${userId}/roles`, { roleCode: "SYSTEM_ADMIN" })).status, 200);
+  assert.equal((await admin.patch(`/api/admin/users/${userId}/status`, { status: "suspended" })).status, 200);
+  assert.equal((await sil(admin, ADMIN_PASSWORD)).status, 409, "askıdaki yönetici yerine geçmez");
+  // Başka etkin yönetici varken silinebilir.
+  assert.equal((await admin.patch(`/api/admin/users/${userId}/status`, { status: "active" })).status, 200);
+  const ikinci = new Client(app.base);
+  assert.ok((await ikinci.signIn(email, "AskiTest2026")).ok);
+  assert.equal((await sil(ikinci, "AskiTest2026")).status, 200);
+  assert.equal((await admin.get("/api/admin/dashboard")).status, 200, "kalan yönetici çalışmayı sürdürür");
 });
 
 test("askıya alınan mağazanın ürünleri vitrinden düşer", opts, async () => {
@@ -4710,6 +4739,29 @@ test("iyzico: ödeme formu imzalı istekle açılır, sonuç sağlayıcıya soru
     assert.notEqual(ikinci.token, red.token);
     assert.match((await geriDonus(ikinci.token)).headers.get("location") ?? "", /sonuc=odendi$/);
     assert.equal(await durum(s2.orderId), "paid");
+
+    /* --- 2b) Ara adım ve erken ret denemeyi kilitlemez: sonradan gelen başarı siparişi öder --- */
+    for (const [ilkSonuc, beklenen] of [["ara_adim", "bekliyor"], ["failure", "basarisiz"]] as const) {
+      const s = await siparisAc(1);
+      await musteri.post(`/api/orders/${s.orderId}/checkout-form`, {});
+      const o = sahte.son();
+      const bildirim = { iyziEventType: "CHECKOUT_FORM_AUTH", iyziPaymentId: Number(o.paymentId), token: o.token, paymentConversationId: o.istek.conversationId, status: "SUCCESS", iyziEventTime: Date.now() };
+      sahte.sonucAyarla(o.token, ilkSonuc);
+      assert.equal((await kanca(bildirim, sahte.webhookImzasi(bildirim))).status, 200);
+      assert.match((await geriDonus(o.token)).headers.get("location") ?? "", new RegExp(`sonuc=${beklenen}$`));
+      assert.equal(await durum(s.orderId), "pending_payment", ilkSonuc);
+      const redler = await app.pool.query("SELECT COUNT(*)::int AS n FROM payments WHERE order_id = $1 AND status = 'failed'", [s.orderId]);
+      assert.equal(redler.rows[0].n, ilkSonuc === "failure" ? 1 : 0, "ret bir kez yazılır, ara adım hiç yazılmaz");
+
+      sahte.sonucAyarla(o.token, "success");
+      const son = await kanca(bildirim, sahte.webhookImzasi(bildirim));
+      assert.equal(son.status, 200);
+      assert.equal(((await son.json()) as Row).duplicate, undefined, "kesinleşmemiş olay yutulmaz");
+      assert.equal(await durum(s.orderId), "paid", ilkSonuc);
+      assert.match((await geriDonus(o.token)).headers.get("location") ?? "", /sonuc=odendi$/);
+      const n = await app.pool.query("SELECT COUNT(*)::int AS n FROM payments WHERE order_id = $1 AND status = 'succeeded'", [s.orderId]);
+      assert.equal(n.rows[0].n, 1, "tek ödeme kaydı");
+    }
 
     /* --- 3) Sağlayıcı incelemesi ve dolandırıcılık reddi --- */
     const s3 = await siparisAc(1);

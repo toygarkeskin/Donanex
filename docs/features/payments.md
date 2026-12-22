@@ -15,7 +15,7 @@ gelmez: müşteri iyzico'nun sayfasında öder, Donanex kart numarası görmez v
    bir denemeye ait değilse reddedilir. Sonuç token ile iyzico'ya **sunucudan sorulur**
    (`/payment/iyzipos/checkoutform/auth/ecom/detail`); şunlar eşleşmeden sipariş ödendi sayılmaz:
    sepet = sipariş, konuşma = deneme, tahsil edilen tutar = sipariş toplamı. Müşteri
-   `/odeme/:orderId?sonuc=odendi|inceleme|basarisiz|hata` sayfasına döner.
+   `/odeme/:orderId?sonuc=odendi|inceleme|bekliyor|basarisiz|hata` sayfasına döner.
 3. iyzico ayrıca `POST /api/payments/iyzico/webhook` bildirimi gönderir (özellikle inceleme sonuçları için).
    İmza (`X-IYZ-SIGNATURE-V3`), 2 saatlik zaman toleransı ve tekrar kaydı denetlenir; sonuç yine iyzico'ya
    sorulur.
@@ -25,6 +25,9 @@ gelmez: müşteri iyzico'nun sayfasında öder, Donanex kart numarası görmez v
 
 **Sonuçlar:**
 - Kart reddi: başarısız ödeme kaydı yazılır, sipariş açık kalır; müşteri başka kartla yeniden dener.
+- Ara adım (ör. 3D Secure sürüyor): hiçbir şey yazılmaz, sonraki geri dönüş ya da webhook karar verir.
+- Başarısız deneme kilit değildir: iyzico aynı token için sonradan "ödendi" derse sipariş ödenir (ya da artık
+  ödeme beklemiyorsa sahipsiz ödeme olarak kaydedilir).
 - iyzico incelemesi (`fraudStatus = 0`): sipariş açık kalır ve süre dolumunda iptal edilmez; sonuç webhook ile
   gelir.
 - Tutar ya da sepet uyuşmazlığı: ödendi sayılmaz, `payment.mismatch` denetim kaydı ve sistem hatası yazılır.

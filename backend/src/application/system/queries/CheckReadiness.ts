@@ -10,7 +10,11 @@ export interface Readiness {
   readonly checks: Record<string, boolean>;
 }
 
-/** Hazırlık denetimi: veritabanı ve önbellek yanıt veriyor mu? */
+/**
+ * Hazırlık denetimi: veritabanı ve önbellek yanıt veriyor mu?
+ * Önbellek kapalıyken uygulama çalışmayı sürdürür (ADR-0103): durumu bildirilir
+ * ama "hazır değil" saydırmaz.
+ */
 export class CheckReadinessHandler implements Handler<CheckReadinessQuery, Readiness> {
   private readonly readModel: HealthReadModel;
   private readonly cache: Cache;
@@ -30,12 +34,12 @@ export class CheckReadinessHandler implements Handler<CheckReadinessQuery, Readi
       }
     };
 
-    const results = await Promise.all([
+    const [[, database], [, yazildi]] = await Promise.all([
       check("database", () => this.readModel.ping()),
       check("cache", () => this.cache.set("health:ping", 1, 5))
     ]);
-
-    const checks = Object.fromEntries(results);
-    return { ready: Object.values(checks).every(Boolean), checks };
+    // Önbellek hatayı yutar (set fırlatmaz); gerçek durum "available" alanındadır.
+    const cache = yazildi && this.cache.available !== false;
+    return { ready: database, checks: { database, cache } };
   }
 }

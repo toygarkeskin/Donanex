@@ -200,6 +200,13 @@ describe("Ödeme ekranı: sağlayıcıdan dönüş (?sonuc=)", () => {
     expect(dugme(w, "Yeniden dene")).toBeUndefined();
   });
 
+  it("'bekliyor' bilgi mesajı gösterir ve yeniden ödeme önermez (çifte çekim olmasın)", async () => {
+    const { w } = await ode({ mod: "iyzico", query: { sonuc: "bekliyor" } });
+    expect(w.text()).toContain("sonucu henüz gelmedi");
+    expect(dugme(w, "Kartla öde")).toBeUndefined();
+    expect(dugme(w, "Yeniden dene")).toBeUndefined();
+  });
+
   it("'basarisiz' ve 'hata' durumunda 'Yeniden dene' çıkar; hata mesajı çekim yapıldıysa destek ister", async () => {
     const b = await ode({ mod: "iyzico", query: { sonuc: "basarisiz" } });
     expect(b.w.text()).toContain("Ödeme tamamlanamadı.");

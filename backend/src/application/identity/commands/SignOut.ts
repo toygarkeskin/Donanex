@@ -1,8 +1,9 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
+import { REVOKED_SESSION_MARK_SECONDS, revokedSessionKey } from "../authPolicy";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { OpaqueTokens, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
 
 export class SignOutCommand extends Command {
   readonly ssoToken: string | null;
@@ -21,23 +22,42 @@ export interface SignOutResult {
 
 /**
  * Çıkış. Oturum sunucu tarafında iptal edilir ve o oturuma bağlı tüm yenileme
- * jetonları geçersiz kılınır; çalınmış bir çerez ya da jeton artık işe yaramaz.
+ * jetonları geçersiz kılınır. Eldeki erişim jetonu da "kapatıldı" işaretiyle hemen
+ * reddedilir; işaret olmasa ömrü dolana kadar (15 dk) geçerli kalırdı.
  */
 export class SignOutHandler implements Handler<SignOutCommand, SignOutResult, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly opaqueTokens: OpaqueTokens;
+  private readonly clock: Clock;
+  private readonly cache: Cache;
 
-  constructor({ unitOfWork, opaqueTokens }: { unitOfWork: UnitOfWork; opaqueTokens: OpaqueTokens }) {
+  constructor({
+    unitOfWork,
+    opaqueTokens,
+    clock,
+    cache
+  }: {
+    unitOfWork: UnitOfWork;
+    opaqueTokens: OpaqueTokens;
+    clock: Clock;
+    cache: Cache;
+  }) {
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
+    this.clock = clock;
+    this.cache = cache;
   }
 
   async handle({ ssoToken, everywhere }: SignOutCommand, context: UseCaseContext = {}): Promise<SignOutResult> {
     if (!ssoToken || !this.opaqueTokens.isWellFormed(ssoToken)) return { signedOut: false };
 
-    return this.unitOfWork.run(async (repos) => {
+    const kapatilan = await this.unitOfWork.run(async (repos): Promise<string[] | null> => {
       const session = await repos.authSessions.findByTokenHash(this.opaqueTokens.hash(ssoToken));
-      if (!session) return { signedOut: false };
+      if (!session) return null;
+
+      const ids = everywhere
+        ? await repos.authSessions.listActiveIds(session.userId, this.clock.now(), null)
+        : [session.id as string];
 
       if (everywhere) {
         await repos.authSessions.revokeAllForUser(session.userId);
@@ -54,7 +74,10 @@ export class SignOutHandler implements Handler<SignOutCommand, SignOutResult, Us
         resourceId: session.userId,
         context
       });
-      return { signedOut: true };
+      return ids;
     });
+    if (!kapatilan) return { signedOut: false };
+    await Promise.all(kapatilan.map((id) => this.cache.set(revokedSessionKey(id), true, REVOKED_SESSION_MARK_SECONDS)));
+    return { signedOut: true };
   }
 }

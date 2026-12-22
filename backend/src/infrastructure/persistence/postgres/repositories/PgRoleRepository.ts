@@ -78,6 +78,18 @@ export class PgRoleRepository implements RoleRepository {
     return rows[0].total;
   }
 
+  async lockAndCountOtherActive(roleCode: string, userId: string): Promise<number> {
+    const { rows } = await this.db.query(
+      `SELECT ur.user_id AS "userId", u.status
+       FROM user_roles ur JOIN users u ON u.id = ur.user_id
+       WHERE ur.role_code = $1
+       ORDER BY ur.user_id
+       FOR UPDATE OF ur`,
+      [roleCode]
+    );
+    return rows.filter((r) => r.userId !== userId && r.status === "active").length;
+  }
+
   async hasRole(userId: string, roleCode: string): Promise<boolean> {
     const { rows } = await this.db.query(
       "SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role_code = $2) AS found",

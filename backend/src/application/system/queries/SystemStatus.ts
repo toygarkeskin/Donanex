@@ -53,7 +53,8 @@ export class GetSystemStatusHandler implements Handler<GetSystemStatusQuery, Row
     return {
       checks: {
         database: db.ok,
-        cache: cache.ok,
+        // Önbellek hatayı yutar (set fırlatmaz); gerçek durum "available" alanındadır.
+        cache: cache.ok && this.d.cache.available !== false,
         worker: nabizYasi !== null && nabizYasi <= WORKER_STALE_SECONDS
       },
       worker: { lastHeartbeatSeconds: nabizYasi, host: nabiz.value?.host ?? null },
