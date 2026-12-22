@@ -5,6 +5,14 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Güvenlik
+- Çıkış yapınca eldeki erişim jetonu da hemen geçersiz olur.
+- Son etkin sistem yöneticisi kendi hesabını silemez.
+
+### Düzeltildi
+- iyzico ödemesinde ara adım ya da erken ret, sonradan gelen başarılı sonucu engellemez.
+- Redis kapalıyken `/api/ready` ve "Sistem" sayfası önbelleği kapalı gösterir.
+
 ## [1.0.0] - 2026-12-19
 
 ### Güvenlik

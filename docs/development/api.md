@@ -236,7 +236,7 @@ Bu izinlerin kapsamı `global`'dir: mağazaya bağlı bir rol bunları **asla** 
 | Uç | Ne yapar |
 |---|---|
 | `GET /api/health` | Süreç ayakta mı (hız sınırı ve oturum çözümü uygulanmaz) |
-| `GET /api/ready` | Veritabanı ve Redis erişilebilir mi |
+| `GET /api/ready` | Veritabanı erişilebilir mi (değilse 503); Redis'in durumu `checks.cache` alanında, kapalıysa uygulama çalışmayı sürdürür |
 
 ## Görsel yükleme
 

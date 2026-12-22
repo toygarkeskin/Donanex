@@ -35,6 +35,10 @@ const DONUS = {
     tone: "info",
     metin: "Ödemeniz ödeme kuruluşunun incelemesinde. Sonuç kısa sürede e-postayla ve siparişlerinizde görünecek."
   },
+  bekliyor: {
+    tone: "info",
+    metin: "Ödemenizin sonucu henüz gelmedi. Yeniden ödemeden önce birkaç dakika bekleyip siparişinizi kontrol edin."
+  },
   basarisiz: { tone: "error", metin: "Ödeme tamamlanamadı. Kart bilgilerinizi kontrol edip yeniden deneyebilirsiniz." },
   hata: { tone: "error", metin: "Ödeme doğrulanamadı. Kartınızdan çekim yapıldıysa destek ekibimizle iletişime geçin." }
 };

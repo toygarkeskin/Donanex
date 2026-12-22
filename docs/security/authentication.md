@@ -153,7 +153,7 @@ Veritabanında yalnızca scrypt özeti durur.
 docker compose exec api cat /app/var/bootstrap-admin.txt
 ```
 
-Sistemde en az bir yönetici kalmalıdır: son yöneticinin rolü kaldırılamaz, hesabı askıya alınamaz,
+Sistemde en az bir yönetici kalmalıdır: son yöneticinin rolü kaldırılamaz, hesabı askıya alınamaz ya da silinemez,
 kimse kendi hesabının durumunu değiştiremez.
 
 ## Parolalar

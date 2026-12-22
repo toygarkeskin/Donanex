@@ -25,7 +25,7 @@ export function paymentProviderRoutes({ commands, config }: Pick<RouteContext, "
         new CompleteCheckoutFormCommand({ token: req.body?.token, source: "callback" }),
         req.context()
       );
-      const harita: Record<string, string> = { paid: "odendi", review: "inceleme", failed: "basarisiz", error: "hata" };
+      const harita: Record<string, string> = { paid: "odendi", review: "inceleme", pending: "bekliyor", failed: "basarisiz", error: "hata" };
       res.redirect(303, sonucSayfasi(String(r.orderId), harita[String(r.outcome)] ?? "hata"));
     } catch {
       res.redirect(303, sonucSayfasi(null, "hata"));

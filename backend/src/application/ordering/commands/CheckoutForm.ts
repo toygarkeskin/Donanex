@@ -186,7 +186,7 @@ export class CompleteCheckoutFormCommand extends Command {
   }
 }
 
-export type CheckoutOutcome = "paid" | "review" | "failed" | "error";
+export type CheckoutOutcome = "paid" | "review" | "pending" | "failed" | "error";
 
 export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutFormCommand, Row, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
@@ -235,11 +235,16 @@ export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutForm
       const yanit = (outcome: CheckoutOutcome) => ({ orderId: order.id, orderNumber: order.orderNumber, outcome });
 
       // Zaten sonuçlanmış deneme: tekrar eden geri dönüş / webhook hiçbir şey yazmaz.
+      // "failed" burada YOK: sağlayıcı aynı token için sonradan "ödendi" diyebilir
+      // (ara adımda gelen bildirim, formda ikinci kart). Para alındıysa yok sayılamaz.
       if (d.status === "succeeded") return yanit("paid");
-      if (d.status === "failed" || d.status === "mismatch" || d.status === "orphan") return yanit(d.status === "failed" ? "failed" : "error");
+      if (d.status === "mismatch" || d.status === "orphan") return yanit("error");
 
       const basarili = sonuc.ok && sonuc.paymentStatus === "SUCCESS";
       if (!basarili) {
+        if (d.status === "failed") return yanit("failed");
+        // Ara durum (ör. 3D Secure sürüyor): kesin ret değil, hiçbir şey yazılmaz; sonraki bildirim karar verir.
+        if (sonuc.ok && sonuc.paymentStatus !== "FAILURE") return yanit("pending");
         await repos.payments.finishAttempt(d.id as string, { status: "failed", errorMessage: sonuc.errorMessage });
         await repos.orders.recordPayment({
           id: this.ids.uuid(),
@@ -374,13 +379,14 @@ export class HandlePaymentWebhookHandler implements Handler<HandlePaymentWebhook
       return { duplicate: true };
     }
     // Olay ANCAK işlendikten sonra "görüldü" yazılır: sağlayıcıya ulaşılamazsa ya da sonuç
-    // henüz incelemedeyse tekrar gelen bildirim yeniden işlenmeli, yutulmamalı. Aynı anda
+    // henüz kesin değilse (inceleme, ara adım, sonradan başarıya dönebilen ret) tekrar gelen
+    // bildirim yeniden işlenmeli, yutulmamalı. Aynı anda
     // gelen iki bildirim zararsız: tamamlama kilitli ve tekrarlanabilir.
     const sonuc: Row =
       typeof payload.token === "string"
         ? await this.complete.handle(new CompleteCheckoutFormCommand({ token: payload.token, source: "webhook" }), context)
         : { ignored: true };
-    if (sonuc.outcome !== "review") {
+    if (!["review", "pending", "failed"].includes(String(sonuc.outcome))) {
       await this.unitOfWork.run((repos) => repos.payments.rememberWebhookEvent(saglayici, anahtar));
     }
     return sonuc;

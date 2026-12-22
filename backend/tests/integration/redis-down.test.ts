@@ -6,7 +6,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 
-import { enabled, skip, startHarness, Client, DEMO_PASSWORD } from "./helpers";
+import { enabled, skip, startHarness, Client, ADMIN_EMAIL, ADMIN_PASSWORD, DEMO_PASSWORD } from "./helpers";
 
 const opts = { skip: enabled ? false : skip };
 let app: Awaited<ReturnType<typeof startHarness>>;
@@ -23,6 +23,19 @@ test("Redis kapalıyken parola ve e-posta koduyla giriş yapılır", opts, async
   const sonuc = await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD);
   assert.ok(sonuc.ok, JSON.stringify(sonuc));
   assert.equal((await musteri.get("/api/me")).status, 200);
+});
+
+test("Redis kapalıyken hazırlık ucu ve Sistem sayfası önbelleği kapalı gösterir", opts, async () => {
+  const hazir = await new Client(app.base).get("/api/ready");
+  assert.equal(hazir.status, 200, "uygulama Redis olmadan çalışmayı sürdürür");
+  assert.deepEqual(hazir.data.checks, { database: true, cache: false });
+  const admin = new Client(app.base);
+  const giris = await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+  assert.ok(giris.ok, JSON.stringify(giris));
+  const sistem = await admin.get("/api/admin/system");
+  assert.equal(sistem.status, 200, JSON.stringify(sistem.data));
+  assert.equal(sistem.data.checks.cache, false);
+  assert.equal(sistem.data.checks.database, true);
 });
 
 test("Redis kapalıyken passkey girişi başlatılabilir", opts, async () => {

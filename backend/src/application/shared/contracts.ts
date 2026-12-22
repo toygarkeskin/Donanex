@@ -82,6 +82,8 @@ export interface RoleRepository {
   /** roleCode + storeId + permissions döndürür; AccessPolicy doğrudan bunu alır. */
   listForUser(userId: string): Promise<RoleAssignmentRow[]>;
   countByCode(roleCode: string): Promise<number>;
+  /** Bu kişi dışında rolü taşıyan ETKİN hesap sayısı; rol satırlarını kilitler (eşzamanlı silme ikisini de geçirmesin). */
+  lockAndCountOtherActive(roleCode: string, userId: string): Promise<number>;
   hasRole(userId: string, roleCode: string): Promise<boolean>;
 }
 

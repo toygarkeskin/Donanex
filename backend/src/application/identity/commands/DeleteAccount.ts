@@ -3,6 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ConflictError, NotFoundError, UnauthorizedError, ValidationError } from "../../../domain/shared/errors";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
+import { RoleCodes } from "../../../domain/identity/Role";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, PasswordHasher, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -32,6 +33,7 @@ export class DeleteAccountCommand extends Command {
  * telefon ve açık adres. Mali kayıtlar (sipariş tutarları, ödemeler,
  * iadeler) 10 yıl saklanır; yorumlar yazar adı anonimleşerek kalır.
  *
+ * Son etkin sistem yöneticisi hesabını silemez.
  * Mevcut parola ve yazılı onay zorunlu. Mağaza sahipliği, açık sipariş ya da
  * açık iade/garanti varken silinmez: önce tamamlanmalı (müşterinin hakkı ve
  * satıcının yükümlülüğü yarıda kalmasın).
@@ -73,6 +75,13 @@ export class DeleteAccountHandler implements Handler<DeleteAccountCommand, Row, 
     if (!ok) throw new UnauthorizedError("Mevcut parola hatalı.");
 
     const sonuc = await this.unitOfWork.run(async (repos) => {
+      // Sistemde en az bir etkin yönetici kalmalı.
+      if (
+        (await repos.roles.hasRole(userId, RoleCodes.SYSTEM_ADMIN)) &&
+        (await repos.roles.lockAndCountOtherActive(RoleCodes.SYSTEM_ADMIN, userId)) === 0
+      ) {
+        throw new ConflictError("Sistemdeki son yönetici hesabını silemez. Önce başka birine yönetici rolü verin.", { reason: "last_admin" });
+      }
       const engel = await repos.accountDeletion.blockers(userId);
       if (engel.ownsStore) {
         throw new ConflictError("Mağaza sahibi olduğunuz bir mağaza var. Önce mağazayı devredin ya da kapatılmasını isteyin.", { reason: "owns_store" });
