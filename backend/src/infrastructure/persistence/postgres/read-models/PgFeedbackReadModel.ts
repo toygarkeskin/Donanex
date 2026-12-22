@@ -18,10 +18,10 @@ export class PgFeedbackReadModel implements FeedbackReadModel {
     this.db = pool;
   }
 
-  async reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; hasReview: boolean }> {
+  async reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; ownReview: { rating: number; body: string } | null }> {
     const { rows } = await this.db.query(REVIEW_CANDIDATES_SQL, [userId, productId]);
-    const own = await this.db.query("SELECT 1 FROM product_reviews WHERE user_id = $1 AND product_id = $2", [userId, productId]);
-    return { candidates: rows as ReviewCandidate[], hasReview: own.rowCount !== 0 };
+    const own = await this.db.query("SELECT rating, body FROM product_reviews WHERE user_id = $1 AND product_id = $2", [userId, productId]);
+    return { candidates: rows as ReviewCandidate[], ownReview: own.rows[0] ?? null };
   }
 
   async listReviews(productId: string, paging: ListFilters): Promise<Row> {

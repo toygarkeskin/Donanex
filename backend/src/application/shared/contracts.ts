@@ -834,7 +834,7 @@ export interface FeedbackReadModel {
   /** Mağaza paneli: yalnız o mağazanın ürünlerinin yayındaki yorumları ve yanıtları. */
   listStoreReviews(storeId: string, filter: { replied?: boolean }, paging: ListFilters): Promise<Row>;
   /** Kişinin sipariş kalemleri ve mevcut yorumu: "yorum yazabilir miyim" sorusu için. */
-  reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; hasReview: boolean }>;
+  reviewEligibility(userId: string, productId: string): Promise<{ candidates: ReviewCandidate[]; ownReview: { rating: number; body: string } | null }>;
 }
 
 export interface NotificationReadModel {

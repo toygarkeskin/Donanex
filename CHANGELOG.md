@@ -12,6 +12,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ### Düzeltildi
 - iyzico ödemesinde ara adım ya da erken ret, sonradan gelen başarılı sonucu engellemez.
 - Redis kapalıyken `/api/ready` ve "Sistem" sayfası önbelleği kapalı gösterir.
+- `yorum-hakki` yanıtı kişinin kendi yorumunu da verir; mobil uygulamada düzenleme formu dolu açılır.
 
 ## [1.0.0] - 2026-12-19
 
