@@ -3202,6 +3202,8 @@ test("yorum hakkı: sipariş yoksa, ödeme bekliyorsa ya da teslim edilmediyse y
   // Yorum yazıldıktan sonra düzenleme açık; hak tüketildi ama yorum güncellenebilir.
   const hakSonra = await musteri.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`);
   assert.equal(hakSonra.data.hasReview, true);
+  assert.deepEqual(hakSonra.data.review, { rating: govde.rating, body: govde.body }, "kendi yorumu forma gelir");
+  assert.equal((await yeni.get(`/api/urunler/${deneme.urun.id}/yorum-hakki`)).data.review, undefined, "başkasının yorumu sızmaz");
   assert.equal((await musteri.post(yol, { rating: 4, body: "Biraz düşündüm, dört yıldız." })).status, 200);
 
   // Başkasının siparişi yetmez: aynı ürüne siparişi olmayan kişi yine reddedilir.
