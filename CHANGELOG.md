@@ -5,6 +5,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+## [1.0.1] - 2026-12-23
+
 ### Güvenlik
 - Çıkış yapınca eldeki erişim jetonu da hemen geçersiz olur.
 - Çalınmış yenileme jetonu fark edilince o oturumun erişim jetonu da hemen geçersiz olur.
@@ -14,6 +16,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - iyzico ödemesinde ara adım ya da erken ret, sonradan gelen başarılı sonucu engellemez.
 - Redis kapalıyken `/api/ready` ve "Sistem" sayfası önbelleği kapalı gösterir.
 - `yorum-hakki` yanıtı kişinin kendi yorumunu da verir; mobil uygulamada düzenleme formu dolu açılır.
+
+### Değişti
+- Bağımlılıklar güncellendi: vue, vue-router, pinia, nodemailer, typescript, `@vitejs/plugin-vue`.
 
 ## [1.0.0] - 2026-12-19
 
@@ -102,6 +107,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - 330 test (birim, mimari, gerçek veritabanıyla uçtan uca); CI ve CodeQL.
 - Mobil uygulama: [Donanex Mobil](https://github.com/toygarkeskin/Donanex-Mobil).
 
-[Yayınlanmamış]: https://github.com/toygarkeskin/Donanex/compare/v1.0.0...HEAD
+[Yayınlanmamış]: https://github.com/toygarkeskin/Donanex/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/toygarkeskin/Donanex/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/toygarkeskin/Donanex/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/toygarkeskin/Donanex/releases/tag/v0.1.0

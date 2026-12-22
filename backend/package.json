@@ -1,6 +1,6 @@
 {
   "name": "donanex-api",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Çok satıcılı teknoloji mağazası API'si (Clean Architecture + CQRS, OAuth 2.0 / OIDC)",
   "main": "src/main.js",
