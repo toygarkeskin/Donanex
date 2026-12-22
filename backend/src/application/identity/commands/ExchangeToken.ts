@@ -5,10 +5,11 @@ import { ValidationError, UnauthorizedError, ForbiddenError } from "../../../dom
 import { AccessPolicy } from "../../../domain/identity/AccessPolicy";
 import { UserStatus } from "../../../domain/identity/User";
 import { GrantTypes, assertGrantAllowed, type OAuthClient } from "../../../domain/identity/OAuthClient";
-import { ACCESS_TOKEN_TTL_MS } from "../authPolicy";
+import { ACCESS_TOKEN_TTL_MS, REVOKED_SESSION_MARK_SECONDS, revokedSessionKey } from "../authPolicy";
 import { issueTokenSet, type TokenServices, type TokenSet } from "../services/issueTokens";
 import type { UseCaseContext } from "../../shared/authorize";
 import type {
+  Cache,
   Clock,
   OpaqueTokens,
   PasswordHasher,
@@ -41,6 +42,7 @@ export type ExchangeTokenServices = TokenServices & {
   unitOfWork: UnitOfWork;
   pkce: Pkce;
   passwordHasher: PasswordHasher;
+  cache: Cache;
 };
 
 export class ExchangeTokenCommand extends Command {
@@ -75,6 +77,7 @@ export class ExchangeTokenHandler implements Handler<ExchangeTokenCommand, Token
   private readonly passwordHasher: PasswordHasher;
   private readonly tokenIssuer: TokenIssuer;
   private readonly clock: Clock;
+  private readonly cache: Cache;
 
   constructor(services: ExchangeTokenServices) {
     this.services = services;
@@ -84,6 +87,7 @@ export class ExchangeTokenHandler implements Handler<ExchangeTokenCommand, Token
     this.passwordHasher = services.passwordHasher;
     this.tokenIssuer = services.tokenIssuer;
     this.clock = services.clock;
+    this.cache = services.cache;
   }
 
   async handle(
@@ -195,6 +199,8 @@ export class ExchangeTokenHandler implements Handler<ExchangeTokenCommand, Token
           context
         });
       });
+      // Eldeki erişim jetonu da hemen düşer; işaret olmasa ömrü dolana kadar geçerli kalırdı.
+      await this.cache.set(revokedSessionKey(stored.sessionId), true, REVOKED_SESSION_MARK_SECONDS);
       throw new UnauthorizedError("Yenileme jetonu daha önce kullanılmış. Lütfen yeniden giriş yapın.");
     }
 

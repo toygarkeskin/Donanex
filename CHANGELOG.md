@@ -7,6 +7,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ### Güvenlik
 - Çıkış yapınca eldeki erişim jetonu da hemen geçersiz olur.
+- Çalınmış yenileme jetonu fark edilince o oturumun erişim jetonu da hemen geçersiz olur.
 - Son etkin sistem yöneticisi kendi hesabını silemez.
 
 ### Düzeltildi
