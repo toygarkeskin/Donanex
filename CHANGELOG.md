@@ -5,6 +5,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Düzeltildi
+- Web sitesinde yorum düzenleme formu kişinin eski puanı ve metniyle dolu açılır.
+- Ürün değişince yarım kalan yorum başka ürünün formuna taşınmaz.
+
 ## [1.0.1] - 2026-12-23
 
 ### Güvenlik

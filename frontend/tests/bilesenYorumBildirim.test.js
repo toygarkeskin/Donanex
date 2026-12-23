@@ -103,6 +103,54 @@ describe("Ürün yorumları", () => {
     expect(w.emitted("ozet")[0][0]).toEqual(ozet);
   });
 
+  const DUZENLE = { canReview: true, hasReview: true, review: { rating: 2, body: "Eski yorum metnim" } };
+  const dugme = (w, ad) => w.findAll("button").find((b) => b.text() === ad);
+  const seciliYildiz = (w) => w.find("[role=radio][aria-checked=true]");
+
+  it("düzenleme formu kişinin eski puanı ve metniyle dolu açılır", async () => {
+    const { w } = await goster({ hak: DUZENLE });
+    await dugme(w, "Yorumumu düzenle").trigger("click");
+    expect(w.find("#yorum-metni").element.value).toBe("Eski yorum metnim");
+    expect(seciliYildiz(w).attributes("aria-label")).toBe("2 yıldız");
+  });
+
+  it("vazgeçip yeniden açınca yarım kalan taslağın üstüne yazılmaz", async () => {
+    const { w } = await goster({ hak: DUZENLE });
+    await dugme(w, "Yorumumu düzenle").trigger("click");
+    await w.find("#yorum-metni").setValue("Yeni yazdığım taslak");
+    await dugme(w, "Vazgeç").trigger("click");
+    await dugme(w, "Yorumumu düzenle").trigger("click");
+    expect(w.find("#yorum-metni").element.value).toBe("Yeni yazdığım taslak");
+  });
+
+  it("ürün değişince eski yorum yeni ürünün formuna taşınmaz", async () => {
+    const { w } = await goster({ hak: DUZENLE });
+    await dugme(w, "Yorumumu düzenle").trigger("click");
+    yanitla(api, { "/urunler/u2/yorum-hakki": { canReview: true, hasReview: false }, "/urunler/u2/yorumlar": sayfa([]) });
+    await w.setProps({ urun: { id: "u2", storeId: "m1" } });
+    await flushPromises();
+    expect(w.find("#yorum-metni").exists()).toBe(false);
+    await dugme(w, "Yorum yaz").trigger("click");
+    expect(w.find("#yorum-metni").element.value).toBe("");
+    expect(seciliYildiz(w).exists()).toBe(false);
+  });
+
+  it("önceki ürünün geç gelen yorum hakkı yanıtı kullanılmaz", async () => {
+    let gecYanit;
+    api.get.mockImplementation((yol) => {
+      if (yol === "/urunler/u1/yorum-hakki") return new Promise((coz) => (gecYanit = coz));
+      if (yol === "/urunler/u2/yorum-hakki") return Promise.resolve({ canReview: true, hasReview: false });
+      return Promise.resolve(sayfa([]));
+    });
+    const { w } = await ac(UrunYorumlari, { props: { urun: URUN }, kullanici: UYE });
+    await w.setProps({ urun: { id: "u2", storeId: "m1" } });
+    await flushPromises();
+    gecYanit(DUZENLE);
+    await flushPromises();
+    expect(dugme(w, "Yorumumu düzenle")).toBeUndefined();
+    expect(dugme(w, "Yorum yaz")).toBeTruthy();
+  });
+
   it("yorumda doğrulanmış alım rozeti, mağaza yanıtı ve yeni sekmede güvenli açılan fotoğraflar gösterilir", async () => {
     const { w } = await goster({
       liste: sayfa([
