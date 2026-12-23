@@ -78,11 +78,32 @@ const hak = ref(null);
 async function hakOku() {
   hak.value = null;
   if (!auth.isSignedIn || kendiMagazasi.value) return;
+  const urunId = props.urun.id;
+  let yanit = null;
   try {
-    hak.value = await api.get(`/urunler/${props.urun.id}/yorum-hakki`);
+    yanit = await api.get(`/urunler/${urunId}/yorum-hakki`);
   } catch {
-    hak.value = null;
+    // Hak öğrenilemezse düğme çıkmaz.
   }
+  // Ürün bu arada değiştiyse geç gelen yanıt (içinde eski yorum var) kullanılmaz.
+  if (urunId === props.urun.id) hak.value = yanit;
+}
+
+/* Kişinin önceki yorumu forma gelir; yarım kalmış taslağın üstüne yazılmaz. */
+function formuAc() {
+  if (hak.value?.review && !puan.value && !metin.value) {
+    puan.value = hak.value.review.rating;
+    metin.value = hak.value.review.body;
+  }
+  formAcik.value = true;
+}
+
+function formuSifirla() {
+  fotograflar.value.forEach((f) => URL.revokeObjectURL(f.onizleme));
+  formAcik.value = false;
+  puan.value = 0;
+  metin.value = "";
+  fotograflar.value = [];
 }
 
 async function yukle(sayfaNo = 1) {
@@ -98,6 +119,8 @@ async function yukle(sayfaNo = 1) {
 }
 
 watch(() => props.urun.id, () => yukle(1), { immediate: true });
+// Bir ürünün yorumu ya da taslağı başka ürünün formunda kalmasın.
+watch(() => props.urun.id, formuSifirla);
 watch(() => [props.urun.id, auth.isSignedIn], hakOku, { immediate: true });
 
 function fotoSec(olay) {
@@ -144,11 +167,7 @@ async function gonder() {
     toast.success(yorum.created === false ? "Yorumunuz güncellendi." : "Yorumunuz yayınlandı. Teşekkürler!");
     if (olmayan.length) toast.error(`Bazı fotoğraflar eklenemedi: ${olmayan.join(", ")}`);
 
-    fotograflar.value.forEach((f) => URL.revokeObjectURL(f.onizleme));
-    formAcik.value = false;
-    puan.value = 0;
-    metin.value = "";
-    fotograflar.value = [];
+    formuSifirla();
     await yukle(1);
     await hakOku();
   } catch (hata) {
@@ -170,7 +189,7 @@ const girisYap = () => auth.login(route.fullPath + "#yorumlar");
         v-if="auth.isSignedIn && !kendiMagazasi && !formAcik && hak?.canReview"
         type="button"
         class="btn-secondary"
-        @click="formAcik = true"
+        @click="formuAc"
       >
         {{ hak.hasReview ? "Yorumumu düzenle" : "Yorum yaz" }}
       </button>
