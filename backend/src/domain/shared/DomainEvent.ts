@@ -19,6 +19,7 @@ export const EventTypes = {
   USER_RECOVERY_CODE_USED: "user.recovery_code_used",
   STORE_APPLIED: "store.applied",
   STORE_APPROVED: "store.approved",
+  STORE_SUSPENDED: "store.suspended",
   ORDER_PLACED: "order.placed",
   ORDER_PAID: "order.paid",
   ORDER_PAYMENT_FAILED: "order.payment_failed",

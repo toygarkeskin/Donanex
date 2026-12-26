@@ -101,8 +101,10 @@ docker compose restart api
 tekrarlar; en yeni 7'si saklanır. Biçim elle alınanla aynıdır (şifreli `.enc`, `yedekler/` klasörüne), yani
 `node scripts/yedek-geri-yukle.js --deneme` bu yedekleri doğrudan dener.
 
+- Yedek alınamazsa 1, 2, 5 ve 15 dakika sonra, ardından saatte bir yeniden denenir. Docker kendiliğinden açılınca servis
+  veritabanından önce kalkabilir; ilk denemenin düşmesi bu yüzden olağandır.
 - Anahtar bilgisayardaki `~/.donanex/yedek-anahtari` dosyasından **salt okunur** bağlanır. Dosya yoksa servis şifresiz
-  yedek almaz; günlüğe uyarı yazar ve saatte bir yeniden dener. İlk anahtarı `node scripts/yedek-al.js` üretir.
+  yedek almaz; günlüğe uyarı yazar ve yeniden dener. İlk anahtarı `node scripts/yedek-al.js` üretir.
 - Ayarlar (`.env`): `YEDEK_ARALIK_SAAT` (24), `YEDEK_SAKLA` (7), `YEDEK_ANAHTAR_KLASORU` (anahtar başka yerdeyse).
 - Son durum: `docker compose logs yedek`.
 

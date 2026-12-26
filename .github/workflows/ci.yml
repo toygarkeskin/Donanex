@@ -51,6 +51,10 @@ jobs:
         working-directory: backend
         run: npm audit --omit=dev --audit-level=high
 
+      # Test yığınına yalnız ./backend girer; kökteki betiklerin testi ayrı koşar.
+      - name: Betik testleri
+        run: node --test scripts/yedek-servisi.test.js
+
       - name: Bütün testler (PostgreSQL + Redis + RabbitMQ, tek kullanımlık)
         run: docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
 

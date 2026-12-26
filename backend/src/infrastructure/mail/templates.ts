@@ -250,15 +250,24 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     )
   }),
 
-  "order.cancelled": ({ fullName, orderNumber }) => ({
-    subject: `Siparişiniz iptal edildi — ${orderNumber}`,
-    text: `Merhaba ${fullName},\n\n${orderNumber} numaralı siparişiniz iptal edildi.`,
-    html: layout(
-      "Siparişiniz iptal edildi",
-      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
-       <p><strong>${escapeHtml(orderNumber)}</strong> numaralı siparişiniz iptal edildi.</p>`
-    )
-  }),
+  "order.cancelled": ({ fullName, orderNumber, reason }, { publicUrl }) => {
+    /*
+     * Süresinde ödenmeyen siparişi sistem iptal eder: neden yazılır. Para alınmadığı söylenmez,
+     * çünkü banka sonucu iptalden sonra da gelebiliyor; o durumda müşteri destekle görüşmeli.
+     */
+    const odenmedi = reason === "payment_timeout";
+    const neden = odenmedi ? ", ödemesi süresinde tamamlanmadığı için" : "";
+    return {
+      subject: `Siparişiniz iptal edildi — ${orderNumber}`,
+      text: `Merhaba ${fullName},\n\n${orderNumber} numaralı siparişiniz${neden} iptal edildi.${odenmedi ? `\n\nÜrünleri hâlâ istiyorsanız yeniden sipariş verebilirsiniz. Kartınızdan tutar çekildiyse destek ekibine yazın: ${publicUrl}/destek` : ""}`,
+      html: layout(
+        "Siparişiniz iptal edildi",
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(orderNumber)}</strong> numaralı siparişiniz${neden} iptal edildi.</p>
+         ${odenmedi ? `<p>Ürünleri hâlâ istiyorsanız yeniden sipariş verebilirsiniz. Kartınızdan tutar çekildiyse destek ekibine yazın.</p>${button(`${publicUrl}/destek`, "Destek talebi aç")}` : ""}`
+      )
+    };
+  },
 
   "order.package_status_changed": ({ fullName, orderNumber, status }, { publicUrl }) => {
     const labels: Record<string, string> = {
@@ -425,6 +434,26 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
        ${button(`${publicUrl}/magaza`, "Mağaza paneline git")}`
     )
   }),
+
+  // Onay bekleyen başvuru da askıya alınabiliyor: o zaman vitrinden kalkan ürün yok, metin ayrılıyor.
+  "store.suspended": ({ fullName, name, previousStatus }, { publicUrl }) => {
+    const basvuru = previousStatus === "pending";
+    const baslik = basvuru ? "Mağaza başvurunuz askıya alındı" : "Mağazanız askıya alındı";
+    const durum = basvuru
+      ? "için mağaza başvurunuz askıya alındı; mağaza satışa açılmadı."
+      : "mağazanız askıya alındı. Ürünleriniz vitrinde görünmüyor ve yeni sipariş alınmıyor.";
+    return {
+      subject: baslik,
+      text: `Merhaba ${fullName},\n\n${name} ${durum}\n\nAyrıntı için destek ekibine yazın: ${publicUrl}/destek`,
+      html: layout(
+        baslik,
+        `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+         <p><strong>${escapeHtml(name)}</strong> ${durum}</p>
+         <p>Ayrıntı için destek ekibine yazın.</p>
+         ${button(`${publicUrl}/destek`, "Destek talebi aç")}`
+      )
+    };
+  },
 
   "product.question_answered": ({ fullName, productName, question, answer, answeredBy, storeSlug, productSlug }, { publicUrl }) => {
     const link = `${publicUrl}/urunler/${storeSlug}/${productSlug}#sorular`;

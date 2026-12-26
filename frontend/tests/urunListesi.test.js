@@ -85,6 +85,19 @@ describe("ProductsView: başlık ve rozetler", () => {
     }
   });
 
+  it("mağaza süzgeci yüzden fazla mağazada kalan sayfaları da ister", async () => {
+    yanitla(api, {
+      "/categories": KATEGORILER,
+      "/storefront/stores?pageSize=100&page=2": { items: [{ id: "m2", slug: "son", name: "Son Mağaza" }], total: 101, page: 2, pages: 2 },
+      "/storefront/stores": { ...MAGAZALAR, total: 101, page: 1, pages: 2 },
+      "/brands": MARKALAR,
+      "/products": URUNLER
+    });
+    const { w } = await ac(ProductsView, { query: { magaza: "son" } });
+    expect(w.text()).toContain("Teknoloji Evi");
+    expect(w.text()).toContain("Son Mağaza");
+  });
+
   it("bilinmeyen kategori kısa adı olduğu gibi rozet olur (çökmez)", async () => {
     const { w } = await liste(URUNLER, { kategori: "yok-boyle" });
     expect(w.text()).toContain("yok-boyle");

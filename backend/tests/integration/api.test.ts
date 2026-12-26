@@ -22,7 +22,7 @@ import {
 
 import { RecordNotificationsCommand } from "../../src/application/notifications";
 import { startFakeIyzico, FAKE_API_KEY, FAKE_SECRET_KEY } from "./fakeIyzico";
-import { ApprovePayoutsCommand, ProcessProviderRefundsCommand } from "../../src/application/ordering";
+import { ApprovePayoutsCommand, ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../../src/application/ordering";
 
 import type { Row } from "../../src/application/shared/contracts";
 import type { ApiResponse } from "./helpers";
@@ -2250,6 +2250,81 @@ test("yönetim kutusu mağaza başvurusunu toplar", opts, async () => {
   const adaya = await bildirimBekle(aday, "/api/me/notifications", (b) => b.kind === "store.applied");
   assert.ok(adaya.bildirim, "başvuru sahibi de haber alır");
   assert.notEqual(adaya.bildirim.id, yonetime.bildirim.id, "iki ayrı kutu, iki ayrı satır");
+});
+
+test("askıya alınan mağazanın sahibine e-posta ve bildirim gider", opts, async () => {
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+
+  const email = `askida${Date.now()}@example.com`;
+  const sahip = new Client(app.base);
+  await sahip.post("/api/auth/register", { fullName: "Askıdaki Satıcı", email, password: "AdaySatici1" });
+  assert.ok((await sahip.signIn(email, "AdaySatici1")).ok);
+  const basvuru = await sahip.post("/api/me/store-application", {
+    name: `Askı Mağaza ${Date.now()}`,
+    description: "Askıya alma testinde açıldı.",
+    contactEmail: email,
+    phone: "0555 111 22 44"
+  });
+  assert.equal(basvuru.status, 201, JSON.stringify(basvuru.data));
+
+  const durum = `/api/admin/stores/${basvuru.data.store.id}/status`;
+  assert.equal((await admin.patch(durum, { status: "active" })).status, 200);
+  assert.equal((await admin.patch(durum, { status: "suspended" })).status, 200);
+
+  assert.ok(
+    await app.outbox.waitFor((m) => m.to === email && m.subject === "Mağazanız askıya alındı"),
+    "sahibine e-posta gider"
+  );
+  const { bildirim } = await bildirimBekle(sahip, "/api/me/notifications", (b) => b.kind === "store.suspended");
+  assert.equal(bildirim?.url, "/destek");
+});
+
+test("süresinde ödenmeyen sipariş iptal olunca müşteri haber alır, mağaza almaz", opts, async () => {
+  const urun = await firstProduct(1);
+  const alici = new Client(app.base);
+  assert.ok((await alici.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+  await alici.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const siparis = await alici.post("/api/orders", checkout());
+  assert.equal(siparis.status, 201, JSON.stringify(siparis.data));
+  const { orderId, orderNumber } = siparis.data;
+
+  // Yalnız bu sipariş eskitilir; öteki testlerin bekleyen siparişlerine dokunulmaz.
+  await app.pool.query("UPDATE orders SET placed_at = NOW() - INTERVAL '400 days' WHERE id = $1", [orderId]);
+  const sonuc = await app.commands.execute<Row>(new ExpireUnpaidOrdersCommand({ olderThanMinutes: 399 * 24 * 60 }));
+  assert.equal(sonuc.expired, 1);
+
+  const posta = await app.outbox.waitFor((m) => m.subject === `Siparişiniz iptal edildi — ${orderNumber}`);
+  assert.equal(posta?.to, "misafir@example.com", "sipariş formundaki adrese gider");
+  assert.match(String(posta?.text), /süresinde tamamlanmadığı için/);
+  const { bildirim } = await bildirimBekle(
+    alici,
+    "/api/me/notifications",
+    (b) => b.kind === "order.cancelled" && String(b.body).includes(orderNumber)
+  );
+  assert.match(String(bildirim?.body), /süresinde tamamlanmadığı için/);
+
+  const magazaya = await app.pool.query("SELECT 1 FROM notifications WHERE scope = 'store' AND body LIKE $1", [`%${orderNumber}%`]);
+  assert.equal(magazaya.rowCount, 0);
+});
+
+test("mağaza listesi sayfa sayfa eksiksiz gezilir", opts, async () => {
+  const hepsi = (await anon.get("/api/storefront/stores?pageSize=100")).data;
+  assert.ok(hepsi.total >= 4);
+  assert.equal(hepsi.items.length, hepsi.total);
+
+  const gezilen: string[] = [];
+  for (let sayfa = 1; ; sayfa++) {
+    const { data } = await anon.get(`/api/storefront/stores?pageSize=2&page=${sayfa}`);
+    assert.equal(data.total, hepsi.total);
+    assert.equal(data.page, sayfa);
+    gezilen.push(...data.items.map((m: Row) => m.id));
+    if (sayfa >= data.pages) break;
+  }
+  assert.deepEqual(gezilen, hepsi.items.map((m: Row) => m.id));
+
+  const arama = (await anon.get(`/api/storefront/stores?q=${encodeURIComponent(hepsi.items[0].name)}`)).data;
+  assert.ok(arama.total >= 1 && arama.items.some((m: Row) => m.id === hepsi.items[0].id));
 });
 
 test("aynı olay iki kez teslim edilse bildirim bir kez yazılır", opts, async () => {

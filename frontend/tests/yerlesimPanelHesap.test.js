@@ -340,4 +340,26 @@ describe("Mağazalar sayfası", () => {
     expect(api.get).toHaveBeenCalledTimes(2);
     expect(api.get).toHaveBeenLastCalledWith("/storefront/stores?q=tek");
   });
+
+  it("tek sayfaya sığan listede sayfalama çıkmaz", async () => {
+    const { w } = await sayfa({ items: [MAGAZA("a")], total: 1, page: 1, pages: 1 });
+    expect(w.find("nav[aria-label=Sayfalama]").exists()).toBe(false);
+  });
+
+  it("sonraki sayfadaki mağazalara geçilir; yeni arama ilk sayfadan başlar", async () => {
+    const { w } = await sayfa((yol) =>
+      Promise.resolve({ items: [MAGAZA(yol.includes("page=2") ? "son" : "ilk")], total: 51, page: yol.includes("page=2") ? 2 : 1, pages: 2 })
+    );
+    expect(w.text()).toContain("51 mağaza · sayfa 1 / 2");
+    await w.findAll("button").find((b) => b.text().startsWith("Sonraki")).trigger("click");
+    await flushPromises();
+    expect(api.get).toHaveBeenLastCalledWith("/storefront/stores?page=2");
+    expect(w.text()).toContain("Mağaza son");
+
+    vi.useFakeTimers();
+    await w.find("#store-search").setValue("tek");
+    await vi.advanceTimersByTimeAsync(350);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.get).toHaveBeenLastCalledWith("/storefront/stores?q=tek");
+  });
 });

@@ -2,6 +2,7 @@
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { OrderStatus, PackageStatus } from "../../../domain/ordering/OrderStatus";
+import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { changePackageStatus } from "../services/releaseStock";
 import type { Cache, Clock, UnitOfWork } from "../../shared/contracts";
 
@@ -21,8 +22,8 @@ export interface ExpiryResult {
 }
 
 /**
- * Ödenmeyen siparişler stoğu sonsuza dek tutmasın: süresi dolanlar iptal edilir
- * ve stok iade edilir. Zamanlanmış iş olarak worker sürecinde çalışır.
+ * Ödenmeyen siparişler stoğu sonsuza dek tutmasın: süresi dolanlar iptal edilir,
+ * stok iade edilir ve müşteriye haber verilir. Zamanlanmış iş olarak worker sürecinde çalışır.
  *
  * Kayıtlar SKIP LOCKED ile kilitlenir; birden çok worker aynı anda çalışsa bile
  * aynı sipariş iki kez işlenmez.
@@ -50,6 +51,19 @@ export class ExpireUnpaidOrdersHandler implements Handler<ExpireUnpaidOrdersComm
           await changePackageStatus(repos, { order, pkg, status: PackageStatus.CANCELLED });
         }
         await repos.orders.setStatus(order.id, OrderStatus.CANCELLED);
+
+        // İptali müşteri yapmadı; nedeniyle birlikte haber verilir. `packages` bilerek yok:
+        // ödenmemiş sipariş mağazaya hiç bildirilmedi, iptali de bildirilmez.
+        await repos.outbox.add(
+          domainEvent(EventTypes.ORDER_CANCELLED, "order", order.id, {
+            orderNumber: order.orderNumber,
+            userId: order.userId,
+            email: order.contactEmail,
+            fullName: order.contactFullName,
+            cancelledPackages: packages.length,
+            reason: "payment_timeout"
+          })
+        );
       }
       return { expired: orders.length };
     });
