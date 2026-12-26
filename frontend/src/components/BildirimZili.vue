@@ -50,7 +50,8 @@ const SIMGELER = [
   ["order.", "sepet"],
   ["support.", "etiket"],
   ["store.", "magaza"],
-  ["user.", "hesap"]
+  ["user.", "hesap"],
+  ["product.", "kalp"]
 ];
 
 const simge = (kind) => SIMGELER.find(([onek]) => String(kind).startsWith(onek))?.[1] ?? "zil";

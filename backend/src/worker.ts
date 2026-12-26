@@ -23,6 +23,7 @@ import { buildContainer } from "./bootstrap/container";
 import { startScheduler } from "./bootstrap/scheduler";
 import { startEmailConsumer } from "./bootstrap/emailConsumer";
 import { startNotificationConsumer } from "./bootstrap/notificationConsumer";
+import { RecordSystemErrorCommand } from "./application/system";
 import { WORKER_HEARTBEAT_KEY } from "./application/system/queries/SystemStatus";
 
 async function start(): Promise<void> {
@@ -43,7 +44,14 @@ async function start(): Promise<void> {
 
   const { commands, queries, services } = buildContainer({ pool, cache, logger, config });
 
-  const broker = new RabbitMqBroker(config.rabbitUrl, logger);
+  const broker = new RabbitMqBroker(config.rabbitUrl, logger, {
+    // Son denemesi de başarısız olan mesaj yönetim "Sistem" sayfasındaki hata listesine düşer.
+    onDeadLetter: ({ queue, type, reason }) => {
+      void commands
+        .execute(new RecordSystemErrorCommand({ source: "worker", message: `${type}: ${reason}`, path: `/kuyruk/${queue}` }))
+        .catch(() => undefined);
+    }
+  });
   await broker.connect();
   logger.info("RabbitMQ bağlantısı kuruldu");
 

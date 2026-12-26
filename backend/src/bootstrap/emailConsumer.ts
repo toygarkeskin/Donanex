@@ -3,6 +3,7 @@
 import type { Logger, Row, Services } from "../application/shared/contracts";
 import type { AppConfig } from "../config/env";
 import type { BrokerMessage, RabbitMqBroker } from "../infrastructure/messaging/RabbitMqBroker";
+import { EMAIL_QUEUE } from "../infrastructure/messaging/queues";
 
 import type { QueryBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
@@ -11,7 +12,7 @@ import { IsEmailMutedQuery } from "../application/notifications";
 import { renderEmail } from "../infrastructure/mail/templates";
 import { maskEmail } from "../infrastructure/logging/maskEmail";
 
-const QUEUE = "donanex.email";
+const QUEUE = EMAIL_QUEUE;
 const PATTERNS = ["user.*", "order.*", "return.*", "warranty.*", "store.*", "support.*", "product.*"];
 
 /**

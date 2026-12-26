@@ -56,11 +56,28 @@ async function coz(h) {
   }
 }
 
+/* Kuyrukta takılan mesajları yeniden dener; aynı mesaj iki kez işlenmez (sunucu denetler). */
+const denenen = ref("");
+async function yenidenDene(kuyruk) {
+  if (denenen.value) return;
+  denenen.value = kuyruk;
+  try {
+    const r = await api.post(`/admin/system/queues/${encodeURIComponent(kuyruk)}/requeue`, {});
+    toast.success(r.message);
+    await durumYukle();
+  } catch (e) {
+    toast.error(e.message);
+  } finally {
+    denenen.value = "";
+  }
+}
+
 const sure = (sn) => {
   if (sn === null || sn === undefined) return "—";
   if (sn < 60) return `${sn} sn`;
   if (sn < 3600) return `${Math.round(sn / 60)} dk`;
-  return `${Math.round(sn / 3600)} sa`;
+  if (sn < 172800) return `${Math.round(sn / 3600)} sa`;
+  return `${Math.round(sn / 86400)} gün`;
 };
 
 const kuyrukTonu = computed(() => {
@@ -94,6 +111,12 @@ onBeforeUnmount(() => clearInterval(zamanlayici));
     <LoadingBlock v-else-if="!durum" :rows="3" />
 
     <template v-else>
+      <AlertBox v-if="durum.problems?.length" tone="error" title="İlgilenilmesi gereken sorunlar">
+        <ul class="list-disc space-y-1 pl-5">
+          <li v-for="p in durum.problems" :key="p.code"><strong>{{ p.title }}.</strong> {{ p.detail }}</li>
+        </ul>
+      </AlertBox>
+
       <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard label="Veritabanı" :value="durum.checks.database ? 'Çalışıyor' : 'Yanıt yok'" :tone="durum.checks.database ? 'good' : 'bad'" />
         <StatCard label="Önbellek (Redis)" :value="durum.checks.cache ? 'Çalışıyor' : 'Yanıt yok'" :tone="durum.checks.cache ? 'good' : 'bad'" />
@@ -114,6 +137,43 @@ onBeforeUnmount(() => clearInterval(zamanlayici));
       <AlertBox v-if="durum.outbox?.lastError" tone="warn" title="Olay gönderiminde son hata">
         {{ durum.outbox.lastError }}
       </AlertBox>
+
+      <div class="grid gap-6 xl:grid-cols-2">
+        <section v-if="durum.queues !== undefined" class="card p-5" aria-labelledby="kuyruk-baslik">
+          <h2 id="kuyruk-baslik" class="text-base font-semibold text-ink-900">Mesaj kuyrukları</h2>
+          <p v-if="!durum.queues" class="mt-3 text-sm text-red-700">Kuyruk sunucusuna ulaşılamıyor.</p>
+          <ul v-else class="mt-3 divide-y divide-ink-100">
+            <li v-for="k in durum.queues" :key="k.name" class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <div>
+                <p class="font-medium text-ink-900">{{ k.label }}</p>
+                <p class="text-xs text-ink-500">{{ k.waiting }} bekliyor · {{ k.consumers }} dinleyici</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span :class="k.failed ? 'font-semibold text-red-700' : 'text-ink-500'">{{ k.failed }} işlenemeyen</span>
+                <button v-if="k.failed" type="button" class="btn-secondary text-sm" :disabled="Boolean(denenen)" @click="yenidenDene(k.name)">
+                  {{ denenen === k.name ? "Deneniyor…" : "Yeniden dene" }}
+                </button>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="durum.jobs" class="card p-5" aria-labelledby="is-baslik">
+          <h2 id="is-baslik" class="text-base font-semibold text-ink-900">Yedek ve bakım işleri</h2>
+          <p v-if="!durum.jobs.length" class="mt-3 text-sm text-ink-500">Henüz kayıt yok; işler ilk kez çalışınca görünür.</p>
+          <ul v-else class="mt-3 divide-y divide-ink-100">
+            <li v-for="i in durum.jobs" :key="i.name" class="py-3 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-medium text-ink-900">{{ i.label }}</p>
+                <p :class="i.stale || i.consecutiveFailures ? 'font-semibold text-red-700' : 'text-ink-500'">
+                  {{ i.neverSucceeded ? "henüz başarılı olmadı" : `son başarı ${sure(i.minutesSinceSuccess * 60)} önce` }}
+                </p>
+              </div>
+              <p v-if="i.lastError" class="mt-1 break-words text-xs text-red-700">{{ i.lastError }}</p>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <section class="card p-5" aria-labelledby="olcum-baslik">
         <div class="flex flex-wrap items-baseline justify-between gap-2">

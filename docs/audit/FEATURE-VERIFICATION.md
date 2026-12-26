@@ -23,7 +23,7 @@ ayrıca sınanmadı ya da yalnızca sahte bağımlılıkla sınandı · **NEEDS 
 | Roller, izinler, mağazalar arası yalıtım | VERIFIED | uçtan uca testler |
 | Panelden içerik yönetimi, SEO | VERIFIED | uçtan uca ve `seo.test.ts` |
 | Dosya yükleme ve ek türü denetimi | VERIFIED | uçtan uca ve `media.test.ts` |
-| Outbox, bildirim tekrar koruması | IMPLEMENTED | gerçek RabbitMQ ile yeniden bağlanma, yeniden deneme, ölü mektup ve kesinti testli (messaging.test.ts); e-posta tekilleştirmesi yok (A9) |
+| Outbox, bildirim tekrar koruması | IMPLEMENTED | gerçek RabbitMQ ile yeniden bağlanma, yeniden deneme, ölü mektup ve kesinti testli (messaging.test.ts); e-posta tekilleştirmesi Redis ile (A9 kapandı) |
 | E-posta gönderimi | IMPLEMENTED | gerçek SMTP denenmedi |
 | Yedekleme ve geri yükleme | bkz. [TEST-RESULTS.md](TEST-RESULTS.md) | `backup.test.ts` |
 | Üretim HTTPS katmanı (Caddy) | IMPLEMENTED | alan adı olmadan denenemez |

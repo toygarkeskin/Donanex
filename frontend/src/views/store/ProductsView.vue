@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { api, query } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
@@ -68,6 +68,66 @@ async function remove() {
   }
 }
 
+/*
+ * Toplu fiyat: seçim sayfalar arasında korunur; süzgeç ya da mağaza değişince sıfırlanır ki
+ * ekranda görünmeyen ürünün fiyatı yanlışlıkla değişmesin. Arşivdeki ürün seçilemez.
+ */
+const EN_FAZLA_SECIM = 200;
+const secilen = ref(new Map());
+const oran = ref("");
+const topluAcik = ref(false);
+const topluSuruyor = ref(false);
+const secilebilir = computed(() => result.value.items.filter((p) => p.status !== "archived"));
+const sayfaSecili = computed(() => secilebilir.value.length > 0 && secilebilir.value.every((p) => secilen.value.has(p.id)));
+
+function sec(products, secili) {
+  const yeni = new Map(secilen.value);
+  for (const p of products) {
+    if (secili) yeni.set(p.id, p);
+    else yeni.delete(p.id);
+  }
+  if (yeni.size > EN_FAZLA_SECIM) toast.error(`Tek seferde en fazla ${EN_FAZLA_SECIM} ürün seçebilirsiniz.`);
+  else secilen.value = yeni;
+}
+function secimiTemizle() {
+  secilen.value = new Map();
+  oran.value = "";
+  topluAcik.value = false;
+}
+
+// Sunucudaki kuralla aynı: iki ondalık, -90 ile 200 arası, sıfır değil.
+const oranBps = computed(() => {
+  const metin = oran.value.trim().replace(",", ".");
+  if (!/^[+-]?\d{1,3}(\.\d{1,2})?$/.test(metin)) return null;
+  const bps = Math.round(Number(metin) * 100);
+  return bps !== 0 && bps >= -9000 && bps <= 20000 ? bps : null;
+});
+const onizleme = computed(() => {
+  const ilk = secilen.value.values().next().value;
+  if (!ilk || oranBps.value === null) return "";
+  const eski = ilk.price.cents;
+  const yeni = eski > 0 ? Math.max(1, Math.round((eski * (10000 + oranBps.value)) / 10000)) : 0;
+  return `Örnek: ${ilk.name} ${money(eski)} → ${money(yeni)}`;
+});
+
+async function topluUygula() {
+  if (topluSuruyor.value) return;
+  topluSuruyor.value = true;
+  try {
+    const r = await api.post(`/stores/${storeId.value}/products/bulk-price`, {
+      productIds: [...secilen.value.keys()],
+      percent: oran.value.trim()
+    });
+    toast.success(r.message);
+    secimiTemizle();
+    await load();
+  } catch (error) {
+    toast.error(error.message);
+  } finally {
+    topluSuruyor.value = false;
+  }
+}
+
 let debounce;
 watch(
   () => filters.q,
@@ -75,12 +135,20 @@ watch(
     clearTimeout(debounce);
     debounce = setTimeout(() => {
       filters.page = 1;
+      secimiTemizle();
       load();
     }, 350);
   }
 );
+watch(() => filters.status, secimiTemizle);
 watch(() => [filters.status, filters.page], load);
-watch(() => storeId.value, load);
+watch(
+  () => storeId.value,
+  () => {
+    secimiTemizle();
+    load();
+  }
+);
 onMounted(load);
 </script>
 
@@ -126,10 +194,30 @@ onMounted(load);
     </EmptyState>
 
     <template v-else>
+      <form v-if="secilen.size" class="card mb-3 flex flex-wrap items-center gap-3 p-3" aria-label="Toplu fiyat" @submit.prevent="topluAcik = true">
+        <p class="text-sm font-medium text-ink-800" role="status">{{ secilen.size }} ürün seçili</p>
+        <label class="flex items-center gap-2 text-sm text-ink-700">
+          Fiyatı değiştir (%)
+          <input v-model="oran" class="field w-28" placeholder="-10 / 12,5" maxlength="7" aria-describedby="toplu-ornek" />
+        </label>
+        <button type="submit" class="btn-primary" :disabled="oranBps === null">Uygula</button>
+        <button type="button" class="btn-ghost" @click="secimiTemizle">Seçimi kaldır</button>
+        <p id="toplu-ornek" class="w-full text-xs text-ink-500">{{ onizleme || "İndirim için eksi, zam için artı oran yazın (-90 ile 200 arası)." }}</p>
+      </form>
       <div class="table-wrap">
         <table class="table">
           <thead>
             <tr>
+              <th class="w-10">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4"
+                  aria-label="Bu sayfadaki ürünlerin hepsini seç"
+                  :checked="sayfaSecili"
+                  :disabled="!secilebilir.length"
+                  @change="sec(secilebilir, $event.target.checked)"
+                />
+              </th>
               <th>Ürün</th>
               <th>Kategori</th>
               <th class="text-right">Fiyat</th>
@@ -140,6 +228,16 @@ onMounted(load);
           </thead>
           <tbody>
             <tr v-for="product in result.items" :key="product.id">
+              <td>
+                <input
+                  type="checkbox"
+                  class="h-4 w-4"
+                  :aria-label="`${product.name} ürününü seç`"
+                  :checked="secilen.has(product.id)"
+                  :disabled="product.status === 'archived'"
+                  @change="sec([product], $event.target.checked)"
+                />
+              </td>
               <td>
                 <div class="flex items-center gap-3">
                   <div class="h-10 w-10 shrink-0 overflow-hidden rounded-lg">
@@ -202,6 +300,15 @@ onMounted(load);
       />
     </template>
 
+    <ConfirmDialog
+      :open="topluAcik"
+      :busy="topluSuruyor"
+      title="Fiyatlar değiştirilsin mi?"
+      :message="`${secilen.size} ürünün fiyatı %${oran.trim()} değişecek ve hemen vitrine yansıyacak. ${onizleme}`"
+      confirm-label="Fiyatları değiştir"
+      @confirm="topluUygula"
+      @cancel="topluAcik = false"
+    />
     <ConfirmDialog
       :open="Boolean(removing)"
       :busy="busy"

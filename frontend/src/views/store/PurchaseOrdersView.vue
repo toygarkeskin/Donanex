@@ -10,6 +10,7 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import LoadingBlock from "../../components/LoadingBlock.vue";
 import EmptyState from "../../components/EmptyState.vue";
+import ConfirmDialog from "../../components/ConfirmDialog.vue";
 
 /*
  * Satın alma siparişi: taslak → verildi → alındı. Stok yalnız mal kabulle girer;
@@ -68,11 +69,23 @@ async function ac(o) {
   }
 }
 
+const DURUM_MESAJI = {
+  ordered: "Sipariş verildi olarak işaretlendi.",
+  received: "Sipariş kapatıldı; gelmeyen ürünler beklenmiyor.",
+  cancelled: "Sipariş iptal edildi."
+};
+// Kısmen gelen sipariş: tedarikçi kalanı göndermeyecekse sipariş açık kalmasın.
+const kapatmaSoruluyor = ref(false);
+async function kalaniBekleme() {
+  await durumVer("received");
+  kapatmaSoruluyor.value = false;
+}
+
 const durumVer = (hedef) =>
   tek(async () => {
     try {
       await api.post(`/stores/${storeId.value}/purchase-orders/${secili.value.id}/status`, { status: hedef });
-      toast.success(hedef === "ordered" ? "Sipariş verildi olarak işaretlendi." : "Sipariş iptal edildi.");
+      toast.success(DURUM_MESAJI[hedef]);
       await Promise.all([yukle(), ac(secili.value)]);
     } catch (e) {
       toast.error(e.message);
@@ -83,8 +96,10 @@ const gerekliOnay = computed(
   () => secili.value?.status === "draft" && secili.value.approvalThresholdCents != null && secili.value.total.cents >= secili.value.approvalThresholdCents
 );
 
-// Oluşturan kendi siparişini onaylayamaz (sunucu da reddeder): düğme yerine açıklama gösterilir.
-const kendiSiparisim = computed(() => Boolean(secili.value && auth.user?.id && secili.value.createdBy === auth.user.id));
+// Oluşturan ya da son düzenleyen onaylayamaz (sunucu da reddeder): düğme yerine açıklama gösterilir.
+const kendiSiparisim = computed(() =>
+  Boolean(secili.value && auth.user?.id && [secili.value.createdBy, secili.value.editedBy].includes(auth.user.id))
+);
 const onayBekliyor = computed(() => gerekliOnay.value && !secili.value.approvedAt);
 
 const onayla = () =>
@@ -379,7 +394,7 @@ watch([storeId, durum], yukle);
       </p>
       <p v-if="onayBekliyor" class="text-sm text-amber-700">
         Bu tutar onay eşiğini ({{ money(secili.approvalThresholdCents) }}) aşıyor: siparişi oluşturandan başka bir yetkili onaylamadan verilemez.
-        <template v-if="kendiSiparisim"> Bu siparişi siz oluşturdunuz; onay için mağazanın başka bir yetkilisinin bu sayfadan onaylaması gerekir.</template>
+        <template v-if="kendiSiparisim"> Bu siparişi siz oluşturdunuz ya da son siz düzenlediniz; onay için mağazanın başka bir yetkilisinin bu sayfadan onaylaması gerekir.</template>
       </p>
       <p v-if="secili.receipts.length" class="text-sm text-ink-600">Bağlı kabuller: {{ secili.receipts.map((r) => r.reference).join(", ") }}</p>
       <div class="flex flex-wrap gap-2">
@@ -391,8 +406,19 @@ watch([storeId, durum], yukle);
         <button v-if="secili.status !== 'draft'" type="button" class="btn-secondary" @click="pdfIndir">PDF indir</button>
         <button v-if="secili.status === 'ordered' || secili.status === 'received'" type="button" class="btn-secondary" :disabled="isleniyor" @click="tedarikciyeGonder">Tedarikçiye e-postayla gönder</button>
         <button v-if="secili.status === 'ordered'" type="button" class="btn-primary" :disabled="isleniyor" @click="kalaniKabulEt">Kalanı mal kabul et</button>
+        <button v-if="secili.status === 'ordered' && secili.receipts.length" type="button" class="btn-secondary" :disabled="isleniyor" @click="kapatmaSoruluyor = true">Kalanı beklemeden kapat</button>
         <button v-if="secili.status === 'draft' || (secili.status === 'ordered' && !secili.receipts.length)" type="button" class="btn-secondary" :disabled="isleniyor" @click="durumVer('cancelled')">İptal et</button>
       </div>
     </section>
+
+    <ConfirmDialog
+      :open="kapatmaSoruluyor"
+      :busy="isleniyor"
+      title="Sipariş eksik kapatılsın mı?"
+      message="Gelmeyen ürünler artık beklenmez ve bu siparişe yeni mal kabul yapılamaz. Stok değişmez."
+      confirm-label="Kapat"
+      @confirm="kalaniBekleme"
+      @cancel="kapatmaSoruluyor = false"
+    />
   </div>
 </template>

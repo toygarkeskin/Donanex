@@ -54,6 +54,44 @@ describe("Yönetici: sistem sağlığı", () => {
     expect(w.text()).toContain("e-posta ve bildirimler gidiyor");
   });
 
+  const KUYRUK = (ek) => ({ name: "donanex.email", label: "E-posta", waiting: 2, consumers: 1, failed: 3, ...ek });
+  const IS = (ek) => ({ name: "backup", label: "Yedekleme", everyMinutes: 1440, minutesSinceSuccess: 4320, neverSucceeded: false, consecutiveFailures: 0, lastError: null, stale: false, ...ek });
+
+  it("sorunlar, kuyruklar ve yedek durumu gösterilir", async () => {
+    const { w } = await sayfa({
+      durum: DURUM({
+        problems: [{ code: "job:backup", title: "Yedek alınamıyor", detail: "pg_dump başarısız" }],
+        queues: [KUYRUK(), KUYRUK({ name: "donanex.notifications", label: "Bildirim", failed: 0 })],
+        jobs: [IS({ stale: true, consecutiveFailures: 3, lastError: "pg_dump başarısız" }), IS({ name: "x", label: "Hiç çalışmayan", neverSucceeded: true })]
+      })
+    });
+    expect(w.text()).toContain("İlgilenilmesi gereken sorunlar");
+    expect(w.text()).toContain("Yedek alınamıyor");
+    expect(w.text()).toContain("3 işlenemeyen");
+    expect(w.text()).toContain("son başarı 3 gün önce");
+    expect(w.text()).toContain("henüz başarılı olmadı");
+    expect(w.findAll("button").filter((b) => b.text() === "Yeniden dene")).toHaveLength(1);
+  });
+
+  it("'Yeniden dene' yalnız o kuyruk için bir kez gider ve durum yenilenir", async () => {
+    const { w } = await sayfa({ durum: DURUM({ problems: [], queues: [KUYRUK()], jobs: [] }) });
+    api.post.mockResolvedValue({ requeued: 3, message: "3 mesaj yeniden denenmek üzere kuyruğa alındı." });
+    const once = api.get.mock.calls.filter(([y]) => y === "/admin/system").length;
+    const d = w.findAll("button").find((b) => b.text() === "Yeniden dene");
+    d.element.click();
+    d.element.click();
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(api.post).toHaveBeenCalledWith("/admin/system/queues/donanex.email/requeue", {});
+    expect(toasts()).toContain("3 mesaj yeniden denenmek üzere kuyruğa alındı.");
+    expect(api.get.mock.calls.filter(([y]) => y === "/admin/system")).toHaveLength(once + 1);
+  });
+
+  it("kuyruk sunucusu kapalıysa açıkça söylenir", async () => {
+    const { w } = await sayfa({ durum: DURUM({ queues: null, jobs: [], problems: [] }) });
+    expect(w.text()).toContain("Kuyruk sunucusuna ulaşılamıyor.");
+  });
+
   it("çöken servisler açıkça belirtilir", async () => {
     const { w } = await sayfa({ durum: DURUM({ checks: { database: false, cache: false, worker: false } }) });
     expect(w.text()).toContain("Yanıt yok");

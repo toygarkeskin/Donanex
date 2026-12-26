@@ -3,6 +3,7 @@
 import amqplib, { type ChannelModel, type ConfirmChannel, type ConsumeMessage } from "amqplib";
 
 import type { Logger } from "../../application/shared/contracts";
+import { failedQueueOf } from "./queues";
 
 export const EXCHANGE = "donanex.events";
 
@@ -17,6 +18,8 @@ export interface BrokerOptions {
   readonly reconnectMs?: number;
   readonly retryDelayMs?: number;
   readonly maxRetries?: number;
+  /** Mesaj ölü mektup kuyruğuna alınınca çağrılır (hata kaydı için). */
+  readonly onDeadLetter?: (info: { queue: string; type: string; reason: string }) => void;
 }
 
 type Handler = (message: BrokerMessage) => Promise<unknown>;
@@ -47,6 +50,7 @@ export class RabbitMqBroker {
   private readonly reconnectMs: number;
   private readonly retryDelayMs: number;
   private readonly maxRetries: number;
+  private readonly onDeadLetter: BrokerOptions["onDeadLetter"];
   private readonly subscriptions: Subscription[] = [];
   private connection: ChannelModel | null = null;
   private channel: ConfirmChannel | null = null;
@@ -60,6 +64,7 @@ export class RabbitMqBroker {
     this.reconnectMs = options.reconnectMs ?? 3000;
     this.retryDelayMs = options.retryDelayMs ?? 30_000;
     this.maxRetries = options.maxRetries ?? 5;
+    this.onDeadLetter = options.onDeadLetter;
   }
 
   async connect(): Promise<ConfirmChannel> {
@@ -148,8 +153,14 @@ export class RabbitMqBroker {
       deadLetterExchange: `${EXCHANGE}.dlx`
     });
     await channel.assertExchange(`${EXCHANGE}.dlx`, "topic", { durable: true });
-    await channel.assertQueue(`${queue}.failed`, { durable: true });
-    await channel.bindQueue(`${queue}.failed`, `${EXCHANGE}.dlx`, "#");
+    const hatali = failedQueueOf(queue);
+    await channel.assertQueue(hatali, { durable: true });
+    /*
+     * Eski kurulumda her ".failed" kuyruğu ortak ölü mektup exchange'ine "#" ile bağlıydı: bir kuyruğun
+     * hatası bütün ".failed" kuyruklarına düşüyordu. Artık mesaj doğrudan kendi kuyruğuna yazılır;
+     * eski bağ varsa kaldırılır (yoksa etkisizdir). Kuyruk ayarı değiştirilemediği için exchange durur.
+     */
+    await channel.unbindQueue(hatali, `${EXCHANGE}.dlx`, "#");
     // Bekleme kuyruğu: süre dolunca mesaj varsayılan exchange ile asıl kuyruğa döner.
     await channel.assertQueue(`${queue}.retry`, {
       durable: true,
@@ -177,8 +188,11 @@ export class RabbitMqBroker {
         });
         try {
           if (deneme >= this.maxRetries) {
-            // requeue=false: mesaj sonsuz döngüye girmesin, ölü mektup kuyruğuna gitsin.
-            channel.nack(message, false, false);
+            // Sonsuz döngüye girmesin: kendi ölü mektup kuyruğuna alınır, "Sistem" sayfasından yeniden denenir.
+            channel.sendToQueue(hatali, message.content, { persistent: true, contentType: "application/json", type });
+            await channel.waitForConfirms();
+            channel.ack(message);
+            this.onDeadLetter?.({ queue, type, reason: mesaj });
             return;
           }
           channel.sendToQueue(`${queue}.retry`, message.content, {

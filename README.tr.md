@@ -98,12 +98,12 @@ Orta sütun çalışan sürümde yapılabilenler, sağ sütun eksik olanlardır.
 
 | Alan | Çalışıyor | Henüz yok |
 |---|---|---|
-| **Alışveriş** | Üyeliksiz sipariş, sepet taşıma, arama ve filtre, varyant, favoriler, fotoğraflı yorum, soru | Ürün karşılaştırma |
+| **Alışveriş** | Üyeliksiz sipariş, sepet taşıma, arama ve filtre, varyant, favoriler (indirim ve stok bildirimli), fotoğraflı yorum, soru | Ürün karşılaştırma |
 | **Sipariş** | Tek ödeme, mağaza paketleri, iptal, 14 gün içinde kalem kalem iade, 2 yıl garanti | Müşterinin başlattığı değişim |
 | **Para** | Kuruş hesabı, mağaza kuponu, sadakat puanı, %10 komisyon, hakediş, mutabakat | Çift tahsilatta otomatik iade |
 | **Ödeme** | Benzetim; iyzico formu, imzalı webhook ve pazaryeri (sahte sunucuya karşı) | **iyzico sandbox doğrulaması** |
-| **Mağaza paneli** | Ürün, CSV aktarma, görsel, sipariş, iade, garanti, tedarikçi, satın alma, mal kabul, stok defteri, analitik, çalışan | Toplu fiyat düzenleme |
-| **Platform** | Mağaza onayı, rol ve izin, içerik, medya, bakım modu, sistem ve güvenlik panoları, risk incelemesi | Ölü mektup kuyruğunun panelde görünmesi |
+| **Mağaza paneli** | Ürün, CSV aktarma, görsel, sipariş, iade, garanti, tedarikçi, satın alma, mal kabul, toplu fiyat, stok defteri, analitik, çalışan | — |
+| **Platform** | Mağaza onayı, rol ve izin, içerik, medya, bakım modu, takılan mesaj ve yedek durumunu gösteren sistem panosu, yönetici uyarıları, güvenlik panosu, risk incelemesi | — |
 | **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, passkey, kurtarma kodları, QR ile eşleştirme | — |
 | **Gizlilik** | Alan şifreleme, şifreli yedek, veri dökümü, hesap silme | Bağımsız güvenlik incelemesi |
 | **Arayüz** | Türkçe, açık ve koyu tema, 390 px'te kullanılabilir | İngilizce arayüz |
