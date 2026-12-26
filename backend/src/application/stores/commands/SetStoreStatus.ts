@@ -31,7 +31,7 @@ export interface StoreStatusResult {
  *
  * İlk onayda mağaza sahibine STORE_OWNER rolü O MAĞAZAYA BAĞLI olarak verilir;
  * böylece yetkisi yalnızca kendi mağazasında geçerli olur.
- * Askıya alınan mağazanın ürünleri vitrinden düşer.
+ * Askıya alınan mağazanın ürünleri vitrinden düşer ve sahibine haber verilir.
  */
 export class SetStoreStatusHandler implements Handler<SetStoreStatusCommand, StoreStatusResult, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
@@ -56,16 +56,21 @@ export class SetStoreStatusHandler implements Handler<SetStoreStatusCommand, Sto
 
       if (status === StoreStatus.ACTIVE) {
         await repos.roles.assign({ userId: store.ownerUserId, roleCode: RoleCodes.STORE_OWNER, storeId });
+      }
 
+      // Zaten askıdaki mağaza yeniden askıya alınırsa sahibine ikinci kez yazılmaz.
+      const askiyaAlindi = status === StoreStatus.SUSPENDED && store.status !== StoreStatus.SUSPENDED;
+      if (status === StoreStatus.ACTIVE || askiyaAlindi) {
         // Olay kendi kendine yeterli olmalı: e-posta tüketicisi alıcıyı
         // yalnızca olay içeriğinden bulur, veritabanına geri dönmez.
         const owner = await repos.users.findById(store.ownerUserId);
         await repos.outbox.add(
-          domainEvent(EventTypes.STORE_APPROVED, "store", storeId, {
+          domainEvent(askiyaAlindi ? EventTypes.STORE_SUSPENDED : EventTypes.STORE_APPROVED, "store", storeId, {
             name: store.name,
             ownerUserId: store.ownerUserId,
             email: owner?.email ?? null,
-            fullName: owner?.fullName ?? null
+            fullName: owner?.fullName ?? null,
+            previousStatus: store.status
           })
         );
       }

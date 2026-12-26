@@ -25,23 +25,25 @@ export class PgStoreReadModel implements StoreReadModel {
     return rows[0] || null;
   }
 
-  async listPublic({ search, limit }: Row): Promise<Row[]> {
+  async listPublic(filters: ListFilters): Promise<Row> {
     const { params, bind } = binder();
     const where = ["s.status = 'active'"];
-    if (search) {
-      const term = bind(`%${escapeLike(search)}%`);
+    if (filters.search) {
+      const term = bind(`%${escapeLike(filters.search)}%`);
       where.push(`(s.name ILIKE ${term} OR s.description ILIKE ${term})`);
     }
+    const from = `FROM stores s WHERE ${where.join(" AND ")}`;
+    const count = await this.db.query(`SELECT COUNT(*)::int AS total ${from}`, params);
+    // Sıralamada kimlik de var: aynı adlı iki mağazadan biri iki sayfada birden çıkıp öteki atlanmasın.
     const { rows } = await this.db.query(
       `SELECT ${PUBLIC},
               (SELECT COUNT(*)::int FROM products p WHERE p.store_id = s.id AND p.status = 'active') AS "productCount"
-       FROM stores s
-       WHERE ${where.join(" AND ")}
-       ORDER BY s.name
-       LIMIT ${bind(limit)}`,
+       ${from}
+       ORDER BY s.name, s.id
+       LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,
       params
     );
-    return rows;
+    return paginate(rows, count.rows[0].total, filters);
   }
 
   async listForAdmin(filters: ListFilters): Promise<Row> {

@@ -154,7 +154,7 @@ onMounted(load);
       :title="pending?.status === 'active' ? 'Mağaza onaylansın mı?' : 'Mağaza askıya alınsın mı?'"
       :message="pending?.status === 'active'
         ? `${pending?.store.name} satış yapabilecek ve sahibine mağaza yetkisi verilecek.`
-        : `${pending?.store.name} mağazasının ürünleri vitrinden kaldırılacak.`"
+        : `${pending?.store.name} mağazasının ürünleri vitrinden kaldırılacak ve sahibine haber verilecek.`"
       :tone="pending?.status === 'active' ? 'primary' : 'danger'"
       :confirm-label="pending?.status === 'active' ? 'Onayla' : 'Askıya al'"
       @confirm="apply"
