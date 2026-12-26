@@ -11,7 +11,7 @@
  * Yani "node scripts/yedek-geri-yukle.js --deneme" bunları doğrudan açar.
  *
  * Şifresiz yedek ALINMAZ: anahtar yoksa (bilgisayardaki ~/.donanex/
- * yedek-anahtari bağlanmamış) servis uyarı yazar ve bir saat sonra tekrar
+ * yedek-anahtari bağlanmamış) servis uyarı yazar ve kısa aralıklarla yeniden
  * dener. Anahtar konteynere salt okunur bağlanır.
  *
  * Her denemenin sonucu veritabanındaki job_runs tablosuna yazılır: yönetim "Sistem"
@@ -111,6 +111,16 @@ function yedekAl() {
   return true;
 }
 
+/*
+ * Üst üste başarısız denemelerden sonra beklenecek dakika; sonuncusu yineleniyor.
+ *
+ * Docker kendiliğinden açılınca konteynerler sıra gözetmeden kalkar (depends_on yalnız
+ * "docker compose up" için geçerli): bu servis veritabanından önce uyanır ve ilk deneme düşer.
+ * Bir saat beklenirse bilgisayar o arada kapanıp o gün hiç yedek alınmayabiliyordu.
+ */
+const YENIDEN_DENEME_DK = [1, 2, 5, 15, 60];
+let ustUsteHata = 0;
+
 function dongu() {
   let basarili = false;
   try {
@@ -119,12 +129,18 @@ function dongu() {
     gunluk(`beklenmeyen hata: ${e.message}`);
     durumYaz("Yedek dosyası yazılamadı ya da doğrulanamadı. Ayrıntı yedek servisinin günlüğünde.");
   }
-  // Başarısızsa bir saat sonra, başarılıysa aralık sonunda tekrar.
-  const saat = basarili ? ARALIK_SAAT : 1;
-  gunluk(`sonraki deneme ${saat} saat sonra`);
-  setTimeout(dongu, saat * 60 * 60 * 1000);
+  // Başarılıysa aralık sonunda, başarısızsa kısa aralıkla tekrar.
+  ustUsteHata = basarili ? 0 : ustUsteHata + 1;
+  const dakika = basarili ? ARALIK_SAAT * 60 : YENIDEN_DENEME_DK[Math.min(ustUsteHata, YENIDEN_DENEME_DK.length) - 1];
+  gunluk(`sonraki deneme ${basarili ? `${ARALIK_SAAT} saat` : `${dakika} dakika`} sonra`);
+  setTimeout(dongu, dakika * 60 * 1000);
 }
 
-gunluk(`başladı: her ${ARALIK_SAAT} saatte bir, ${SAKLA} yedek saklanır, hedef ${HEDEF}`);
-dongu();
-process.on("SIGTERM", () => process.exit(0));
+// Testler dosyayı yükleyip döngüyü kendileri çalıştırır; servis yalnız doğrudan başlatılınca açılır.
+if (require.main === module) {
+  gunluk(`başladı: her ${ARALIK_SAAT} saatte bir, ${SAKLA} yedek saklanır, hedef ${HEDEF}`);
+  dongu();
+  process.on("SIGTERM", () => process.exit(0));
+}
+
+module.exports = { dongu };

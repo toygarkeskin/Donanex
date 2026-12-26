@@ -58,6 +58,8 @@ export const ENGELLENEN_YOLLAR = [
 const SITEMAP_SINIRI = 50000;
 /** Ürünler sayfa sayfa okunur (60'lık); bu kadar sayfadan fazlası okunmaz. */
 const URUN_SAYFA_SINIRI = 200;
+/** Mağazalar da öyle (100'lük). */
+const MAGAZA_SAYFA_SINIRI = 50;
 
 export interface SitemapGiris {
   readonly yol: string;
@@ -150,8 +152,11 @@ export function seoRoutes({ queries, config }: Pick<RouteContext, "queries" | "c
     const markalar = (await queries.ask(new ListBrandsQuery({ tumu: false }))) as Row[];
     for (const m of markalar) girisler.push({ yol: `/markalar/${encodeURIComponent(String(m.slug))}` });
 
-    const magazalar = (await queries.ask(new ListStoresQuery({ pageSize: 100 }))) as Row[];
-    for (const m of magazalar) girisler.push({ yol: `/magazalar/${encodeURIComponent(String(m.slug))}` });
+    for (let sayfa = 1; sayfa <= MAGAZA_SAYFA_SINIRI; sayfa++) {
+      const sonuc = (await queries.ask(new ListStoresQuery({ page: sayfa, pageSize: 100 }))) as Row;
+      for (const m of sonuc.items as Row[]) girisler.push({ yol: `/magazalar/${encodeURIComponent(String(m.slug))}` });
+      if (sayfa >= sonuc.pages) break;
+    }
 
     for (let sayfa = 1; sayfa <= URUN_SAYFA_SINIRI; sayfa++) {
       const sonuc = (await queries.ask(new ListProductsQuery({ page: sayfa, pageSize: 60 }))) as Row;

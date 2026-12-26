@@ -146,7 +146,7 @@ hesap başına bekleme süreç içi sayaca düşer
 | `api` | HTTP. Birden çok kopya çalışabilir. |
 | `worker` | Outbox aktarımı, e-posta tüketicisi, bakım işleri. Tek kopya yeterlidir; işler `SKIP LOCKED` kullandığı için birden çok kopya da güvenlidir. |
 
-Bakım işleri: süresi dolan ödenmemiş siparişleri iptal etme (stok iadesiyle), süresi geçmiş
+Bakım işleri: süresi dolan ödenmemiş siparişleri iptal etme (stok iadesi ve müşteriye haberle), süresi geçmiş
 jeton/oturum temizliği, terk edilmiş misafir sepetlerinin silinmesi.
 
 ## Arayüz

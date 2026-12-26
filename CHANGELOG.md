@@ -23,6 +23,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - Otomatik yedek yazıldıktan sonra geri okunup doğrulanır.
 - Web sitesinde yorum düzenleme formu kişinin eski puanı ve metniyle dolu açılır.
 - Ürün değişince yarım kalan yorum başka ürünün formuna taşınmaz.
+- Otomatik yedek açılışta alınamazsa bir saat yerine 1, 2, 5, 15 dakika sonra yeniden denenir.
+- Süresinde ödenmediği için iptal edilen siparişin müşterisine e-posta ve bildirim gider.
+- Mağaza askıya alınınca sahibine e-posta ve bildirim gider.
+- Mağazalar sayfası, ürün süzgeci ve site haritası bütün mağazaları gösterir; liste 50'de (haritada 100'de) kesiliyordu.
 
 ## [1.0.1] - 2026-12-23
 

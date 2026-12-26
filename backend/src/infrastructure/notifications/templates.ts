@@ -208,6 +208,22 @@ const templates: Record<string, Template> = {
         ]
       : [],
 
+  // Onay bekleyen başvuru da askıya alınabiliyor: o zaman vitrinden kalkan ürün yok, metin ayrılıyor.
+  "store.suspended": ({ payload }) => {
+    if (!payload.ownerUserId) return [];
+    const basvuru = payload.previousStatus === "pending";
+    return [
+      {
+        scope: "user",
+        scopeId: payload.ownerUserId,
+        kind: "store.suspended",
+        title: basvuru ? "Mağaza başvurunuz askıya alındı" : "Mağazanız askıya alındı",
+        body: `${payload.name} ${basvuru ? "satışa açılmadı." : "ürünleri vitrinde görünmüyor, yeni sipariş alınmıyor."} Ayrıntı için destek ekibine yazın.`,
+        url: "/destek"
+      }
+    ];
+  },
+
   /*
    * Sipariş verildi: yalnızca MÜŞTERİYE.
    *
@@ -275,12 +291,14 @@ const templates: Record<string, Template> = {
   "order.cancelled": ({ aggregateId, payload }) => {
     const drafts: NotificationDraft[] = [];
     if (payload.userId) {
+      // Süresinde ödenmeyen siparişi sistem iptal eder; müşteri nedenini görsün.
+      const neden = payload.reason === "payment_timeout" ? ", ödemesi süresinde tamamlanmadığı için" : "";
       drafts.push({
         scope: "user",
         scopeId: payload.userId,
         kind: "order.cancelled",
         title: "Siparişiniz iptal edildi",
-        body: `${payload.orderNumber} numaralı siparişiniz iptal edildi.`,
+        body: `${payload.orderNumber} numaralı siparişiniz${neden} iptal edildi.`,
         url: siparisYolu(payload.orderNumber)
       });
     }

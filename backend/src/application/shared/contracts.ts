@@ -741,7 +741,7 @@ export interface CatalogReadModel {
 
 export interface StoreReadModel {
   getBySlug(slug: string): Promise<Row | null>;
-  listPublic(filters: Row): Promise<Row[]>;
+  listPublic(filters: ListFilters): Promise<Row>;
   listForAdmin(filters: ListFilters): Promise<Row>;
   getForMember(storeId: string): Promise<Row | null>;
   listMembers(storeId: string): Promise<Row[]>;

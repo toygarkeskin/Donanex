@@ -391,6 +391,16 @@ test("Ödenmeyen sipariş süresi dolunca iptal edilir ve stok iade edilir", asy
   assert.equal(result.expired, 1);
   assert.equal(stock(P1), 5);
   assert.equal(store.state.orders[0].status, "cancelled");
+
+  // Müşteri nedeniyle haber alır; ödenmemiş siparişten haberi olmayan mağaza listede yoktur.
+  const olaylar = store.state.outbox.filter((olay) => olay.type === "order.cancelled");
+  assert.equal(olaylar.length, 1);
+  assert.equal(olaylar[0].aggregateId, order.orderId);
+  assert.equal(olaylar[0].payload.orderNumber, saved.orderNumber);
+  assert.equal(olaylar[0].payload.email, "ali@example.com");
+  assert.equal(olaylar[0].payload.fullName, "Ali Veli");
+  assert.equal(olaylar[0].payload.reason, "payment_timeout");
+  assert.equal(olaylar[0].payload.packages, undefined);
 });
 
 test("Süresi dolmamış sipariş iptal edilmez", async () => {
@@ -398,6 +408,7 @@ test("Süresi dolmamış sipariş iptal edilmez", async () => {
   await placeOrder(bus);
   const result = await bus.execute<Row>(new ExpireUnpaidOrdersCommand({ olderThanMinutes: 60 }));
   assert.equal(result.expired, 0);
+  assert.equal(store.state.outbox.some((olay) => olay.type === "order.cancelled"), false);
   assert.equal(store.state.orders[0].status, "pending_payment");
 });
 

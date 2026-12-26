@@ -5,6 +5,7 @@ import type { Row, StoreReadModel } from "../../shared/contracts";
 
 export interface StoreFilters {
   q?: unknown;
+  page?: unknown;
   pageSize?: unknown;
 }
 
@@ -17,7 +18,7 @@ export class ListStoresQuery extends Query {
   }
 }
 
-/** Vitrindeki mağaza listesi — yalnızca onaylı ve aktif mağazalar. */
+/** Vitrindeki mağaza listesi, sayfa sayfa — yalnızca onaylı ve aktif mağazalar. */
 export class ListStoresHandler implements Handler<ListStoresQuery, Row> {
   private readonly readModel: StoreReadModel;
 
@@ -26,9 +27,15 @@ export class ListStoresHandler implements Handler<ListStoresQuery, Row> {
   }
 
   handle({ filters }: ListStoresQuery): Promise<Row> {
+    // Üst sınırlar: aşırı büyük sayı veritabanına taşma hatası olarak dönmesin.
+    const page = Math.min(100_000, Math.max(1, Math.floor(Number(filters.page) || 1)));
+    const pageSize = Math.min(100, Math.max(1, Math.floor(Number(filters.pageSize) || 50)));
     return this.readModel.listPublic({
       search: typeof filters.q === "string" ? filters.q.trim().slice(0, 100) : "",
-      limit: Math.min(100, Math.max(1, Number(filters.pageSize) || 50))
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      page,
+      pageSize
     });
   }
 }

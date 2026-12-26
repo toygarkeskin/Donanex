@@ -311,6 +311,15 @@ watch(
   }
 );
 
+/** Süzgeçteki mağaza listesi eksik kalmasın: sunucu en çok 100'er verir, kalan sayfalar da istenir. */
+async function butunMagazalar() {
+  const ilk = await api.get("/storefront/stores?pageSize=100");
+  const kalan = await Promise.all(
+    Array.from({ length: Math.max(0, (ilk.pages ?? 1) - 1) }, (_, i) => api.get(`/storefront/stores?pageSize=100&page=${i + 2}`))
+  );
+  return [ilk, ...kalan].flatMap((sayfa) => sayfa.items);
+}
+
 /** Süzgeç listeleri + ürünler: ilk yükleme ve "Yeniden dene" aynı yoldan geçer. */
 async function ilkYukle() {
   loading.value = true;
@@ -318,11 +327,11 @@ async function ilkYukle() {
   try {
     const [categoryList, storeList, brandList] = await Promise.all([
       api.get("/categories"),
-      api.get("/storefront/stores"),
+      butunMagazalar(),
       api.get("/brands")
     ]);
     categories.value = categoryList.items;
-    stores.value = storeList.items;
+    stores.value = storeList;
     brands.value = brandList.items;
   } catch (e) {
     yuklemeHatasi.value = e.message || "Ürünler yüklenemedi.";

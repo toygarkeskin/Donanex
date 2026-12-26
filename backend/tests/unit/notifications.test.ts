@@ -14,6 +14,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { renderNotifications } from "../../src/infrastructure/notifications/templates";
+import { renderEmail } from "../../src/infrastructure/mail/templates";
 import { bildirimAlicisi } from "../../src/application/notifications/alici";
 import { AccessPolicy } from "../../src/domain/identity/AccessPolicy";
 import { displayFileName } from "../../src/domain/support/Attachment";
@@ -153,6 +154,48 @@ test("Alıcısı belirsiz bildirim hiç üretilmez", () => {
   });
   assert.equal(basvuru.length, 1);
   assert.equal(basvuru[0].scope, "admin");
+});
+
+test("Süresinde ödenmeyen siparişin iptali nedeniyle yazılır; müşterinin kendi iptalinde neden yok", () => {
+  const payload = { orderNumber: "PZ-1006", userId: MUSTERI, fullName: "Ali <b>Veli</b>", reason: "payment_timeout" };
+  const drafts = renderNotifications("order.cancelled", { aggregateId: SIPARIS, payload });
+  assert.deepEqual(
+    drafts.map((draft) => [draft.scope, draft.scopeId]),
+    [["user", MUSTERI]]
+  );
+  assert.match(String(drafts[0].body), /ödemesi süresinde tamamlanmadığı için iptal edildi/);
+
+  const posta = renderEmail("order.cancelled", payload, { publicUrl: "https://ornek.test" });
+  assert.match(String(posta?.text), /ödemesi süresinde tamamlanmadığı için iptal edildi/);
+  assert.match(String(posta?.text), /https:\/\/ornek\.test\/destek/);
+  assert.doesNotMatch(String(posta?.html), /<b>Veli/);
+
+  const kendi = { ...payload, reason: undefined };
+  assert.doesNotMatch(String(renderNotifications("order.cancelled", { aggregateId: SIPARIS, payload: kendi })[0].body), /süresinde/);
+  assert.doesNotMatch(String(renderEmail("order.cancelled", kendi, { publicUrl: "" })?.text), /süresinde|destek/);
+});
+
+test("Askıya alma mağaza sahibine düşer; onaylanmamış başvurunun metni ayrıdır", () => {
+  const payload = { name: "Teknoloji Deposu", ownerUserId: MUSTERI, fullName: "Ali Veli" };
+  const uret = (previousStatus: string) => ({
+    bildirim: renderNotifications("store.suspended", { aggregateId: MAGAZA, payload: { ...payload, previousStatus } }),
+    posta: renderEmail("store.suspended", { ...payload, previousStatus }, { publicUrl: "https://ornek.test" })
+  });
+
+  const magaza = uret("active");
+  assert.equal(magaza.bildirim.length, 1);
+  assert.equal(magaza.bildirim[0].scope, "user");
+  assert.equal(magaza.bildirim[0].scopeId, MUSTERI);
+  assert.equal(magaza.bildirim[0].title, "Mağazanız askıya alındı");
+  assert.equal(magaza.posta?.subject, "Mağazanız askıya alındı");
+  assert.match(String(magaza.posta?.text), /vitrinde görünmüyor/);
+
+  const basvuru = uret("pending");
+  assert.equal(basvuru.bildirim[0].title, "Mağaza başvurunuz askıya alındı");
+  assert.equal(basvuru.posta?.subject, "Mağaza başvurunuz askıya alındı");
+  assert.doesNotMatch(String(basvuru.posta?.text), /vitrin/);
+
+  assert.deepEqual(renderNotifications("store.suspended", { aggregateId: MAGAZA, payload: { name: "X" } }), []);
 });
 
 test("Parola sıfırlama İSTEĞİ bildirim üretmez, değişiklik üretir", () => {

@@ -82,7 +82,7 @@ export function catalogRoutes({ queries }: Pick<RouteContext, "queries">): Route
   });
 
   router.get("/storefront/stores", async (req, res) => {
-    res.json({ items: await queries.ask(new ListStoresQuery(req.query)) });
+    res.json(await queries.ask(new ListStoresQuery(req.query)));
   });
 
   router.get("/storefront/stores/:slug", async (req, res) => {
