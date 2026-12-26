@@ -63,6 +63,7 @@ export const PORTS = {
   /* ---------- Altyapı servisleri ---------- */
   secretBox: ["seal", "open"],
   cache: ["get", "set", "delete", "deleteByPrefix", "take"],
+  queueMonitor: ["has", "inspect", "requeueFailed"],
   transientStore: ["set", "get", "take", "purgeExpired"],
   mailer: ["send"],
   // Yüklenen ürün görselleri; ad sunucuda üretilir, tür baytlardan doğrulanır

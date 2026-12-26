@@ -24,6 +24,17 @@ export class PgSystemReadModel implements SystemReadModel {
     return rows[0];
   }
 
+  async jobRuns() {
+    const { rows } = await this.db.query(
+      `SELECT name, every_minutes AS "everyMinutes", last_success_at AS "lastSuccessAt", last_failure_at AS "lastFailureAt",
+              last_error AS "lastError", consecutive_failures AS "consecutiveFailures",
+              last_success_at IS NULL AS "neverSucceeded",
+              (EXTRACT(EPOCH FROM (NOW() - COALESCE(last_success_at, created_at))) / 60)::int AS "minutesSinceSuccess"
+       FROM job_runs ORDER BY name`
+    );
+    return rows as Awaited<ReturnType<SystemReadModel["jobRuns"]>>;
+  }
+
   async errorCounts(): Promise<Row> {
     const { rows } = await this.db.query(
       `SELECT COUNT(*) FILTER (WHERE resolved_at IS NULL)::int AS open,

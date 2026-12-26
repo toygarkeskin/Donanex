@@ -108,6 +108,22 @@ describe("ProductFormView: düzenleme", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it("form açıldığındaki stok da gönderilir; stok arada değiştiyse uyarır ve ikinci kayıt güncel stoğa göre gider", async () => {
+    const { w, yonlendirici } = await duzenle();
+    const cakisma = Object.assign(new Error("Siz düzenlerken stok değişti: şu an 5."), { status: 409, details: { reason: "stock_changed", currentStock: 5 } });
+    api.put.mockRejectedValueOnce(cakisma).mockResolvedValueOnce({ message: "Güncellendi." });
+    await w.find("#stock").setValue(20);
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.put.mock.calls[0][1]).toMatchObject({ stock: 20, expectedStock: 7 });
+    expect(w.text()).toContain("şu an 5");
+    expect(yonlendirici.push).not.toHaveBeenCalled();
+    await w.find("form").trigger("submit");
+    await flushPromises();
+    expect(api.put.mock.calls[1][1]).toMatchObject({ stock: 20, expectedStock: 5 });
+    expect(yonlendirici.push).toHaveBeenCalled();
+  });
+
   const hatali = (status) => Object.assign(new Error("sunucu yanıtı"), { status });
 
   it("ürün 404 dönerse 'Ürün bulunamadı' uyarısı çıkar", async () => {

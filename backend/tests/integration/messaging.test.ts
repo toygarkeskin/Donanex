@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
 import { RabbitMqBroker } from "../../src/infrastructure/messaging/RabbitMqBroker";
+import { RabbitMqQueueMonitor } from "../../src/infrastructure/messaging/RabbitMqQueueMonitor";
 import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
 import { createPool, waitForDatabase } from "../../src/infrastructure/persistence/postgres/pool";
 import { runMigrations } from "../../src/infrastructure/persistence/postgres/migrate";
@@ -74,6 +75,52 @@ test("geçici tüketici hatası gecikmeli yeniden denenir; kalıcı hata ölü m
     assert.ok(await bekle(() => geciciSayisi === 3 && olu.length >= 1), `geçici ${geciciSayisi}, ölü ${olu.length}`);
     assert.equal(kaliciSayisi, 3, "ilk deneme + 2 yeniden deneme");
   } finally {
+    await broker.close();
+  }
+});
+
+test("ölü mektup yalnız kendi kuyruğuna düşer (eski ortak bağ kaldırılır) ve yeniden denenebilir", opts, async () => {
+  const konu = `t${Date.now()}`;
+  const bozuk = kuyrukAdi();
+  const saglam = kuyrukAdi();
+  let calisiyor = false;
+  const islenen: string[] = [];
+  const bildirilen: string[] = [];
+  const broker = new RabbitMqBroker(url, sessiz, { maxRetries: 0, onDeadLetter: ({ queue, type }) => bildirilen.push(`${queue}|${type}`) });
+  const izleyici = new RabbitMqQueueMonitor(url, [{ name: bozuk, label: "Bozuk" }, { name: saglam, label: "Sağlam" }]);
+  const sayi = async (ad: string) => (await izleyici.inspect()).find((q) => q.name === ad)!;
+  try {
+    // Eski sürümün bıraktığı bağ.
+    const kanal = await broker.connect();
+    await kanal.assertExchange("donanex.events.dlx", "topic", { durable: true });
+    for (const k of [bozuk, saglam]) {
+      await kanal.assertQueue(`${k}.failed`, { durable: true });
+      await kanal.bindQueue(`${k}.failed`, "donanex.events.dlx", "#");
+    }
+    await broker.subscribe(bozuk, [`${konu}.*`], async ({ type }) => {
+      if (!calisiyor) throw new Error("kalıcı");
+      islenen.push(type);
+    });
+    await broker.subscribe(saglam, [`${konu}.*`], async () => {});
+    await broker.publish(`${konu}.olay`, { n: 1 });
+    assert.ok(await bekle(() => bildirilen.length === 1));
+    assert.deepEqual(bildirilen, [`${bozuk}|${konu}.olay`]);
+    assert.equal((await sayi(bozuk)).failed, 1);
+    assert.equal((await sayi(bozuk)).consumers, 1);
+    assert.equal((await sayi(saglam)).failed, 0, "başka kuyruğun hatası buraya düşmez");
+
+    // Sorun sürerken yeniden denemek mesajı kaybetmez.
+    assert.equal(await izleyici.requeueFailed(bozuk), 1);
+    assert.ok(await bekle(() => bildirilen.length === 2));
+    calisiyor = true;
+    assert.equal(await izleyici.requeueFailed(bozuk), 1);
+    assert.ok(await bekle(() => islenen.length === 1));
+    assert.deepEqual(islenen, [`${konu}.olay`], "olay türü korunur");
+    assert.equal((await sayi(bozuk)).failed, 0);
+    assert.equal(await izleyici.requeueFailed(bozuk), 0);
+  } finally {
+    const kanal = await broker.connect();
+    for (const k of [bozuk, saglam]) for (const ek of ["", ".failed", ".retry"]) await kanal.deleteQueue(k + ek);
     await broker.close();
   }
 });

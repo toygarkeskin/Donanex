@@ -90,6 +90,25 @@ export class PgProductRepository implements ProductRepository {
     return result.rowCount ?? 0;
   }
 
+  /** ORDER BY id: sipariş kilidiyle aynı sıra, karşılıklı kilitlenme oluşmaz. */
+  async lockPrices(storeId: string, productIds: readonly string[]) {
+    const { rows } = await this.db.query(
+      `SELECT id, status, price_cents::float8 AS "priceCents" FROM products
+       WHERE store_id = $1 AND id = ANY($2::uuid[]) ORDER BY id FOR UPDATE`,
+      [storeId, productIds]
+    );
+    return rows as { id: string; status: string; priceCents: number }[];
+  }
+
+  async setPrices(storeId: string, prices: readonly { id: string; priceCents: number }[]): Promise<void> {
+    await this.db.query(
+      `UPDATE products p SET price_cents = y.fiyat, updated_at = NOW()
+       FROM UNNEST($2::uuid[], $3::bigint[]) AS y(id, fiyat)
+       WHERE p.id = y.id AND p.store_id = $1`,
+      [storeId, prices.map((p) => p.id), prices.map((p) => p.priceCents)]
+    );
+  }
+
   /** storeId sorgunun parçası: başka mağazanın ürünü güncellenemez. */
   async update(storeId: string, product: Row): Promise<Row | null> {
     const { rows } = await this.db.query(

@@ -5,6 +5,9 @@ import type { CommandBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
 
 import { ApprovePayoutsCommand, ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../application/ordering";
+import { SendFavoriteAlertsCommand } from "../application/catalog";
+import { RecordSystemErrorCommand } from "../application/system";
+import { maskSensitive } from "../domain/system/ErrorReport";
 import { UNPAID_ORDER_TTL_MINUTES, GUEST_CART_TTL_MS } from "../application/identity/authPolicy";
 
 /**
@@ -55,6 +58,13 @@ export function startScheduler({
       }
     },
     {
+      name: "favorite-alerts",
+      run: async () => {
+        const r = await commands.execute<{ users: number; products: number }>(new SendFavoriteAlertsCommand({ limit: 500 }));
+        return r.users ? { Users: r.users, Products: r.products } : null;
+      }
+    },
+    {
       name: "purge-expired-tokens",
       run: async () =>
         unitOfWork.run(async ({ oauth, authSessions, verificationTokens, loginChallenges, devicePairings }) => {
@@ -83,14 +93,35 @@ export function startScheduler({
     }
   ];
 
+  const everyMinutes = Math.max(1, Math.round(intervalMs / 60_000));
+  // Durum yazılamazsa iş yine yapılmıştır; yalnız günlüğe düşer.
+  const durumYaz = (is: () => Promise<void>) =>
+    is().catch((e: unknown) => logger.warn("Bakım işi durumu yazılamadı: {Reason}", { Reason: e instanceof Error ? e.message : String(e) }));
+
+  let calisiyor = false;
   const runAll = async () => {
+    // Uzun süren tur bitmeden yenisi başlamaz.
+    if (calisiyor) return;
+    calisiyor = true;
+    try {
+      await turuCalistir();
+    } finally {
+      calisiyor = false;
+    }
+  };
+  const turuCalistir = async () => {
     for (const job of jobs) {
       try {
         const result = await job.run();
+        await durumYaz(() => unitOfWork.run(({ jobRuns }) => jobRuns.succeeded(job.name, everyMinutes)));
         if (result) logger.info("Bakım işi {Job} çalıştı", { Job: job.name, ...result });
       } catch (error) {
         const mesaj = error instanceof Error ? error.message : String(error);
         logger.error("Bakım işi {Job} başarısız: {Reason}", { Job: job.name, Reason: mesaj });
+        await durumYaz(() => unitOfWork.run(({ jobRuns }) => jobRuns.failed(job.name, everyMinutes, maskSensitive(mesaj))));
+        await durumYaz(async () => {
+          await commands.execute(new RecordSystemErrorCommand({ source: "worker", message: mesaj, path: `/bakim/${job.name}` }));
+        });
       }
     }
   };

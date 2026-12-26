@@ -104,7 +104,10 @@ tekrarlar; en yeni 7'si saklanır. Biçim elle alınanla aynıdır (şifreli `.e
 - Anahtar bilgisayardaki `~/.donanex/yedek-anahtari` dosyasından **salt okunur** bağlanır. Dosya yoksa servis şifresiz
   yedek almaz; günlüğe uyarı yazar ve saatte bir yeniden dener. İlk anahtarı `node scripts/yedek-al.js` üretir.
 - Ayarlar (`.env`): `YEDEK_ARALIK_SAAT` (24), `YEDEK_SAKLA` (7), `YEDEK_ANAHTAR_KLASORU` (anahtar başka yerdeyse).
-- Son durum: `docker compose logs yedek`.
+- Yazılan dosya geri okunup açılır; dökümle aynı değilse yedek başarısız sayılır.
+- Son durum yönetim panelindeki **Sistem** sayfasında görünür (`job_runs` tablosu). Yedek art arda 3 kez alınamaz ya da
+  iki aralık + 15 dakika boyunca hiç başarılamazsa sistem yöneticilerine e-posta ve bildirim gider.
+- Ayrıntılı günlük: `docker compose logs yedek`.
 
 ## Düzenli çalıştırmak (Docker dışında)
 

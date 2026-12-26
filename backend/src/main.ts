@@ -18,6 +18,7 @@ import { syncRolesAndPermissions, ensureSystemAdmin } from "./bootstrap/syncAcce
 import { syncOAuthClients } from "./bootstrap/syncOAuthClients";
 import { seedDemoData } from "./bootstrap/demoSeed";
 import { RedisNotificationStream } from "./infrastructure/notifications/RedisNotificationStream";
+import { startOperationsWatch } from "./bootstrap/operationsWatch";
 import { createApp } from "./presentation/http/app";
 
 async function start(): Promise<void> {
@@ -94,8 +95,11 @@ async function start(): Promise<void> {
     }
   });
 
+  const stopWatch = startOperationsWatch({ commands, queries, logger });
+
   const shutdown = async (signal: string): Promise<void> => {
     logger.info("{Signal} alındı, kapatılıyor", { Signal: signal });
+    stopWatch();
     server.close(async () => {
       await Promise.allSettled([pool.end(), cache.close(), logger.close()]);
       process.exit(0);

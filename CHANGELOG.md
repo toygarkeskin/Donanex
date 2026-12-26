@@ -5,7 +5,22 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ## [Yayınlanmamış]
 
+### Eklendi
+- Toplu fiyat düzenleme: ürün listesinden seçilen en fazla 200 ürünün fiyatı yüzdeyle değişir; hepsi ya da hiçbiri.
+- Favorideki ürün en az %5 ucuzlayınca ya da yeniden stoğa girince site içi bildirim (ürün başına en çok günde bir).
+- "Sistem" sayfasında işlenemeyen kuyruk mesajları ve "Yeniden dene", yedeğin ve bakım işlerinin son durumu, açık sorunlar.
+- Yedek alınamazsa, kuyrukta mesaj takılırsa ya da worker durursa sistem yöneticilerine e-posta ve bildirim (sorun başına günde bir).
+- Eksik gelen satın alma siparişi kalan beklenmeden kapatılabilir.
+- CI: Docker imajlarında bilinen güvenlik açığı taraması ve bileşen listesi (SBOM).
+
+### Güvenlik
+- Satın alma siparişini son düzenleyen kişi kendi değişikliğini onaylayamaz.
+
 ### Düzeltildi
+- **Ürün formu açıkken yapılan satış stoktan silinmiyor:** kaydetme eski stok adedini geri yazıp fazla satışa yol açabiliyordu.
+- İşlenemeyen kuyruk mesajı yalnızca kendi kuyruğunun hata kutusuna düşer; önceden iki kutuya birden yazılıyordu.
+- Worker hataları "Sistem" sayfasının hata listesine kaydedilir.
+- Otomatik yedek yazıldıktan sonra geri okunup doğrulanır.
 - Web sitesinde yorum düzenleme formu kişinin eski puanı ve metniyle dolu açılır.
 - Ürün değişince yarım kalan yorum başka ürünün formuna taşınmaz.
 

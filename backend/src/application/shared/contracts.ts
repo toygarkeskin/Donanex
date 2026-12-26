@@ -22,6 +22,7 @@ import type { RoleAssignment as RoleAssignmentRow } from "../../domain/identity/
 import type { CouponInput, CouponRule } from "../../domain/ordering/Coupon";
 import type { ReceiptInput, SupplierInput } from "../../domain/catalog/GoodsReceipt";
 import type { PurchaseOrderInput, PurchaseOrderStatus } from "../../domain/catalog/PurchaseOrder";
+import type { JobRun, QueueState } from "../../domain/system/OperationsHealth";
 import type { VariantGroupInput } from "../../domain/catalog/Variant";
 import type { SubMerchantInput } from "../../domain/stores/SubMerchant";
 import type { DomainEventShape } from "../../domain/shared/DomainEvent";
@@ -85,6 +86,8 @@ export interface RoleRepository {
   /** Bu kişi dışında rolü taşıyan ETKİN hesap sayısı; rol satırlarını kilitler (eşzamanlı silme ikisini de geçirmesin). */
   lockAndCountOtherActive(roleCode: string, userId: string): Promise<number>;
   hasRole(userId: string, roleCode: string): Promise<boolean>;
+  /** Rolü taşıyan etkin hesapların e-postaları (yönetici uyarısı). */
+  activeEmails(roleCode: string): Promise<string[]>;
 }
 
 export interface AuthSessionRepository {
@@ -223,6 +226,9 @@ export interface ProductRepository {
   reserveSlug(storeId: string, desired: string): Promise<string>;
   create(product: Row): Promise<Row>;
   createMany(products: readonly Row[]): Promise<number>;
+  /** Toplu fiyat için satırları numara sırasıyla kilitler; yalnız bu mağazanın ürünleri döner. */
+  lockPrices(storeId: string, productIds: readonly string[]): Promise<{ id: string; status: string; priceCents: number }[]>;
+  setPrices(storeId: string, prices: readonly { id: string; priceCents: number }[]): Promise<void>;
   update(storeId: string, product: Row): Promise<Row | null>;
   setStatus(storeId: string, productId: string, status: string): Promise<Row | null>;
   remove(storeId: string, productId: string): Promise<boolean>;
@@ -646,6 +652,7 @@ export interface Repositories {
   readonly recoveryCodes: RecoveryCodeRepository;
   readonly devicePairings: DevicePairingRepository;
   readonly systemErrors: SystemErrorRepository;
+  readonly jobRuns: JobRunRepository;
   readonly stockMovements: StockMovementRepository;
   readonly coupons: CouponRepository;
   readonly inventory: InventoryRepository;
@@ -692,6 +699,11 @@ export interface UnitOfWork {
 export interface FavoriteRepository {
   add(userId: string, productId: string): Promise<"added" | "exists" | "missing" | "limit">;
   remove(userId: string, productId: string): Promise<boolean>;
+  /** Stoğu biten ürünleri işaretler; stok dönünce haber verilebilsin. */
+  markOutOfStock(): Promise<void>;
+  /** Ucuzlamış ya da stoğa dönmüş olabilecek favoriler; satırlar kilitlenir, karar domain'dedir. */
+  claimAlertCandidates(input: { limit: number; minDropPercent: number; cooldownHours: number }): Promise<Row[]>;
+  markAlerted(userId: string, productId: string): Promise<void>;
 }
 
 export interface CatalogReadModel {
@@ -857,6 +869,7 @@ export interface HealthReadModel {
 /** Sistem izleme: bekleyen olaylar ve hata kaydı (yönetim "Sistem" sayfası). */
 export interface SystemReadModel {
   outboxBacklog(): Promise<Row>;
+  jobRuns(): Promise<(JobRun & { lastSuccessAt: Date | null; lastFailureAt: Date | null })[]>;
   errorCounts(): Promise<Row>;
   listErrors(filters: ListFilters): Promise<Row>;
 }
@@ -1064,7 +1077,7 @@ export interface InventoryRepository {
   nextPurchaseOrderReference(): Promise<string>;
   createPurchaseOrder(input: PurchaseOrderInput & { id: string; storeId: string; reference: string; createdBy: string | null }): Promise<Row>;
   /** Siparişi kilitler (yalnız bu mağazanınkini döndürür). */
-  lockPurchaseOrder(storeId: string, id: string): Promise<{ id: string; reference: string; status: PurchaseOrderStatus; supplierId: string; createdBy: string | null; approvedBy: string | null } | null>;
+  lockPurchaseOrder(storeId: string, id: string): Promise<{ id: string; reference: string; status: PurchaseOrderStatus; supplierId: string; createdBy: string | null; editedBy: string | null; approvedBy: string | null } | null>;
   purchaseOrderTotalCents(id: string): Promise<number>;
   approvalThreshold(storeId: string): Promise<number | null>;
   setApprovalThreshold(storeId: string, cents: number | null): Promise<void>;
@@ -1072,7 +1085,7 @@ export interface InventoryRepository {
   markPurchaseOrderEmailed(id: string): Promise<void>;
   purchaseOrderForMail(storeId: string, id: string): Promise<Row | null>;
   /** Taslak siparişin tedarikçi, tarih, not ve kalemlerini baştan yazar. */
-  replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void>;
+  replacePurchaseOrder(id: string, input: PurchaseOrderInput, editedBy: string | null): Promise<void>;
   setPurchaseOrderStatus(id: string, status: PurchaseOrderStatus): Promise<Row>;
   /** Kalem başına sipariş ve bağlı kabullerle alınan adet. */
   purchaseOrderBalance(id: string): Promise<{ productId: string; ordered: number; received: number }[]>;
@@ -1143,6 +1156,20 @@ export interface StockMovementReadModel {
 export interface SystemErrorRepository {
   record(input: Row): Promise<void>;
   resolve(fingerprint: string): Promise<boolean>;
+}
+
+/** Bakım işlerinin son durumu (iş başına tek satır). */
+export interface JobRunRepository {
+  succeeded(name: string, everyMinutes: number): Promise<void>;
+  failed(name: string, everyMinutes: number, error: string): Promise<void>;
+}
+
+/** Kuyruk sayıları ve ölü mektuplar; kuyruk sunucusuna ulaşılamazsa hata verir. */
+export interface QueueMonitor {
+  has(queue: string): boolean;
+  inspect(): Promise<QueueState[]>;
+  /** İşlenemeyen mesajları asıl kuyruğa geri koyar; taşınan adedi döner. */
+  requeueFailed(queue: string): Promise<number>;
 }
 
 /* ---------------------------------------------------------------- */
@@ -1377,6 +1404,7 @@ export interface Services {
   /** Platform komisyonu, baz puan (1000 = %10); sipariş anında pakete yazılır. */
   readonly platformCommissionBps: number;
   readonly requestMetrics: RequestMetricsPort;
+  readonly queueMonitor: QueueMonitor;
   readonly userReadModel: UserReadModel;
   readonly supportReadModel: SupportReadModel;
   readonly notificationReadModel: NotificationReadModel;

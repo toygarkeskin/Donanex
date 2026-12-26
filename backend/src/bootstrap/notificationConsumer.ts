@@ -4,6 +4,7 @@ import type { Logger, Row } from "../application/shared/contracts";
 import type { CommandBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
 import type { BrokerMessage, RabbitMqBroker } from "../infrastructure/messaging/RabbitMqBroker";
+import { NOTIFICATION_QUEUE } from "../infrastructure/messaging/queues";
 import type { RedisNotificationStream, StreamedNotification } from "../infrastructure/notifications/RedisNotificationStream";
 
 import { RecordNotificationsCommand } from "../application/notifications";
@@ -19,7 +20,7 @@ import { aliciAnahtari } from "../infrastructure/notifications/RedisNotification
  * bir kanalın arızası diğerini durdurmaz — SMTP çökmüşken zil çalışmaya
  * devam eder.
  */
-const QUEUE = "donanex.notifications";
+const QUEUE = NOTIFICATION_QUEUE;
 const PATTERNS = ["user.*", "order.*", "return.*", "warranty.*", "store.*", "support.*", "product.*"];
 
 /**

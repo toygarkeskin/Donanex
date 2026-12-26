@@ -13,12 +13,15 @@
  * Şifresiz yedek ALINMAZ: anahtar yoksa (bilgisayardaki ~/.donanex/
  * yedek-anahtari bağlanmamış) servis uyarı yazar ve bir saat sonra tekrar
  * dener. Anahtar konteynere salt okunur bağlanır.
+ *
+ * Her denemenin sonucu veritabanındaki job_runs tablosuna yazılır: yönetim "Sistem"
+ * sayfası son yedeğin yaşını gösterir, yedek alınamıyorsa yöneticiye haber gider.
  */
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
-const { anahtarAl, sifrele } = require("./yedek-sifre");
+const { anahtarAl, sifrele, coz } = require("./yedek-sifre");
 
 const HEDEF = process.env.YEDEK_HEDEF || "/yedekler";
 const GORSELLER = process.env.YEDEK_GORSELLER || "/data/uploads";
@@ -26,6 +29,27 @@ const ARALIK_SAAT = Math.max(1, Number(process.env.YEDEK_ARALIK_SAAT) || 24);
 const SAKLA = Math.max(1, Number(process.env.YEDEK_SAKLA) || 7);
 
 const gunluk = (mesaj) => console.log(`${new Date().toISOString()} yedek: ${mesaj}`);
+/**
+ * Yalnız sonucu yazar; yazılamaması yedeği başarısız SAYDIRMAZ. İlk kurulumda bu servis göçlerden önce
+ * açılabilir (tablo henüz yok): 5 dakikada bir yeniden yazmayı dener, yeni sonuç eskisinin yerini alır.
+ */
+let yenidenYazma;
+function durumYaz(hata) {
+  clearTimeout(yenidenYazma);
+  const sql = hata
+    ? `INSERT INTO job_runs (name, every_minutes, last_failure_at, last_error, consecutive_failures) VALUES ('backup', :aralik, NOW(), :'hata', 1)
+       ON CONFLICT (name) DO UPDATE SET every_minutes = EXCLUDED.every_minutes, last_failure_at = NOW(), last_error = EXCLUDED.last_error,
+         consecutive_failures = job_runs.consecutive_failures + 1;`
+    : `INSERT INTO job_runs (name, every_minutes, last_success_at) VALUES ('backup', :aralik, NOW())
+       ON CONFLICT (name) DO UPDATE SET every_minutes = EXCLUDED.every_minutes, last_success_at = NOW(), last_error = NULL, consecutive_failures = 0;`;
+  // Değerler psql değişkeni olarak verilir (:'hata' tırnaklanır): SQL'e metin eklenmez.
+  const r = spawnSync("psql", ["-X", "-q", "-v", "ON_ERROR_STOP=1", "-v", `aralik=${Math.round(ARALIK_SAAT * 60)}`, "-v", `hata=${String(hata || "").slice(0, 500)}`], { input: sql, timeout: 30_000 });
+  if (r.status !== 0) {
+    gunluk(`durum yazılamadı, 5 dakika sonra yeniden denenecek: ${r.stderr?.toString().trim() || r.error?.message || "bilinmeyen hata"}`);
+    yenidenYazma = setTimeout(() => durumYaz(hata), 5 * 60 * 1000);
+  }
+}
+
 const damga = () => new Date().toISOString().replace(/\..+$/, "").replace(/:/g, "-");
 
 function yedekAl() {
@@ -34,6 +58,7 @@ function yedekAl() {
     anahtar = anahtarAl().anahtar;
   } catch (e) {
     gunluk(`ANAHTAR YOK, yedek alınmadı: ${e.message}. Bilgisayarda bir kez "node scripts/yedek-al.js" çalıştırın (anahtarı üretir).`);
+    durumYaz("Yedek anahtarı bulunamadı; yedek alınmadı.");
     return false;
   }
 
@@ -44,11 +69,16 @@ function yedekAl() {
   const dokum = spawnSync("pg_dump", ["--no-owner"], { maxBuffer: 1024 * 1024 * 1024 });
   if (dokum.status !== 0 || !dokum.stdout?.length) {
     gunluk(`pg_dump başarısız: ${dokum.stderr?.toString().trim() || "boş çıktı"}`);
+    durumYaz("Veritabanı dökümü alınamadı (pg_dump). Ayrıntı yedek servisinin günlüğünde.");
     return false;
   }
   const sqlYolu = path.join(HEDEF, `donanex-${d}.sql.gz.enc`);
   fs.writeFileSync(sqlYolu, sifrele(zlib.gzipSync(dokum.stdout), anahtar), { mode: 0o600 });
 
+  // Diskten geri okunup açılır: yarım yazılmış ya da bozuk dosya "yedek alındı" sayılmaz.
+  if (!zlib.gunzipSync(coz(fs.readFileSync(sqlYolu), anahtar)).equals(dokum.stdout)) throw new Error("yazılan yedek geri okununca uyuşmadı");
+
+  let gorselHatasi = "";
   let gorselNotu = "görseller atlandı (klasör yok)";
   if (fs.existsSync(GORSELLER)) {
     const tar = spawnSync("tar", ["-cz", "-C", path.dirname(GORSELLER), path.basename(GORSELLER)], {
@@ -59,6 +89,7 @@ function yedekAl() {
       gorselNotu = `görseller ${(tar.stdout.length / 1024 / 1024).toFixed(1)} MB`;
     } else {
       gorselNotu = "görseller yedeklenemedi";
+      gorselHatasi = "Veritabanı yedeklendi ama ürün görselleri yedeklenemedi.";
     }
   }
 
@@ -76,6 +107,7 @@ function yedekAl() {
   }
 
   gunluk(`alındı: ${path.basename(sqlYolu)} (${(fs.statSync(sqlYolu).size / 1024).toFixed(0)} KB), ${gorselNotu}; en yeni ${SAKLA} saklanıyor`);
+  durumYaz(gorselHatasi);
   return true;
 }
 
@@ -85,6 +117,7 @@ function dongu() {
     basarili = yedekAl();
   } catch (e) {
     gunluk(`beklenmeyen hata: ${e.message}`);
+    durumYaz("Yedek dosyası yazılamadı ya da doğrulanamadı. Ayrıntı yedek servisinin günlüğünde.");
   }
   // Başarısızsa bir saat sonra, başarılıysa aralık sonunda tekrar.
   const saat = basarili ? ARALIK_SAAT : 1;
