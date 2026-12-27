@@ -153,17 +153,17 @@ export class PgInventoryRepository implements InventoryRepository {
 
   async lockPurchaseOrder(storeId: string, id: string) {
     const { rows } = await this.db.query(
-      `SELECT id, reference, status, supplier_id AS "supplierId", created_by AS "createdBy", approved_by AS "approvedBy" FROM purchase_orders
+      `SELECT id, reference, status, supplier_id AS "supplierId", created_by AS "createdBy", edited_by AS "editedBy", approved_by AS "approvedBy" FROM purchase_orders
        WHERE id = $1 AND store_id = $2 FOR UPDATE`,
       [id, storeId]
     );
     return rows[0] || null;
   }
 
-  async replacePurchaseOrder(id: string, input: PurchaseOrderInput): Promise<void> {
+  async replacePurchaseOrder(id: string, input: PurchaseOrderInput, editedBy: string | null): Promise<void> {
     await this.db.query(
-      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, discount_percent = $5, vat_percent = $6, approved_by = NULL, approved_at = NULL, updated_at = NOW() WHERE id = $1`,
-      [id, input.supplierId, input.expectedDate, input.note, input.discountPercent, input.vatPercent]
+      `UPDATE purchase_orders SET supplier_id = $2, expected_date = $3, note = $4, discount_percent = $5, vat_percent = $6, edited_by = $7, approved_by = NULL, approved_at = NULL, updated_at = NOW() WHERE id = $1`,
+      [id, input.supplierId, input.expectedDate, input.note, input.discountPercent, input.vatPercent, editedBy]
     );
     await this.db.query("DELETE FROM purchase_order_items WHERE order_id = $1", [id]);
     await this.writePurchaseOrderItems(id, input);

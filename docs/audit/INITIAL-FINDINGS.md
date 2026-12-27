@@ -45,6 +45,6 @@ Gerçek RabbitMQ ve PostgreSQL ile
 | A4 | Düşük | Aynı sipariş için iki ödeme denemesi de tahsil edilirse ikincisi `orphan` olarak işaretlenir, otomatik iade yoktur. | Mutabakatta görünür; elle işlenir. |
 | A5 | Düşük | nginx CSP `img-src https:` geniştir. | Dış görsel adreslerine izin verildiği için bilinçli. |
 | A6 | Düşük | Misafir için kupon kişi başı sınırı e-postaya bağlıdır, başka e-postayla aşılabilir. | Toplam kullanım sınırı kesin sınırdır. |
-| A9 | Düşük | E-posta tüketicisi tekilleştirmez; en-az-bir-kez teslimde aynı e-posta iki kez gidebilir. | Gelen-olay tablosu gerekir (karar 102). |
+| A9 | Düşük | E-posta tüketicisi tekilleştirmez; en-az-bir-kez teslimde aynı e-posta iki kez gidebilir. | Gelen-olay tablosu gerekir (karar 102). **Kapatıldı:** olay numarası Redis'te 7 gün tutulur (`emailConsumer.ts`). |
 | A10 | Düşük | Platform raporundaki hakediş, mağaza raporlarının toplamından sadakat puanı kadar farklıdır. | Puanı platform karşıladığı için; raporda ayrı satır olarak gösterilmesi önerilir. |
 | A7 | Düşük | Mobil uygulama yenileme sırasında ağ hatasında da oturumu siler. | Mobil depoda düzeltilmeli (bu denetimde o depo değiştirilmedi). |

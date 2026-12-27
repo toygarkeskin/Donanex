@@ -577,6 +577,33 @@ const templates: Record<string, Template> = {
         ]
       : [],
 
+  /*
+   * Yalnız site içi: ticari ileti sayılabileceği için onaysız e-posta gönderilmez (mail/templates.ts'te karşılığı yok).
+   * Almak istemeyen ürünü favorilerinden çıkarır.
+   */
+  "product.favorite_alert": ({ payload }) => {
+    const urunler: any[] = Array.isArray(payload.items) ? payload.items : [];
+    if (!payload.userId || !urunler.length) return [];
+    const ilk = urunler[0];
+    const tek = urunler.length === 1;
+    return [
+      {
+        scope: "user",
+        scopeId: payload.userId,
+        kind: "product.favorite_alert",
+        title: !tek
+          ? `Favorilerinizde ${urunler.length} ürün için gelişme var`
+          : ilk.reason === "price_drop"
+            ? "Favori ürününüzün fiyatı düştü"
+            : "Favori ürününüz yeniden stokta",
+        body: tek
+          ? `${ilk.name} — ${liraBicimi(ilk.price)}`
+          : `${urunler.slice(0, 2).map((u) => String(u.name).slice(0, 120)).join(", ")}${urunler.length > 2 ? " ve diğerleri" : ""}`,
+        url: tek ? `/urunler/${ilk.storeSlug}/${ilk.productSlug}` : "/hesabim/favoriler"
+      }
+    ];
+  },
+
   "support.ticket_answered": ({ payload }) =>
     payload.userId
       ? [

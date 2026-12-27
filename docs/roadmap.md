@@ -31,11 +31,14 @@ Aşamalar ve bitmiş sayılma koşulları. Bilerek tarih yoktur: proje eldeki za
 
 - ✅ Kuyruk kapalıyken olaylar kaybolmaz; yeniden deneme ve ölü mektup kuyruğu
 - ✅ Redis kapalıyken giriş ([ADR-0103](architecture/decisions/0103-redis-olmadan-giris.md))
-- ⏳ E-posta tüketicisine tekilleştirme (A9)
-- ⏳ Ölü mektup kuyruklarını yönetim "Sistem" sayfasında göstermek
+- ✅ E-posta tüketicisine tekilleştirme (A9; Redis'te 7 gün, Redis kapalıyken en-az-bir-kez)
+- ✅ Takılan mesajlar, yedek ve bakım işleri "Sistem" sayfasında; yöneticiye uyarı ([ADR-0104](architecture/decisions/0104-isletim-uyarilari-ve-kuyruk-hata-kutulari.md))
+- ⏳ Yedeğin başka bir makineye kopyalanması (hedef dağıtım kararı)
 
 ## Ürün
 
+- ✅ Toplu fiyat düzenleme; favoride indirim ve stok bildirimi
+- ⏳ Yapılandırılmış ürün özellikleri, ürün karşılaştırma, PC toplama uyum denetimi ([tasarım](features/product-specs-plan.md))
 - ⏳ Platform mutabakatında puanla karşılanan tutar ayrı satır (A10)
 - ⏳ İngilizce arayüz
 

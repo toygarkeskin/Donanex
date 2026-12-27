@@ -99,12 +99,12 @@ what is still missing.
 
 | Area | Works now | Not built yet |
 |---|---|---|
-| **Shopping** | Guest checkout with a tracking code, cart merge on sign-up, search and filters, product variants, favourites, reviews with photos, product questions | Product comparison |
+| **Shopping** | Guest checkout with a tracking code, cart merge on sign-up, search and filters, product variants, favourites with price-drop and back-in-stock notices, reviews with photos, product questions | Product comparison |
 | **Orders** | One payment split into per-store packages, cancellation, per-item returns within 14 days, warranty claims for 2 years | Exchanges started by the customer |
 | **Money** | Integer cents, store coupons, loyalty points, 10% commission, payouts and reconciliation | Automatic refund of a double charge |
 | **Payments** | Simulated provider; iyzico checkout form, signed webhook and marketplace split against a fake server | **A verified run against the iyzico sandbox** |
-| **Store panel** | Products, CSV import, image upload, order flow, returns, warranty, suppliers, purchase orders, goods receipts, stock ledger, analytics, staff | Bulk price editing |
-| **Platform** | Store approval, roles and permissions, content management, media library, maintenance mode, system and security dashboards, risk review | Showing dead-letter queues in the panel |
+| **Store panel** | Products, CSV import, image upload, order flow, returns, warranty, suppliers, purchase orders, goods receipts, bulk price changes, stock ledger, analytics, staff | — |
+| **Platform** | Store approval, roles and permissions, content management, media library, maintenance mode, system dashboard with failed messages, backup status and admin alerts, security dashboard, risk review | — |
 | **Identity** | OAuth 2.1 / OIDC with PKCE, RS256 JWT, rotating refresh tokens, e-mail codes, passkeys, recovery codes, QR device pairing | — |
 | **Privacy** | AES-256-GCM field encryption, encrypted backups, personal data export, account deletion | Independent security review |
 | **Interface** | Turkish, light and dark themes, usable at 390 px | English interface |

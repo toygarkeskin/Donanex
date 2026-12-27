@@ -38,7 +38,8 @@ export const EventTypes = {
   PRODUCT_QUESTION_ASKED: "product.question_asked",
   PRODUCT_QUESTION_ANSWERED: "product.question_answered",
   REVIEW_MODERATED: "product.review_moderated",
-  REVIEW_REPLIED: "product.review_replied"
+  REVIEW_REPLIED: "product.review_replied",
+  FAVORITE_ALERT: "product.favorite_alert"
 } as const;
 
 /** Yalnızca yukarıdaki olay adları geçerlidir; yazım hatası derlemede yakalanır. */

@@ -46,6 +46,10 @@ CMD ["npm", "test"]
 # ---- Çalışma imajı: yalnızca derlenmiş kod, root olmayan kullanıcı ----
 FROM node:26-alpine AS runtime
 ENV NODE_ENV=production
+# Taban imaj yenilenene kadar çıkan sistem güncellemeleri alınır. npm çalışırken
+# kullanılmıyor; kendi paketlerindeki açıklarla birlikte imajdan çıkarılır.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules

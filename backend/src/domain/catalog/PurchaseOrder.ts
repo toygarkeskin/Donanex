@@ -9,14 +9,15 @@ import { validateReceipt, type ReceiptItemInput } from "./GoodsReceipt";
  *
  * Durumlar: taslak → verildi → alındı; taslak ya da (hiç kabul görmemiş) verildi → iptal.
  * "Alındı" kendiliğinden olur: bağlı kabullerin toplamı siparişi karşılayınca.
- * Kısmi kabul "verildi" durumunda kalır; kalan adet görünür.
+ * Kısmi kabul "verildi" durumunda kalır; kalan adet görünür. Tedarikçi kalanı göndermeyecekse elle kapatılır.
  */
 export const PURCHASE_ORDER_STATUSES = ["draft", "ordered", "received", "cancelled"] as const;
 export type PurchaseOrderStatus = (typeof PURCHASE_ORDER_STATUSES)[number];
 
 const GECISLER: Record<PurchaseOrderStatus, readonly PurchaseOrderStatus[]> = {
   draft: ["ordered", "cancelled"],
-  ordered: ["cancelled"],
+  // "received" elle de verilir: kısmen gelen siparişin kalanı beklenmeden kapatılır.
+  ordered: ["cancelled", "received"],
   received: [],
   cancelled: []
 };

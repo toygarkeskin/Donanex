@@ -106,7 +106,7 @@ export class UpdatePurchaseOrderHandler extends SiparisHandler implements Handle
       if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
       if (siparis.status !== "draft") throw new ConflictError("Yalnız taslak sipariş düzenlenir; verilmiş sipariş iptal edilip yenisi açılır.");
       await dogrula(repos, storeId, veri);
-      await repos.inventory.replacePurchaseOrder(orderId, veri);
+      await repos.inventory.replacePurchaseOrder(orderId, veri, context.actorId ?? null);
       await repos.audit.record({
         actorId: context.actorId ?? null,
         action: "purchase_order.updated",
@@ -131,17 +131,15 @@ export class SetPurchaseOrderStatusCommand extends Command {
   }
 }
 
-/** Yalnız "ordered" (siparişi ver) ve "cancelled" istenir; "received" mal kabulle kendiliğinden olur. */
+/** "ordered" (siparişi ver), "cancelled" ya da "received" (kısmen gelen siparişi kapat; tam kabulde kendiliğinden olur). */
 export class SetPurchaseOrderStatusHandler extends SiparisHandler implements Handler<SetPurchaseOrderStatusCommand, Row, UseCaseContext> {
   async handle({ storeId, orderId, status }: SetPurchaseOrderStatusCommand, context: UseCaseContext = {}): Promise<Row> {
     requireUuid(storeId, "Mağaza numarası");
     requireUuid(orderId, "Sipariş numarası");
     assertCan(context, "catalog:product:write", { storeId });
-    if (status !== "ordered" && status !== "cancelled") {
+    if (status !== "ordered" && status !== "cancelled" && status !== "received") {
       throw new ValidationError(
-        PURCHASE_ORDER_STATUSES.includes(status as PurchaseOrderStatus)
-          ? "Bu durum elle verilemez; alındı durumu mal kabulle kendiliğinden olur."
-          : "Durum geçersiz."
+        PURCHASE_ORDER_STATUSES.includes(status as PurchaseOrderStatus) ? "Bu durum elle verilemez." : "Durum geçersiz."
       );
     }
     return this.unitOfWork.run(async (repos) => {
@@ -159,13 +157,19 @@ export class SetPurchaseOrderStatusHandler extends SiparisHandler implements Han
         const bakiye = await repos.inventory.purchaseOrderBalance(orderId);
         if (bakiye.some((k) => k.received > 0)) throw new ConflictError("Mal kabul görmüş sipariş iptal edilemez.");
       }
+      let eksik: Row = {};
+      if (status === "received") {
+        const bakiye = await repos.inventory.purchaseOrderBalance(orderId);
+        if (!bakiye.some((k) => k.received > 0)) throw new ConflictError("Hiç mal kabul görmemiş sipariş kapatılamaz; iptal edin.");
+        eksik = { missingUnits: bakiye.reduce((t, k) => t + Math.max(0, k.ordered - k.received), 0) };
+      }
       const sonuc = await repos.inventory.setPurchaseOrderStatus(orderId, status);
       await repos.audit.record({
         actorId: context.actorId ?? null,
         action: `purchase_order.${status}`,
         resourceType: "purchase_order",
         resourceId: orderId,
-        metadata: { from: siparis.status, to: status },
+        metadata: { from: siparis.status, to: status, ...eksik },
         context
       });
       return sonuc;
@@ -183,7 +187,7 @@ export class ApprovePurchaseOrderCommand extends Command {
   }
 }
 
-/** Taslağı onaylar. Onaylayan, siparişi oluşturandan farklı olmalı ve mağazayı yönetme yetkisi taşımalı. */
+/** Taslağı onaylar. Onaylayan, siparişi oluşturandan ve son düzenleyenden farklı olmalı ve mağazayı yönetme yetkisi taşımalı. */
 export class ApprovePurchaseOrderHandler extends SiparisHandler implements Handler<ApprovePurchaseOrderCommand, Row, UseCaseContext> {
   async handle({ storeId, orderId }: ApprovePurchaseOrderCommand, context: UseCaseContext = {}): Promise<Row> {
     requireUuid(storeId, "Mağaza numarası");
@@ -196,6 +200,7 @@ export class ApprovePurchaseOrderHandler extends SiparisHandler implements Handl
       if (!siparis) throw new NotFoundError("Satın alma siparişi bulunamadı.");
       if (siparis.status !== "draft") throw new ConflictError("Yalnız taslak sipariş onaylanır.");
       if (siparis.createdBy === onaylayan) throw new ForbiddenError("Kendi oluşturduğunuz siparişi onaylayamazsınız.");
+      if (siparis.editedBy === onaylayan) throw new ForbiddenError("Son düzenlemeyi siz yaptınız; siparişi başka bir yetkili onaylamalı.");
       await repos.inventory.approvePurchaseOrder(orderId, onaylayan);
       await repos.audit.record({
         actorId: onaylayan,

@@ -157,6 +157,33 @@ describe("PurchaseOrdersView: durum akışı ve düğmeler", () => {
     expect(w.text()).toContain("MK-1");
   });
 
+  it("kısmen gelen sipariş, sorulduktan sonra kalan beklenmeden kapatılır; hiç mal gelmediyse düğme yoktur", async () => {
+    const bos = await sayfa({ detay: DETAY({ status: "ordered" }) });
+    await detayAc(bos.w);
+    expect(dugme(bos.w, "Kalanı beklemeden kapat")).toBeUndefined();
+    const { w } = await sayfa({ detay: DETAY({ status: "ordered", receipts: [{ reference: "MK-1" }] }) });
+    await detayAc(w);
+    api.post.mockResolvedValue({});
+    await dugme(w, "Kalanı beklemeden kapat").trigger("click");
+    expect(api.post).not.toHaveBeenCalled();
+    await dugme(w, "Kapat").trigger("click");
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith("/stores/m1/purchase-orders/o1/status", { status: "received" });
+    expect(toasts()).toContain("Sipariş kapatıldı; gelmeyen ürünler beklenmiyor.");
+    expect(w.text()).not.toContain("Sipariş eksik kapatılsın mı?");
+  });
+
+  it("son düzenleyen kişiye 'Onayla' gösterilmez, başkasına gösterilir", async () => {
+    const onayli = { createdBy: "u2", approvalThresholdCents: 50000 };
+    const ben = await sayfa({ detay: DETAY({ ...onayli, editedBy: "u1" }) });
+    await detayAc(ben.w);
+    expect(dugme(ben.w, "Onayla")).toBeUndefined();
+    expect(ben.w.text()).toContain("son siz düzenlediniz");
+    const baska = await sayfa({ detay: DETAY({ ...onayli, editedBy: "u2" }) });
+    await detayAc(baska.w);
+    expect(dugme(baska.w, "Onayla")).toBeDefined();
+  });
+
   it("'Siparişi ver' durumu ordered yapar; 'İptal et' cancelled yapar", async () => {
     const { w } = await sayfa();
     await detayAc(w);

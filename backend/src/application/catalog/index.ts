@@ -4,6 +4,8 @@ import { defineContext } from "../shared/registry";
 
 import * as CreateProduct from "./commands/CreateProduct";
 import * as UpdateProduct from "./commands/UpdateProduct";
+import * as BulkUpdatePrices from "./commands/BulkUpdatePrices";
+import * as SendFavoriteAlerts from "./commands/SendFavoriteAlerts";
 import * as SetProductStatus from "./commands/SetProductStatus";
 import * as DeleteProduct from "./commands/DeleteProduct";
 import * as ImportProducts from "./commands/ImportProducts";
@@ -43,6 +45,8 @@ export = defineContext({
   commands: {
     CreateProduct,
     UpdateProduct,
+    BulkUpdatePrices,
+    SendFavoriteAlerts,
     SetProductStatus,
     DeleteProduct,
     ImportProducts,

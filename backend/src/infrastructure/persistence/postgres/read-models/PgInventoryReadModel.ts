@@ -117,7 +117,7 @@ export class PgInventoryReadModel implements InventoryReadModel {
     const { rows } = await this.db.query(
       `SELECT o.id, o.reference, o.status, o.expected_date::text AS "expectedDate", o.note, o.created_at AS "createdAt",
               o.discount_percent AS "discountPercent", o.vat_percent AS "vatPercent", o.approved_at AS "approvedAt", o.emailed_at AS "emailedAt",
-              o.created_by AS "createdBy", o.approved_by AS "approvedBy", st.po_approval_threshold_cents AS "approvalThresholdCents",
+              o.created_by AS "createdBy", o.edited_by AS "editedBy", o.approved_by AS "approvedBy", st.po_approval_threshold_cents AS "approvalThresholdCents",
               ${money(PURCHASE_ORDER_TOTAL_SQL)} AS total,
               o.ordered_at AS "orderedAt", o.closed_at AS "closedAt", s.id AS "supplierId", s.name AS supplier
        FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id JOIN stores st ON st.id = o.store_id

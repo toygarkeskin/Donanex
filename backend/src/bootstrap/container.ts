@@ -76,6 +76,7 @@ import { LocalFileStorage } from "../infrastructure/storage/LocalFileStorage";
 import { SharpImageOptimizer } from "../infrastructure/storage/SharpImageOptimizer";
 import { LocalAttachmentStorage } from "../infrastructure/storage/LocalAttachmentStorage";
 import path from "node:path";
+import { RabbitMqQueueMonitor } from "../infrastructure/messaging/RabbitMqQueueMonitor";
 import { SystemClock } from "../infrastructure/support/Clock";
 import { UuidGenerator } from "../infrastructure/support/Ids";
 
@@ -140,6 +141,7 @@ export function buildContainer(
     analyticsReadModel: new PgAnalyticsReadModel(pool),
     providerRefundReadModel: new PgProviderRefundReadModel(pool),
     requestMetrics: new RequestMetrics(),
+    queueMonitor: new RabbitMqQueueMonitor(config.rabbitUrl),
     userReadModel: new PgUserReadModel(pool, cipher),
     supportReadModel: new PgSupportReadModel(pool),
     notificationReadModel: new PgNotificationReadModel(pool),

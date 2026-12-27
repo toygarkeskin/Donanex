@@ -39,6 +39,12 @@ const form = reactive({
   status: "active"
 });
 
+/*
+ * Form açıldığındaki stok. Sunucu bununla karşılaştırır: form açıkken satış olduysa eski
+ * adet geri yazılmaz. Uyuşmazlıkta güncel adet buraya alınır; ikinci kayıt bilinçli sayılır.
+ */
+const beklenenStok = ref(null);
+
 const categories = ref([]);
 
 /*
@@ -235,6 +241,7 @@ async function load() {
         brandId: product.brandId || "",
         status: product.status
       });
+      beklenenStok.value = product.stock;
     }
   } catch (e) {
     yuklemeHatasi.value = e.message || "Ürün bilgileri yüklenemedi.";
@@ -249,13 +256,14 @@ async function submit() {
   try {
     const payload = { ...form, categoryId: form.categoryId || null, brandId: form.brandId || null, sku: form.sku || null };
     const result = isEdit.value
-      ? await api.put(`/stores/${storeId.value}/products/${route.params.productId}`, payload)
+      ? await api.put(`/stores/${storeId.value}/products/${route.params.productId}`, { ...payload, expectedStock: beklenenStok.value })
       : await api.post(`/stores/${storeId.value}/products`, payload);
 
     toast.success(result.message);
     router.push({ name: "store-products", params: magazaParams.value });
   } catch (requestError) {
     error.value = requestError.message;
+    if (requestError.details?.reason === "stock_changed") beklenenStok.value = requestError.details.currentStock;
   } finally {
     saving.value = false;
   }

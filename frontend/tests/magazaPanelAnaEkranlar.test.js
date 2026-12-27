@@ -438,6 +438,48 @@ describe("Mağaza ürünleri", () => {
     expect(api.get.mock.calls.at(-1)[0]).toBe("/stores/m1/products?q=klavye&status=archived&page=1");
   });
 
+  const kutu = (w, ad) => w.find(`input[aria-label='${ad}']`);
+
+  it("toplu fiyat: seçilenler onaydan sonra tek istekle gider, arşivdeki seçilemez, seçim sıfırlanır", async () => {
+    api.post.mockResolvedValue({ message: "2 ürünün fiyatı güncellendi." });
+    const { w, pinia } = await liste([urun("p1", { price: para(1999) }), urun("p2"), urun("p3", { status: "archived" })]);
+    expect(kutu(w, "Ürün p3 ürününü seç").element.disabled).toBe(true);
+    await kutu(w, "Bu sayfadaki ürünlerin hepsini seç").setValue(true);
+    expect(w.text()).toContain("2 ürün seçili");
+    const form = w.find("form[aria-label='Toplu fiyat']");
+    await form.find("input").setValue("-12,5");
+    expect(form.text()).toContain("₺19,99 → ₺17,49");
+    await form.trigger("submit");
+    expect(api.post).not.toHaveBeenCalled();
+    await dugme(w, "Fiyatları değiştir").trigger("click");
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith("/stores/m1/products/bulk-price", { productIds: ["p1", "p2"], percent: "-12,5" });
+    expect(sonToast(pinia).message).toBe("2 ürünün fiyatı güncellendi.");
+    expect(w.text()).not.toContain("ürün seçili");
+  });
+
+  it.each(["", "0", "-95", "201", "abc", "1,234"])("toplu fiyat: geçersiz oran '%s' uygulanamaz", async (deger) => {
+    const { w } = await liste();
+    await kutu(w, "Ürün p1 ürününü seç").setValue(true);
+    await w.find("form[aria-label='Toplu fiyat'] input").setValue(deger);
+    expect(dugme(w, "Uygula").element.disabled).toBe(true);
+  });
+
+  it("toplu fiyat: hata olursa seçim korunur; süzgeç değişince görünmeyen ürün seçili kalmaz", async () => {
+    api.post.mockRejectedValue(hata("Seçilen ürünlerden biri bulunamadı."));
+    const { w, pinia } = await liste();
+    await kutu(w, "Ürün p1 ürününü seç").setValue(true);
+    await w.find("form[aria-label='Toplu fiyat'] input").setValue("10");
+    await w.find("form[aria-label='Toplu fiyat']").trigger("submit");
+    await dugme(w, "Fiyatları değiştir").trigger("click");
+    await flushPromises();
+    expect(sonToast(pinia)).toMatchObject({ tone: "error" });
+    expect(w.text()).toContain("1 ürün seçili");
+    await w.find("select[aria-label='Durum']").setValue("draft");
+    await flushPromises();
+    expect(w.text()).not.toContain("ürün seçili");
+  });
+
   it("ürün yoksa ilk ürünü ekleme çağrısı çıkar", async () => {
     const { w } = await liste([]);
     expect(w.text()).toContain("Ürün bulunamadı");

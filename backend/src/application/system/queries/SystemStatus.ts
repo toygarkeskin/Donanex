@@ -4,7 +4,8 @@ import { Query, type Handler } from "../../shared/cqrs/Message";
 import { ValidationError } from "../../../domain/shared/errors";
 import { ErrorSource } from "../../../domain/system/ErrorReport";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { Cache, HealthReadModel, RequestMetricsPort, Row, SystemReadModel } from "../../shared/contracts";
+import { findProblems, isJobStale, jobLabel, type OperationsFacts, type OperationsProblem } from "../../../domain/system/OperationsHealth";
+import type { Cache, HealthReadModel, QueueMonitor, RequestMetricsPort, Row, SystemReadModel } from "../../shared/contracts";
 
 /** Worker her 30 sn'de Redis'e nabız yazar; bu süreden eskiyse "yanıt vermiyor". */
 export const WORKER_HEARTBEAT_KEY = "nabiz:worker";
@@ -19,7 +20,39 @@ type Bagimlilik = {
   systemReadModel: SystemReadModel;
   requestMetrics: RequestMetricsPort;
   cache: Cache;
+  queueMonitor: QueueMonitor;
 };
+
+const dene = async <T>(is: () => Promise<T>): Promise<{ ok: boolean; value: T | null }> => {
+  try {
+    return { ok: true, value: await is() };
+  } catch {
+    return { ok: false, value: null };
+  }
+};
+
+/** Sayfa ile yönetici uyarısının ortak ölçümü. */
+async function olc(d: Pick<Bagimlilik, "systemReadModel" | "cache" | "queueMonitor">) {
+  const [onbellek, outbox, kuyruklar, isler] = await Promise.all([
+    dene(() => d.cache.set("health:ping", 1, 5)),
+    dene(() => d.systemReadModel.outboxBacklog()),
+    dene(() => d.queueMonitor.inspect()),
+    dene(() => d.systemReadModel.jobRuns())
+  ]);
+  const nabiz = await dene(() => d.cache.get<{ at: string; host?: string }>(WORKER_HEARTBEAT_KEY));
+  // Önbellek hatayı yutar (set fırlatmaz); gerçek durum "available" alanındadır.
+  const cache = onbellek.ok && d.cache.available !== false;
+  const nabizYasi = nabiz.value?.at ? Math.round((Date.now() - new Date(nabiz.value.at).getTime()) / 1000) : null;
+  const worker = nabizYasi !== null && nabizYasi <= WORKER_STALE_SECONDS;
+  const facts: OperationsFacts = {
+    // Nabız Redis'tedir: Redis kapalıyken worker'ın durduğu söylenemez.
+    workerAlive: cache ? worker : null,
+    outboxOldestSeconds: Number(outbox.value?.oldestSeconds ?? 0),
+    queues: kuyruklar.value,
+    jobs: isler.value ?? []
+  };
+  return { cache, worker, nabizYasi, host: nabiz.value?.host ?? null, outbox: outbox.value, queues: kuyruklar.value, jobs: isler.value ?? [], problems: findProblems(facts) };
+}
 
 /**
  * Yönetici "Sistem" sayfası: bağımlılıkların sağlığı, worker nabzı, bekleyen
@@ -35,33 +68,43 @@ export class GetSystemStatusHandler implements Handler<GetSystemStatusQuery, Row
 
   async handle(_q: GetSystemStatusQuery, context: UseCaseContext = {}): Promise<Row> {
     assertCan(context, "system:settings");
-    const dene = async <T>(is: () => Promise<T>): Promise<{ ok: boolean; value: T | null }> => {
-      try {
-        return { ok: true, value: await is() };
-      } catch {
-        return { ok: false, value: null };
-      }
-    };
-    const [db, cache, nabiz, kuyruk, hatalar] = await Promise.all([
+    const [db, olcum, hatalar] = await Promise.all([
       dene(() => this.d.healthReadModel.ping()),
-      dene(() => this.d.cache.set("health:ping", 1, 5)),
-      dene(() => this.d.cache.get<{ at: string; host?: string }>(WORKER_HEARTBEAT_KEY)),
-      dene(() => this.d.systemReadModel.outboxBacklog()),
+      olc(this.d),
       dene(() => this.d.systemReadModel.errorCounts())
     ]);
-    const nabizYasi = nabiz.value?.at ? Math.round((Date.now() - new Date(nabiz.value.at).getTime()) / 1000) : null;
     return {
       checks: {
         database: db.ok,
-        // Önbellek hatayı yutar (set fırlatmaz); gerçek durum "available" alanındadır.
-        cache: cache.ok && this.d.cache.available !== false,
-        worker: nabizYasi !== null && nabizYasi <= WORKER_STALE_SECONDS
+        cache: olcum.cache,
+        worker: olcum.worker,
+        queue: olcum.queues !== null
       },
-      worker: { lastHeartbeatSeconds: nabizYasi, host: nabiz.value?.host ?? null },
-      outbox: kuyruk.value,
+      problems: olcum.problems,
+      worker: { lastHeartbeatSeconds: olcum.nabizYasi, host: olcum.host },
+      outbox: olcum.outbox,
+      queues: olcum.queues,
+      jobs: olcum.jobs.map((job) => ({ ...job, label: jobLabel(job.name), stale: isJobStale(job) })),
       errors: hatalar.value,
       metrics: this.d.requestMetrics.snapshot()
     };
+  }
+}
+
+/* ----- yönetici uyarısı için sorunlar ----- */
+
+export class FindOperationsProblemsQuery extends Query {}
+
+/** API'nin kendi zamanlayıcısı çağırır; HTTP ucu yoktur, bu yüzden yetki sorulmaz. */
+export class FindOperationsProblemsHandler implements Handler<FindOperationsProblemsQuery, { problems: OperationsProblem[] }, UseCaseContext> {
+  private readonly d: Bagimlilik;
+
+  constructor(d: Bagimlilik) {
+    this.d = d;
+  }
+
+  async handle(): Promise<{ problems: OperationsProblem[] }> {
+    return { problems: (await olc(this.d)).problems };
   }
 }
 

@@ -37,6 +37,7 @@ import {
   UpdatePurchaseOrderCommand,
   SetPurchaseOrderStatusCommand,
   GetProductVariantsQuery,
+  BulkUpdatePricesCommand,
   CreateVariantGroupCommand,
   AddVariantCommand,
   SetProductVariantCommand
@@ -85,6 +86,12 @@ import { GetDashboardQuery } from "../../../application/system";
 import { ListStoreReviewsQuery, ReplyToReviewCommand } from "../../../application/feedback";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
 import { registerMediaRoutes } from "./media.routes";
+
+const PO_MESAJ: Record<string, string> = {
+  ordered: "Sipariş tedarikçiye verildi olarak işaretlendi.",
+  cancelled: "Sipariş iptal edildi.",
+  received: "Sipariş kapatıldı; gelmeyen adetler beklenmiyor."
+};
 
 /**
  * Mağaza paneli. Her uç mağazaya göre kapsamlıdır: yetki denetimi
@@ -252,6 +259,15 @@ export function storePanelRoutes({
       req.context()
     );
     res.status(sonuc.created ? 201 : 200).json(sonuc);
+  });
+
+  // Seçilen ürünlerin fiyatını yüzdeyle değiştirir: { productIds: [...], percent: -10 }. Hepsi ya da hiçbiri.
+  router.post("/:storeId/products/bulk-price", may("catalog:product:write"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new BulkUpdatePricesCommand({ storeId: yol(req, "storeId"), productIds: req.body?.productIds, percent: req.body?.percent }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: `${sonuc.count} ürünün fiyatı güncellendi.` });
   });
 
   router.put("/:storeId/products/:productId", may("catalog:product:write"), async (req, res) => {
@@ -445,7 +461,7 @@ export function storePanelRoutes({
       new SetPurchaseOrderStatusCommand({ storeId: yol(req, "storeId"), orderId: yol(req, "orderId"), status: req.body?.status }),
       req.context()
     );
-    res.json({ ...sonuc, message: sonuc.status === "ordered" ? "Sipariş tedarikçiye verildi olarak işaretlendi." : "Sipariş iptal edildi." });
+    res.json({ ...sonuc, message: PO_MESAJ[sonuc.status as string] });
   });
 
   router.post("/:storeId/purchase-orders/:orderId/approve", may("catalog:product:write"), async (req, res) => {

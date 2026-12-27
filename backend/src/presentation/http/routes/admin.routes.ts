@@ -70,7 +70,8 @@ import {
   ListSecurityEventsQuery,
   GetSystemStatusQuery,
   ListSystemErrorsQuery,
-  ResolveSystemErrorCommand
+  ResolveSystemErrorCommand,
+  RequeueFailedMessagesCommand
 } from "../../../application/system";
 import { ListReviewModerationQuery, ModerateReviewCommand } from "../../../application/feedback";
 import { requireAuth, requirePermission } from "../middleware/authenticate";
@@ -147,6 +148,11 @@ export function adminRoutes({ commands, queries, limiters }: Pick<RouteContext, 
   router.post("/system/errors/:fingerprint/resolve", requirePermission("system:settings"), async (req, res) => {
     await commands.execute(new ResolveSystemErrorCommand({ fingerprint: yol(req, "fingerprint") }), req.context());
     res.json({ resolved: true, message: "Çözüldü olarak işaretlendi; tekrar olursa yeniden açılır." });
+  });
+
+  router.post("/system/queues/:queue/requeue", requirePermission("system:settings"), async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new RequeueFailedMessagesCommand({ queue: yol(req, "queue") }), req.context());
+    res.json({ ...sonuc, message: sonuc.requeued ? `${sonuc.requeued} mesaj yeniden denenmek üzere kuyruğa alındı.` : "Bekleyen hatalı mesaj yok." });
   });
 
   /* ----- güvenlik ----- */

@@ -90,6 +90,15 @@ export class PgRoleRepository implements RoleRepository {
     return rows.filter((r) => r.userId !== userId && r.status === "active").length;
   }
 
+  async activeEmails(roleCode: string): Promise<string[]> {
+    const { rows } = await this.db.query(
+      `SELECT DISTINCT u.email FROM user_roles ur JOIN users u ON u.id = ur.user_id
+       WHERE ur.role_code = $1 AND u.status = 'active' ORDER BY u.email`,
+      [roleCode]
+    );
+    return rows.map((r) => r.email as string);
+  }
+
   async hasRole(userId: string, roleCode: string): Promise<boolean> {
     const { rows } = await this.db.query(
       "SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role_code = $2) AS found",

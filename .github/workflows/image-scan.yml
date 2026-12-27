@@ -1,0 +1,68 @@
+# Docker imajlarında bilinen güvenlik açığı taraması ve bileşen listesi (SBOM, CycloneDX).
+# npm audit yalnızca npm paketlerini görür; taban imajın sistem paketleri burada denetlenir.
+#   - Düzeltmesi ÇIKMIŞ yüksek/kritik açık varsa iş düşer; düzeltmesi olmayan engellemez.
+#   - Haftalık koşu: kod değişmese de yeni duyurulan açık yakalanır.
+# İmaj hiçbir yere gönderilmez; yalnızca kod okunur, gizli değer kullanılmaz.
+name: İmaj taraması
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: ${{ matrix.name }} (tarama + SBOM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: donanex-api
+            build: --target runtime ./backend
+          - name: donanex-web
+            build: ./frontend
+          - name: donanex-yedek
+            build: -f scripts/yedek.Dockerfile scripts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: İmajı derle
+        run: docker build --pull -t ${{ matrix.name }}:ci ${{ matrix.build }}
+
+      - name: SBOM üret
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.name }}:ci
+          format: cyclonedx
+          output: ${{ matrix.name }}.cdx.json
+
+      - name: SBOM'u sakla
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.name }}
+          path: ${{ matrix.name }}.cdx.json
+          retention-days: 30
+
+      - name: Açık taraması
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ matrix.name }}:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
