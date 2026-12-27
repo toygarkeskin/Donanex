@@ -15,6 +15,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 
 ### Güvenlik
 - Satın alma siparişini son düzenleyen kişi kendi değişikliğini onaylayamaz.
+- Docker imajları derlenirken sistem paketleri güncellenir; çalışırken kullanılmayan npm imajlardan çıkarıldı.
 
 ### Düzeltildi
 - **Ürün formu açıkken yapılan satış stoktan silinmiyor:** kaydetme eski stok adedini geri yazıp fazla satışa yol açabiliyordu.
