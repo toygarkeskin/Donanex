@@ -36,3 +36,12 @@ test("Vitrin ayarı: yayındaki ayar döner, sürüm gibi yönetim alanları sı
 test("Vitrin ayarı: bilinmeyen anahtar yine doğrulama hatasıdır", async () => {
   await assert.rejects(() => sor(kur(null), "bilinmeyen"), ValidationError);
 });
+
+test("Vitrin ayarı: yılbaşı görünümü bitiş gününden sonra, önbellekteyken bile kapanır", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2027-01-07T20:59:00Z") });
+  const data = { message: "Mutlu yıllar", snow: true, endsOn: "2027-01-07" };
+  const h = kur({ key: "newyear", status: "published", data, updatedAt: "2026-12-29T10:00:00Z", version: 1 });
+  assert.deepEqual((await sor(h, "newyear")).data, data);
+  t.mock.timers.setTime(new Date("2027-01-07T21:00:00Z").getTime());
+  assert.deepEqual(await sor(h, "newyear"), { key: "newyear", data: null, updatedAt: null });
+});

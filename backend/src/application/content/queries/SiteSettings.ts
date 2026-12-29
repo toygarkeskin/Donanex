@@ -1,7 +1,7 @@
 "use strict";
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
-import { requireSiteSettingKey } from "../../../domain/content/SiteSettings";
+import { isNewYearOver, requireSiteSettingKey } from "../../../domain/content/SiteSettings";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, ContentReadModel, Row } from "../../shared/contracts";
 
@@ -37,6 +37,8 @@ export class GetPublishedSiteSettingHandler implements Handler<GetPublishedSiteS
       await this.cache.set(anahtar, ayar, 60);
     }
     if ("yok" in ayar) return { key, data: null, updatedAt: null };
+    // Bitiş günü önbellekten SONRA denetlenir: süre dolunca beklemeden kapanır, zamanlanmış iş gerekmez.
+    if (key === "newyear" && isNewYearOver(ayar.data as { endsOn?: unknown })) return { key, data: null, updatedAt: null };
     // Yönetim alanlarını (sürüm, kim) vitrine taşıma.
     return { key: ayar.key, data: ayar.data, updatedAt: ayar.updatedAt };
   }

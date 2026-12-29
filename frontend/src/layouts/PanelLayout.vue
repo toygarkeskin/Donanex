@@ -95,6 +95,7 @@ const adminLinks = [
   { name: "admin-banners", label: "Banner'lar", icon: "belge", grup: "Site içeriği" },
   { name: "admin-header-menu", label: "Üst menü", icon: "belge", grup: "Site içeriği" },
   { name: "admin-site-settings", label: "Footer", icon: "belge", grup: "Site içeriği" },
+  { name: "admin-new-year", label: "Yılbaşı görünümü", icon: "belge", grup: "Site içeriği" },
   { name: "admin-maintenance", label: "Bakım modu", icon: "belge", grup: "Site içeriği" },
   { name: "admin-users", label: "Kullanıcılar", icon: "kullanicilar", grup: "Kullanıcı ve güven" },
   { name: "admin-tickets", label: "Destek", icon: "destek", grup: "Kullanıcı ve güven" },

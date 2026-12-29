@@ -109,3 +109,4 @@ yenisi eklenir. Yeni kayıt için [0000-template.md](0000-template.md) kullanıl
 | [0102](0102-kuyruk-teslimi-onayli-yayin-sinirli-yeniden-deneme.md) | Kuyruk teslimi: onaylı yayın, sınırlı yeniden deneme, sınırsız outbox |
 | [0103](0103-redis-olmadan-giris.md) | Redis olmadan giriş |
 | [0104](0104-isletim-uyarilari-ve-kuyruk-hata-kutulari.md) | İşletim uyarıları API'den, kuyruk başına ayrı hata kutusu |
+| [0105](0105-yilbasi-gorunumu-ayar-sistemini-kullanir.md) | Yılbaşı görünümü: ayar sistemini kullanır, elle ya da tarihle kapanır |

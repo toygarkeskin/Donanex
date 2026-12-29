@@ -14,6 +14,8 @@ import { PROJE } from "../content/sirketBilgisi";
 import { api } from "../lib/api";
 import { useFavoriStore } from "../stores/favori";
 import { bakimMesaji, bakimYukle, footerAyari, footerYukle, menuAyari, menuYukle } from "../lib/footerAyari";
+import { yilbasiAyari, yilbasiYukle } from "../lib/yilbasi";
+import YilbasiSusu from "../components/YilbasiSusu.vue";
 
 /*
  * Footer, güven şeridi, iletişim ve sosyal medya panelden yönetilir
@@ -113,14 +115,19 @@ watch(
   { immediate: true }
 );
 
+// Bakım şeridi ve yılbaşı görünümü panelden açılıp kapanınca açık sayfalar da bir dakika içinde uyar.
+function durumYukle() {
+  bakimYukle();
+  yilbasiYukle();
+}
 let bakimSayaci = null;
 
 onMounted(() => {
   footerYukle();
   menuYukle();
-  bakimYukle();
+  durumYukle();
   kategorileriYukle();
-  bakimSayaci = setInterval(bakimYukle, 60000);
+  bakimSayaci = setInterval(durumYukle, 60000);
   // Sepet kayıtsız kullanıcı için de yüklenir.
   if (!cart.loaded) cart.load().catch(() => {});
   document.addEventListener("click", disaridaTiklandi);
@@ -152,7 +159,7 @@ async function signOut() {
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col">
+  <div class="flex min-h-screen flex-col" :class="{ yilbasi: yilbasiAyari }">
     <!-- Klavye kullanıcısı her sayfada başlıktaki bağlantıları geçip doğrudan içeriğe atlayabilsin. -->
     <a
       href="#icerik"
@@ -182,6 +189,7 @@ async function signOut() {
     <div v-if="bakimMesaji" role="status" class="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-900">
       {{ bakimMesaji }}
     </div>
+    <YilbasiSusu v-if="yilbasiAyari" :mesaj="yilbasiAyari.message" :kar="yilbasiAyari.snow" />
     <header
       class="sticky top-0 border-b border-ink-200/70 bg-surface/80 backdrop-blur-xl backdrop-saturate-150"
       :class="menuOpen ? 'z-50' : 'z-30'"
@@ -193,8 +201,15 @@ async function signOut() {
         ve içerikle hizası bozulmasın diye yalnızca öğe arası daraldı.
       -->
       <div class="kap flex h-14 items-center gap-2 sm:gap-3 lg:h-[4.5rem] lg:gap-8">
-          <RouterLink :to="{ name: 'home' }" class="shrink-0" aria-label="Donanex ana sayfa">
+          <RouterLink :to="{ name: 'home' }" class="relative shrink-0" aria-label="Donanex ana sayfa">
             <BrandLogo />
+            <!-- Yılbaşı görünümü açıkken logodaki çipin köşesinde duran şapka. -->
+            <svg v-if="yilbasiAyari" class="yilbasi-sapka" viewBox="0 0 34 26" aria-hidden="true">
+              <path d="M5 19C6 9 13 2 21 3c5 .6 8 4 9 9-3-2-5-2-6-1 1 3 1 5 1 8Z" fill="#d3202f" />
+              <path d="M12 8c-2 3-3 6-3 11h5c-1-4-1-8-2-11Z" fill="#a51522" />
+              <rect x="2" y="17" width="26" height="7" rx="3.5" fill="#fff" stroke="#d5dfec" stroke-width=".8" />
+              <circle cx="30" cy="13" r="3.4" fill="#fff" stroke="#d5dfec" stroke-width=".8" />
+            </svg>
           </RouterLink>
 
           <!-- Geniş ekranda arama logoyla aynı satırda; telefonda alttaki satırda. -->
@@ -318,6 +333,8 @@ async function signOut() {
             </button>
         </div>
       </div>
+
+      <div v-if="yilbasiAyari" class="yilbasi-isiklar" aria-hidden="true" />
 
       <!-- Geniş ekranın ikinci satırı: solda kategoriler, sağda panelden yönetilen menü. -->
       <div class="hidden border-t border-ink-100 lg:block">

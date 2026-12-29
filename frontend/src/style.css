@@ -430,6 +430,117 @@ input[type="radio"] {
   }
 }
 
+/* ------------------------------------------------------- yılbaşı görünümü
+
+   Panelden açılınca vitrinin kökü ".yilbasi" sınıfını alır (ShopLayout). Yalnızca renk
+   belirteçleri değişir ve süsler eklenir; sınıf kalkınca site aynen eski hâline döner.
+   Yönetim ve mağaza panelleri bu sınıfı hiç almaz. */
+.yilbasi {
+  --color-brand-50: #fdf0f0;
+  --color-brand-100: #fadcdd;
+  --color-brand-200: #f3b9bc;
+  --color-brand-500: #d3303f;
+  --color-brand-600: #b3182a;
+  --color-brand-700: #951021;
+  --color-night: #3d0b12;
+  --color-night-muted: #e6c3c3;
+  --color-night-accent: #ffce5c;
+}
+:root[data-theme="dark"] .yilbasi {
+  --color-brand-50: #35151b;
+  --color-brand-100: #4a1c24;
+  --color-brand-200: #6b2732;
+  --color-brand-500: #ff8a8f;
+  --color-brand-600: #e5484d;
+  --color-brand-700: #ff8a8f;
+}
+/* Dolu zeminler: beyaz yazı okunsun diye metin kırmızısından koyu. */
+:root[data-theme="dark"] .yilbasi :is(.btn-primary, .bg-brand-600) {
+  background-color: #b3182a;
+}
+:root[data-theme="dark"] .yilbasi .btn-primary:hover {
+  background-color: #951021;
+}
+:root[data-theme="dark"] .yilbasi .btn-secondary {
+  color: var(--color-brand-700);
+}
+.yilbasi .gece {
+  --color-brand-600: #ff9a9e;
+  --color-surface: #2a0c11;
+  --color-ink-200: #4d2026;
+  --color-ink-400: #b99a9d;
+}
+
+/* Kahraman bandındaki ürünün mavi ışıması kırmızı zeminde sırıtıyor. */
+.yilbasi .hg.urun-zemin {
+  box-shadow: 0 30px 60px -30px rgb(255 190 92 / 0.55);
+}
+
+.yilbasi-serit {
+  @apply flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-center text-sm font-medium text-white;
+  background: linear-gradient(90deg, #7d0f1c, #b3182a 50%, #7d0f1c);
+}
+
+/* Başlığın altına asılı ışık dizisi. Yer kaplamaz ve tıklamayı engellemez. */
+.yilbasi-isiklar {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 18px;
+  pointer-events: none;
+}
+.yilbasi-isiklar::before,
+.yilbasi-isiklar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat-x;
+  background-size: 96px 18px;
+}
+.yilbasi-isiklar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 18'%3E%3Cpath d='M0 1Q24 11 48 1T96 1' fill='none' stroke='%23325c3b' stroke-width='1.5'/%3E%3Cpath d='M0 1Q24 11 48 1Q72 11 96 1' fill='none' stroke='%23325c3b' stroke-width='1.5'/%3E%3Cellipse cx='12' cy='9' rx='3' ry='4.2' fill='%23e33244'/%3E%3Cellipse cx='60' cy='9' rx='3' ry='4.2' fill='%232f9e5b'/%3E%3C/svg%3E");
+  animation: yilbasi-isilti 2.4s ease-in-out infinite;
+}
+.yilbasi-isiklar::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 18'%3E%3Cellipse cx='36' cy='9' rx='3' ry='4.2' fill='%23f5b52e'/%3E%3Cellipse cx='84' cy='9' rx='3' ry='4.2' fill='%233f8fe0'/%3E%3C/svg%3E");
+  animation: yilbasi-isilti 2.4s ease-in-out -1.2s infinite;
+}
+@keyframes yilbasi-isilti {
+  50% {
+    opacity: 0.45;
+  }
+}
+.yilbasi:has([data-sus-durdu="true"]) .yilbasi-isiklar::before,
+.yilbasi:has([data-sus-durdu="true"]) .yilbasi-isiklar::after {
+  animation: none;
+}
+
+.yilbasi-sapka {
+  position: absolute;
+  left: 13px;
+  top: -9px;
+  width: 25px;
+  transform: rotate(16deg);
+  pointer-events: none;
+}
+.yilbasi-kar {
+  @apply pointer-events-none fixed inset-0 z-20 h-full w-full;
+}
+
+/* Ana düğmenin üstünde biriken kar. "components" katmanında: düğmeyi konumlandıran yardımcı sınıflar üstün kalır. */
+@layer components {
+  .yilbasi .btn-primary {
+    position: relative;
+  }
+  .yilbasi .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 10'%3E%3Cpath d='M0 0H44V5C41 5 41 8 38 8S35 5 32 5 29 9.5 25 9.5 22 5 19 5 16 7.5 13 7.5 10 5 7 5 3 7 0 5Z' fill='%23fff' stroke='%23c9d7e8' stroke-width='.7'/%3E%3C/svg%3E") repeat-x top center / 31px 7px;
+  }
+}
+
 /* --------------------------------------------------------------- mat zemin
 
    Panel, çekmece ya da sayfa üstünde bir şey açıldığında arkadaki sayfa

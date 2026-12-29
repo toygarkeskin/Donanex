@@ -75,6 +75,7 @@ const SEKIL_BEKLEYEN = new Set([
   "../src/views/admin/AnalyticsView.vue",
   "../src/views/admin/HeaderMenuView.vue",
   "../src/views/admin/MaintenanceView.vue",
+  "../src/views/admin/NewYearView.vue",
   "../src/views/admin/OrderDetailView.vue",
   "../src/views/admin/ReconciliationView.vue",
   "../src/views/admin/RiskView.vue",

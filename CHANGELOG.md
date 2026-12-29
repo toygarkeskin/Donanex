@@ -6,6 +6,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Eklendi
+- Yılbaşı görünümü: vitrine kar, ışıklar, kırmızı renkler ve kutlama mesajı ekler; panelden açılıp kapanır, istenirse son gün seçilir.
 - Toplu fiyat düzenleme: ürün listesinden seçilen en fazla 200 ürünün fiyatı yüzdeyle değişir; hepsi ya da hiçbiri.
 - Favorideki ürün en az %5 ucuzlayınca ya da yeniden stoğa girince site içi bildirim (ürün başına en çok günde bir).
 - "Sistem" sayfasında işlenemeyen kuyruk mesajları ve "Yeniden dene", yedeğin ve bakım işlerinin son durumu, açık sorunlar.

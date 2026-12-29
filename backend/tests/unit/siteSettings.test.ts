@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { ConflictError, ForbiddenError, ValidationError } from "../../src/domain/shared/errors";
-import { requireSafeLink, requireSiteSettingKey, validateFooter, validateHeader, validateMaintenance, validateSiteSetting } from "../../src/domain/content/SiteSettings";
+import { requireSafeLink, requireSiteSettingKey, validateFooter, isNewYearOver, validateHeader, validateMaintenance, validateNewYear, validateSiteSetting } from "../../src/domain/content/SiteSettings";
 import { SaveSiteSettingCommand, SaveSiteSettingHandler } from "../../src/application/content/commands/SiteSettings";
 
 const GECERLI = {
@@ -92,4 +92,32 @@ test("site ayarı: bakım mesajı varsayılana düşer, uzun mesaj ve geçersiz 
   assert.throws(() => validateMaintenance([]), ValidationError);
   assert.equal(requireSiteSettingKey("maintenance"), "maintenance");
   assert.equal(validateSiteSetting("maintenance", { status: "published" }).status, "published");
+});
+
+test("yılbaşı görünümü: varsayılanlar, geçersiz alanlar ve uydurma tarih", () => {
+  assert.equal(requireSiteSettingKey("newyear"), "newyear");
+  const v = validateNewYear({});
+  assert.ok(v.message.length > 5);
+  assert.equal(v.snow, true);
+  assert.equal(v.endsOn, null);
+  assert.deepEqual({ ...validateNewYear({ message: " İyi seneler ", snow: false, endsOn: "2027-01-07" }) }, { message: "İyi seneler", snow: false, endsOn: "2027-01-07" });
+  assert.equal(validateNewYear({ endsOn: "" }).endsOn, null);
+  for (const kotu of [{ message: "x".repeat(121) }, { snow: "evet" }, { endsOn: "2027-02-30" }, { endsOn: "07.01.2027" }, { endsOn: "2027-13-01" }, []]) {
+    assert.throws(() => validateNewYear(kotu), ValidationError, JSON.stringify(kotu));
+  }
+});
+
+test("yılbaşı görünümü: son gün dahil açık, ertesi gün Türkiye saatiyle kapalı; tarih yoksa hiç kapanmaz", () => {
+  const a = { endsOn: "2027-01-07" };
+  assert.equal(isNewYearOver(a, new Date("2027-01-07T20:59:59Z")), false); // TR 23:59
+  assert.equal(isNewYearOver(a, new Date("2027-01-07T21:00:00Z")), true); // TR 8 Ocak 00:00
+  assert.equal(isNewYearOver({ endsOn: null }, new Date("2099-01-01T00:00:00Z")), false);
+  assert.equal(isNewYearOver(null), false);
+});
+
+test("yılbaşı görünümü: geçmiş tarihle açılamaz ama kapatılabilir", () => {
+  const simdi = new Date("2027-01-10T10:00:00Z");
+  const data = { endsOn: "2027-01-07" };
+  assert.throws(() => validateSiteSetting("newyear", { data, status: "published" }, simdi), ValidationError);
+  assert.equal(validateSiteSetting("newyear", { data, status: "draft" }, simdi).status, "draft");
 });
