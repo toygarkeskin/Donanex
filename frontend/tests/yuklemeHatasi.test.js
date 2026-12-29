@@ -28,6 +28,7 @@ import CategoriesAdmin from "../src/views/admin/CategoriesView.vue";
 import DashboardAdmin from "../src/views/admin/DashboardView.vue";
 import HeaderMenuAdmin from "../src/views/admin/HeaderMenuView.vue";
 import MaintenanceAdmin from "../src/views/admin/MaintenanceView.vue";
+import NewYearAdmin from "../src/views/admin/NewYearView.vue";
 import OrderDetailAdmin from "../src/views/admin/OrderDetailView.vue";
 import OrdersAdmin from "../src/views/admin/OrdersView.vue";
 import PagesAdmin from "../src/views/admin/PagesView.vue";
@@ -94,6 +95,7 @@ const SAYFALAR = [
   }],
   ["yönetim: üst menü", HeaderMenuAdmin, { kullanici: YONETICI }, AYAR],
   ["yönetim: bakım", MaintenanceAdmin, { kullanici: YONETICI }, AYAR],
+  ["yönetim: yılbaşı", NewYearAdmin, { kullanici: YONETICI }, AYAR],
   ["yönetim: sipariş ayrıntısı", OrderDetailAdmin, { kullanici: YONETICI, params: { orderNo: "DX-1" } }, SIPARIS],
   ["yönetim: siparişler", OrdersAdmin, { kullanici: YONETICI }, LISTE],
   ["yönetim: sayfalar", PagesAdmin, { kullanici: YONETICI }, LISTE],

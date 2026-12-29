@@ -10,7 +10,7 @@ import { requireInternalPath } from "./Banner";
  * gelir. Bağlantılar yalnızca site içi yol ya da izinli sitelerde https adresi
  * olabilir: javascript:, data:, http: ve "//dis.adres" biçimleri reddedilir.
  */
-export const SITE_SETTING_KEYS = ["footer", "header", "maintenance"] as const;
+export const SITE_SETTING_KEYS = ["footer", "header", "maintenance", "newyear"] as const;
 export type SiteSettingKey = (typeof SITE_SETTING_KEYS)[number];
 
 export const SITE_SETTING_STATUSES = ["draft", "published"] as const;
@@ -148,9 +148,39 @@ export function validateMaintenance(input: unknown): MaintenanceDocument {
   return Object.freeze({ message: message || "Kısa bir bakım çalışması yapıyoruz. Sepet ve sipariş işlemleri geçici olarak kapalı; birazdan tekrar deneyin." });
 }
 
-export type SiteDocument = FooterDocument | HeaderDocument | MaintenanceDocument;
+export interface NewYearDocument {
+  readonly message: string;
+  readonly snow: boolean;
+  /** Görünümün açık kalacağı SON gün (YYYY-MM-DD, Europe/Istanbul). null: yönetici kapatana kadar. */
+  readonly endsOn: string | null;
+}
 
-export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknown; status?: unknown } | null): { data: SiteDocument; status: SiteSettingStatus } {
+/**
+ * Yılbaşı görünümü: bakım moduyla aynı kalıp. Yayındaysa AÇIK, taslak ya da kayıt yokken kapalıdır.
+ */
+export function validateNewYear(input: unknown): NewYearDocument {
+  const d = obj(input ?? {}, "Yılbaşı ayarı");
+  const message = optionalText(d.message, "Kutlama mesajı", 120) ?? "";
+  if (d.snow !== undefined && typeof d.snow !== "boolean") throw new ValidationError("Kar ayarı geçersiz.");
+  const endsOn = optionalText(d.endsOn, "Bitiş tarihi", 10) || null;
+  // Date.parse 30 Şubat gibi günleri kaydırabilir; geri yazınca aynı metin çıkmalı.
+  if (endsOn) {
+    const gun = /^\d{4}-\d{2}-\d{2}$/.test(endsOn) ? new Date(`${endsOn}T00:00:00Z`) : null;
+    if (!gun || Number.isNaN(gun.getTime()) || gun.toISOString().slice(0, 10) !== endsOn) throw new ValidationError("Bitiş tarihi geçersiz.");
+  }
+  return Object.freeze({ message: message || "Mutlu yıllar! Yeni yılınız kutlu olsun.", snow: d.snow !== false, endsOn });
+}
+
+/** Son gün dahil açık kalır; ertesi gün (Türkiye saatiyle) kendiliğinden kapanır. */
+export function isNewYearOver(data: { readonly endsOn?: unknown } | null | undefined, now: Date = new Date()): boolean {
+  if (typeof data?.endsOn !== "string") return false;
+  const bugun = new Date(now.getTime() + 3 * 3600_000).toISOString().slice(0, 10); // Europe/Istanbul
+  return data.endsOn < bugun;
+}
+
+export type SiteDocument = FooterDocument | HeaderDocument | MaintenanceDocument | NewYearDocument;
+
+export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknown; status?: unknown } | null, now: Date = new Date()): { data: SiteDocument; status: SiteSettingStatus } {
   const status = String(input?.status ?? "draft") as SiteSettingStatus;
   if (!SITE_SETTING_STATUSES.includes(status)) throw new ValidationError("Durum geçersiz.");
   switch (key) {
@@ -160,5 +190,10 @@ export function validateSiteSetting(key: SiteSettingKey, input?: { data?: unknow
       return { data: validateHeader(input?.data), status };
     case "maintenance":
       return { data: validateMaintenance(input?.data), status };
+    case "newyear": {
+      const data = validateNewYear(input?.data);
+      if (status === "published" && isNewYearOver(data, now)) throw new ValidationError("Bitiş tarihi geçmişte olamaz.");
+      return { data, status };
+    }
   }
 }

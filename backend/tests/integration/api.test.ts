@@ -6476,6 +6476,24 @@ test("içerik: üst menü panelden yayınlanır, vitrinde hemen görünür; dı�
   assert.equal((await anon.put("/api/admin/site-settings/header", { status: "published", data: menu })).status, 401);
 });
 
+test("içerik: yılbaşı görünümü panelden açılıp kapanır, vitrine hemen yansır; geçmiş tarih ve yetkisiz erişim reddedilir", opts, async () => {
+  const admin = await adminGirisi();
+  const yol = "/api/admin/site-settings/newyear";
+  const vitrin = async () => (await anon.get("/api/site-settings/newyear")).data.data;
+  const data = { message: "Mutlu yıllar!", snow: true, endsOn: null };
+  assert.equal(await vitrin(), null);
+  assert.equal((await admin.put(yol, { status: "published", data: { ...data, endsOn: "2020-01-01" } })).status, 400);
+  assert.equal((await admin.put(yol, { status: "published", data })).status, 200);
+  assert.deepEqual(await vitrin(), data);
+  assert.equal((await admin.put(yol, { version: 1, status: "draft", data })).status, 200);
+  assert.equal(await vitrin(), null);
+  const magaza = new Client(app.base);
+  assert.ok((await magaza.signIn("teknoloji@donanex.test", DEMO_PASSWORD)).ok);
+  assert.equal((await magaza.put(yol, { version: 2, status: "published", data })).status, 403);
+  assert.equal((await anon.put(yol, { version: 2, status: "published", data })).status, 401);
+  assert.equal(await vitrin(), null);
+});
+
 /* ------------------------------------------- daha önce hiç çağrılmayan uçlar */
 
 test("OIDC userinfo: jetonun sahibini verir; jetonsuz ve sahte jetonla 401", opts, async () => {

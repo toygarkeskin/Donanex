@@ -28,6 +28,7 @@ Durum sözlüğü: **Panelden** = yönetim ekranından değişir, kodsuz · **Ko
 | Üst menü bağlantıları (etiket, site içi yol, simge, sıra; 1–8 bağlantı) | Platform | `content:manage` | `site_settings` (`header`), yoksa `lib/footerAyari.js` varsayılanı | Header ve telefon açılır menüsü | **Panelden** — Yönetim → Üst menü. Yalnız site içi yol; yolun var olduğunu sunucu bilmez (uyarı panelde yazılı) |
 | Telefon alt gezinme çubuğu (Ana sayfa, Ürünler, Sepetim, Hesabım) | Platform | — | `ShopLayout.vue` | Telefon | **Kodda** — oturuma göre değişen işlev rotaları |
 | Site logosu / marka işareti (Donanex çipi) | Platform | — | `BrandLogo.vue` (satır içi SVG) | Header, footer | **Kodda** (kurumsal kimlik; yüklenebilir site logosu yok) |
+| Yılbaşı görünümü (renkler, kar, ışıklar, kutlama mesajı, isteğe bağlı son gün) | Platform | `content:manage` | `site_settings` (`newyear`), yayında kayıt yoksa kapalı | Vitrinin tamamı | **Panelden** — Yönetim → Yılbaşı görünümü |
 | Arama kutusu, hesap menüsü | Platform | — | `ShopLayout.vue` | Header | **Kodda** (işlev) |
 
 ## Footer
