@@ -17,13 +17,14 @@ export class PgProviderRefundReadModel implements ProviderRefundReadModel {
     const { rows } = await this.db.query(
       `SELECT pr.refund_id AS "refundId", pr.provider, pr.status, pr.attempts, pr.last_error AS "lastError", pr.note,
               pr.created_at AS "createdAt", pr.updated_at AS "updatedAt",
-              r.kind, r.amount_cents::bigint AS "amountCents", o.order_number AS "orderNumber", st.name AS "storeName",
-              COALESCE((SELECT SUM(price_cents) FROM provider_refund_parts WHERE refund_id = r.id AND status = 'succeeded'), 0)::bigint AS "doneCents"
+              COALESCE(r.kind, 'surplus') AS kind, COALESCE(r.amount_cents, p.amount_cents)::bigint AS "amountCents", o.order_number AS "orderNumber", st.name AS "storeName",
+              COALESCE((SELECT SUM(price_cents) FROM provider_refund_parts WHERE refund_id = pr.refund_id AND status = 'succeeded'), 0)::bigint AS "doneCents"
        FROM provider_refunds pr
-       JOIN refunds r ON r.id = pr.refund_id
-       JOIN orders o ON o.id = r.order_id
-       JOIN order_packages op ON op.id = r.package_id
-       JOIN stores st ON st.id = op.store_id
+       LEFT JOIN refunds r ON r.id = pr.refund_id
+       LEFT JOIN payments p ON p.id = pr.payment_id
+       JOIN orders o ON o.id = COALESCE(r.order_id, p.order_id)
+       LEFT JOIN order_packages op ON op.id = r.package_id
+       LEFT JOIN stores st ON st.id = op.store_id
        ${where}
        ORDER BY CASE pr.status WHEN 'needs_review' THEN 0 WHEN 'failed' THEN 1 WHEN 'processing' THEN 2 WHEN 'pending' THEN 3 ELSE 4 END,
                 pr.updated_at DESC

@@ -207,6 +207,13 @@ describe("Ödeme ekranı: sağlayıcıdan dönüş (?sonuc=)", () => {
     expect(dugme(w, "Yeniden dene")).toBeUndefined();
   });
 
+  it("'iade' paranın geri döneceğini söyler ve yeniden ödeme önermez", async () => {
+    const { w } = await ode({ mod: "iyzico", query: { sonuc: "iade" } });
+    expect(w.text()).toContain("otomatik olarak iade edilecek");
+    expect(dugme(w, "Kartla öde")).toBeUndefined();
+    expect(dugme(w, "Yeniden dene")).toBeUndefined();
+  });
+
   it("'basarisiz' ve 'hata' durumunda 'Yeniden dene' çıkar; hata mesajı çekim yapıldıysa destek ister", async () => {
     const b = await ode({ mod: "iyzico", query: { sonuc: "basarisiz" } });
     expect(b.w.text()).toContain("Ödeme tamamlanamadı.");

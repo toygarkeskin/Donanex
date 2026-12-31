@@ -174,7 +174,7 @@ Her uç izni **`{ storeId }` kapsamıyla** sorar: başka mağazanın kimliği 40
 | `POST …/gorseller` | `catalog:product:write` (ürün görseli yükleme) |
 | `DELETE …/products/:productId` | `catalog:product:delete` (siparişte geçen ürün arşivlenir, silinmez) |
 | `GET …/orders` · `GET …/orders/:packageId` | `order:read` |
-| `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund` |
+| `PATCH …/orders/:packageId/status` · `…/shipping` | `order:fulfil`; `refunded` için ayrıca `order:refund`. Kargo bilgisi ödenmemiş siparişte ve teslim, iptal ya da iade edilmiş pakette değişmez (409) |
 | `GET …/reconciliation` | `order:refund` (mağaza sahibi). Aşağıda **Mutabakat** |
 | `GET/POST …/suppliers` · `PATCH …/suppliers/:supplierId` · `GET/POST …/goods-receipts` · `GET …/goods-receipts/:kabul` · `GET …/products/:productId/cost-history` | `catalog:product:write`. Ayrıntı aşağıda **Mal kabul** |
 | `GET …/coupons` · `POST …/coupons` · `PATCH …/coupons/:couponId` | Liste `store:read`; açma ve `{ active }` ile açıp kapatma `store:write` (mağaza sahibi). Ayrıntı aşağıda **Kupon** |
@@ -396,7 +396,8 @@ tutarlar kuruş.
 - Platform günü: `payments`, `collected` (tahsilat), `orderTotal`, `discount`, `refunds`, `net`.
 - `issues` tarih aralığından bağımsızdır (en yeni 200): `missing_refund` (ödenmiş paket iptal, iade
   ödenenden az), `excess_refund`; yalnızca platformda `missing_payment`, `amount_mismatch`,
-  `duplicate_payment`, `paid_but_unsettled`, `package_total_mismatch`. Her biri `{ code, orderNumber,
+  `duplicate_payment`, `paid_but_unsettled`, `provider_refund_pending`, `payment_review_unresolved`,
+  `package_total_mismatch`. Otomatik iade edilen fazla ödeme satış sayılmaz. Her biri `{ code, orderNumber,
   storeName, expected, actual, at }`.
 
 Ödenmiş siparişte iptal edilen paket için ödenen tutarın kalanı `refunds` tablosuna `kind:

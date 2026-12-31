@@ -71,6 +71,13 @@ const CUSTOMER_CANCELLABLE: readonly PackageStatusKind[] = Object.freeze([
   PackageStatus.PREPARING
 ]);
 
+/** Kargo bilgisi yalnızca yolculuğu bitmemiş pakette değişir. */
+const SHIPPING_EDITABLE: readonly PackageStatusKind[] = Object.freeze([
+  PackageStatus.PENDING,
+  PackageStatus.PREPARING,
+  PackageStatus.SHIPPED
+]);
+
 export const isOrderStatus = (status: unknown): status is OrderStatusKind =>
   (Object.values(OrderStatus) as unknown[]).includes(status);
 
@@ -80,6 +87,8 @@ export const isPackageStatus = (status: unknown): status is PackageStatusKind =>
 export const releasesStock = (status: PackageStatusKind): boolean => STOCK_RELEASING.includes(status);
 
 export const canCustomerCancel = (status: PackageStatusKind): boolean => CUSTOMER_CANCELLABLE.includes(status);
+
+export const canEditShipping = (status: PackageStatusKind): boolean => SHIPPING_EDITABLE.includes(status);
 
 export const nextOrderStatuses = (status: OrderStatusKind): readonly OrderStatusKind[] =>
   ORDER_TRANSITIONS[status] ?? [];

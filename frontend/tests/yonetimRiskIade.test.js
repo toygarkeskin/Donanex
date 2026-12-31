@@ -47,6 +47,12 @@ describe("Sağlayıcı iadeleri", () => {
     for (const p of ["DX-1", "Başarısız", "Ürün iadesi", "Teknoloji Evi", "1.500,00", "500,00", "3 deneme", "iyzico zaman aşımı"]) expect(m).toContain(p);
   });
 
+  it("fazla ödemenin iadesi mağazasız gösterilir", async () => {
+    const m = (await iadeler([IADE({ kind: "surplus", storeName: null })])).w.text();
+    expect(m).toContain("Fazla ödeme");
+    expect(m).not.toContain("null");
+  });
+
   it("kayıt yoksa boş durum çıkar; yükleme hatası uyarı olur", async () => {
     expect((await iadeler([])).w.text()).toContain("Kayıt yok");
     yanitla(api, { "/admin/provider-refunds": hata("Sağlayıcıya ulaşılamadı") });

@@ -23,7 +23,9 @@ const TUTARSIZLIK = {
   amount_mismatch: "Tahsil edilen tutar sipariş toplamından farklı",
   duplicate_payment: "Birden çok başarılı ödeme",
   paid_but_unsettled: "Ödeme alınmış, sipariş ödenmemiş görünüyor",
-  package_total_mismatch: "Sipariş toplamı paketlerin toplamına eşit değil"
+  package_total_mismatch: "Sipariş toplamı paketlerin toplamına eşit değil",
+  provider_refund_pending: "İade ödeme kuruluşuna iletilemedi",
+  payment_review_unresolved: "Sipariş kapandı, ödeme incelemesinin sonucu gelmedi: iyzico panelinden kontrol edin"
 };
 
 const SUTUNLAR = computed(() =>

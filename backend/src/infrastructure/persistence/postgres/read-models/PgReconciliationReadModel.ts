@@ -2,6 +2,7 @@
 
 import type { Pool } from "pg";
 import type { ReconciliationReadModel, Row } from "../../../../application/shared/contracts";
+import { satisOdemesi } from "../surplusPayments";
 
 /**
  * Mutabakat. Gün sınırı Europe/Istanbul. Satışın günü, siparişin BAŞARILI
@@ -25,9 +26,9 @@ const ODENMIS_PAKETLER = `
          ROUND((op.subtotal_cents - op.discount_cents) * op.commission_bps / 10000.0)::bigint AS commission_cents
   FROM order_packages op
   JOIN LATERAL (
-    SELECT created_at FROM payments
-    WHERE order_id = op.order_id AND status = 'succeeded'
-    ORDER BY created_at LIMIT 1
+    SELECT sp.created_at FROM payments sp
+    WHERE sp.order_id = op.order_id AND sp.status = 'succeeded' AND ${satisOdemesi("sp")}
+    ORDER BY sp.created_at LIMIT 1
   ) p ON TRUE`;
 
 const sayi = (r: Row) =>
@@ -91,7 +92,7 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
          SELECT ${GUN("p.created_at")} AS day, COUNT(*)::int AS payments, SUM(p.amount_cents)::bigint AS collected,
                 SUM(o.total_cents)::bigint AS "orderTotal", SUM(o.discount_cents)::bigint AS discount
          FROM payments p JOIN orders o ON o.id = p.order_id
-         WHERE p.status = 'succeeded' AND ${GUN("p.created_at")} BETWEEN $1::date AND $2::date
+         WHERE p.status = 'succeeded' AND ${satisOdemesi("p")} AND ${GUN("p.created_at")} BETWEEN $1::date AND $2::date
          GROUP BY 1
        ),
        komisyon AS (
@@ -152,22 +153,30 @@ export class PgReconciliationReadModel implements ReconciliationReadModel {
       -- Tahsil edilen tutar sipariş toplamından farklı ya da birden çok başarılı ödeme.
       SELECT CASE WHEN COUNT(*) > 1 THEN 'duplicate_payment' ELSE 'amount_mismatch' END,
              o.order_number, NULL, o.total_cents, SUM(p.amount_cents), MAX(p.created_at)
-      FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded'
+      FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded' AND ${satisOdemesi("p")}
       GROUP BY o.id, o.order_number, o.total_cents
       HAVING COUNT(*) > 1 OR SUM(p.amount_cents) <> o.total_cents
       UNION ALL
       -- Başarılı ödemesi olan sipariş "ödeme başarısız" ya da hâlâ "ödeme bekliyor".
       SELECT 'paid_but_unsettled', o.order_number, NULL, o.total_cents, p.amount_cents, p.created_at
-      FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded'
+      FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded' AND ${satisOdemesi("p")}
       WHERE o.status IN ('payment_failed', 'pending_payment', 'cancelled')
         AND NOT EXISTS (SELECT 1 FROM refunds rf WHERE rf.order_id = o.id)
       UNION ALL
       -- İade kaydı var ama ödeme sağlayıcısına iletilemedi (başarısız ya da incelemede).
-      SELECT 'provider_refund_pending', o.order_number, NULL, r.amount_cents,
-             COALESCE((SELECT SUM(pp.price_cents) FROM provider_refund_parts pp WHERE pp.refund_id = r.id AND pp.status = 'succeeded'), 0),
+      SELECT 'provider_refund_pending', o.order_number, NULL, COALESCE(r.amount_cents, p.amount_cents),
+             COALESCE((SELECT SUM(pp.price_cents) FROM provider_refund_parts pp WHERE pp.refund_id = pr.refund_id AND pp.status = 'succeeded'), 0),
              pr.updated_at
-      FROM provider_refunds pr JOIN refunds r ON r.id = pr.refund_id JOIN orders o ON o.id = r.order_id
+      FROM provider_refunds pr
+      LEFT JOIN refunds r ON r.id = pr.refund_id
+      LEFT JOIN payments p ON p.id = pr.payment_id
+      JOIN orders o ON o.id = COALESCE(r.order_id, p.order_id)
       WHERE pr.status IN ('failed', 'needs_review')
+      UNION ALL
+      -- Sipariş kapandı ama sağlayıcı incelemenin sonucunu hiç bildirmedi: para çekilmiş olabilir.
+      SELECT 'payment_review_unresolved', o.order_number, NULL, 0, o.total_cents, pa.created_at
+      FROM payment_attempts pa JOIN orders o ON o.id = pa.order_id
+      WHERE pa.status = 'review' AND o.status = 'cancelled'
       UNION ALL
       -- Sipariş toplamı (ödenen) + platformun karşıladığı puan indirimi, paketlerin net toplamına eşit değil.
       SELECT 'package_total_mismatch', o.order_number, NULL, o.total_cents + o.loyalty_discount_cents,

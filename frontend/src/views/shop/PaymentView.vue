@@ -40,6 +40,10 @@ const DONUS = {
     metin: "Ödemenizin sonucu henüz gelmedi. Yeniden ödemeden önce birkaç dakika bekleyip siparişinizi kontrol edin."
   },
   basarisiz: { tone: "error", metin: "Ödeme tamamlanamadı. Kart bilgilerinizi kontrol edip yeniden deneyebilirsiniz." },
+  iade: {
+    tone: "info",
+    metin: "Bu sipariş artık ödeme beklemiyor. Kartınızdan çekilen bu tutarın tamamı otomatik olarak iade edilecek; yeniden ödemeyin."
+  },
   hata: { tone: "error", metin: "Ödeme doğrulanamadı. Kartınızdan çekim yapıldıysa destek ekibimizle iletişime geçin." }
 };
 const donus = computed(() => DONUS[route.query.sonuc] ?? null);

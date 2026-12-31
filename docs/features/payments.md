@@ -28,13 +28,16 @@ gelmez: müşteri iyzico'nun sayfasında öder, Donanex kart numarası görmez v
 - Ara adım (ör. 3D Secure sürüyor): hiçbir şey yazılmaz, sonraki geri dönüş ya da webhook karar verir.
 - Başarısız deneme kilit değildir: iyzico aynı token için sonradan "ödendi" derse sipariş ödenir (ya da artık
   ödeme beklemiyorsa sahipsiz ödeme olarak kaydedilir).
-- iyzico incelemesi (`fraudStatus = 0`): sipariş açık kalır ve süre dolumunda iptal edilmez; sonuç webhook ile
-  gelir.
+- iyzico incelemesi (`fraudStatus = 0`): sipariş en çok 72 saat açık kalır; sonuç webhook ile gelir. Süre
+  denemenin açılışından sayılır. Sonuç gelmezse sipariş iptal edilir, stok geri döner; mutabakat
+  `payment_review_unresolved` gösterir (para çekilmiş olabilir, iyzico panelinden bakılır).
 - Tutar ya da sepet uyuşmazlığı: ödendi sayılmaz, `payment.mismatch` denetim kaydı ve sistem hatası yazılır.
-- Para alındı ama sipariş artık ödeme beklemiyor (ör. süresi dolup iptal edildi): otomatik işlem yapılmaz;
-  mutabakat raporu `paid_but_unsettled` olarak gösterir.
+- Para alındı ama sipariş artık ödeme beklemiyor (iki sekmede iki ödeme ya da süresi dolup iptal edilmiş
+  sipariş): bu **fazla ödemenin tamamı** iade kuyruğuna girer, müşteri `sonuc=iade` sayfasını görür. Kayıt
+  ödemeye bağlıdır (`provider_refunds.payment_id`, ödeme başına en çok bir): satış iadesi değildir, satış,
+  komisyon, puan ve hakediş hesabına girmez.
 
-Ödeme sayfası açıkken (deneme 1 saatten yeni) ya da iyzico incelemesindeyken sipariş süre dolumunda iptal
+Ödeme sayfası açıkken (deneme 1 saatten yeni) ya da iyzico incelemesinin ilk 72 saatinde sipariş süre dolumunda iptal
 edilmez.
 
 ## İadeler

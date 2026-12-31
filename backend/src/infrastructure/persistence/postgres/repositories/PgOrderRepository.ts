@@ -160,7 +160,11 @@ export class PgOrderRepository implements OrderRepository {
     return rows[0] || null;
   }
 
-  /** SKIP LOCKED: birden çok worker aynı siparişi iki kez işlemez. */
+  /**
+   * SKIP LOCKED: birden çok worker aynı siparişi iki kez işlemez.
+   * Sağlayıcı incelemesi siparişi en çok 72 saat açık tutar; süre denemenin açılışından sayılır
+   * (tekrar gelen bildirim uzatmaz). Sonradan onaylanan ödeme otomatik iade edilir.
+   */
   async lockUnpaidOlderThan(cutoff: Date, limit: number): Promise<Row[]> {
     const { rows } = await this.db.query(
       `SELECT ${ORDER_LOCK} FROM orders o
@@ -168,7 +172,7 @@ export class PgOrderRepository implements OrderRepository {
          AND NOT EXISTS (
            SELECT 1 FROM payment_attempts pa
            WHERE pa.order_id = o.id
-             AND (pa.status = 'review' OR (pa.status = 'initialized' AND pa.created_at > NOW() - INTERVAL '1 hour'))
+             AND ((pa.status = 'review' AND pa.created_at > NOW() - INTERVAL '72 hours') OR (pa.status = 'initialized' AND pa.created_at > NOW() - INTERVAL '1 hour'))
          )
        ORDER BY o.placed_at
        LIMIT $2

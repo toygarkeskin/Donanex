@@ -23,6 +23,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - Docker imajları derlenirken sistem paketleri güncellenir; çalışırken kullanılmayan npm imajlardan çıkarıldı.
 
 ### Düzeltildi
+- Ödenmiş ya da iptal edilmiş siparişe gelen ikinci ödeme otomatik ve tamamen iade edilir (göç 053); önceden yalnızca raporda görünüyordu.
+- iyzico incelemesindeki sipariş stoğu en çok 72 saat tutar; sonradan onaylanan ödeme iade edilir.
+- Ödenmemiş siparişte ve teslim, iptal ya da iade edilmiş pakette kargo bilgisi değiştirilemez.
 - Yalnızca satın alma siparişinde geçen ürünü silmek hata vermez; ürün arşivlenir.
 - Panodaki 14 günlük grafik günü Türkiye saatine göre belirler: gece 00.00–03.00 arasında bugün eksik kalmaz.
 - **iyzico iadesi iki kez gönderilebiliyordu:** yanıtı kaybolan iade "başarısız" sayılıyor, yeniden denenince para ikinci kez çıkabiliyordu; artık incelemeye düşer.

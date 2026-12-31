@@ -2,6 +2,7 @@
 
 import type { Pool } from "pg";
 import type { AnalyticsReadModel, Row } from "../../../../application/shared/contracts";
+import { satisOdemesi } from "../surplusPayments";
 import { VARIANT_LABEL } from "../variantSql";
 
 /**
@@ -17,8 +18,8 @@ const SATIS = `
   JOIN order_packages op ON op.id = oi.package_id
   JOIN orders o ON o.id = op.order_id
   JOIN LATERAL (
-    SELECT created_at AS paid_at FROM payments
-    WHERE order_id = o.id AND status = 'succeeded' ORDER BY created_at LIMIT 1
+    SELECT sp.created_at AS paid_at FROM payments sp
+    WHERE sp.order_id = o.id AND sp.status = 'succeeded' AND ${satisOdemesi("sp")} ORDER BY sp.created_at LIMIT 1
   ) p ON TRUE
   WHERE op.status <> 'cancelled'`;
 
@@ -120,10 +121,10 @@ export class PgAnalyticsReadModel implements AnalyticsReadModel {
     const q = async (sql: string) => (await this.db.query(sql, [days])).rows.map(sayilar);
     const donem = `s.paid_at >= NOW() - make_interval(days => $1)`;
     const [ozet] = await q(
-      `SELECT (SELECT COUNT(*)::int FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded'
+      `SELECT (SELECT COUNT(*)::int FROM orders o JOIN payments p ON p.order_id = o.id AND p.status = 'succeeded' AND ${satisOdemesi("p")}
                 WHERE p.created_at >= NOW() - make_interval(days => $1)) AS orders,
               (SELECT COALESCE(SUM(p.amount_cents), 0)::bigint FROM payments p
-                WHERE p.status = 'succeeded' AND p.created_at >= NOW() - make_interval(days => $1)) AS collected,
+                WHERE p.status = 'succeeded' AND ${satisOdemesi("p")} AND p.created_at >= NOW() - make_interval(days => $1)) AS collected,
               (SELECT COUNT(*)::int FROM users WHERE created_at >= NOW() - make_interval(days => $1)) AS "newUsers"`
     );
     const magazalar = await q(

@@ -186,7 +186,7 @@ export class CompleteCheckoutFormCommand extends Command {
   }
 }
 
-export type CheckoutOutcome = "paid" | "review" | "pending" | "failed" | "error";
+export type CheckoutOutcome = "paid" | "review" | "pending" | "failed" | "refunding" | "error";
 
 export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutFormCommand, Row, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
@@ -238,7 +238,8 @@ export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutForm
       // "failed" burada YOK: sağlayıcı aynı token için sonradan "ödendi" diyebilir
       // (ara adımda gelen bildirim, formda ikinci kart). Para alındıysa yok sayılamaz.
       if (d.status === "succeeded") return yanit("paid");
-      if (d.status === "mismatch" || d.status === "orphan") return yanit("error");
+      if (d.status === "orphan") return yanit("refunding");
+      if (d.status === "mismatch") return yanit("error");
 
       const basarili = sonuc.ok && sonuc.paymentStatus === "SUCCESS";
       if (!basarili) {
@@ -303,11 +304,13 @@ export class CompleteCheckoutFormHandler implements Handler<CompleteCheckoutForm
       );
 
       if (order.status !== OrderStatus.PENDING_PAYMENT) {
-        // Para alındı ama sipariş artık ödeme beklemiyor (ör. süresi dolup iptal edildi):
-        // otomatik işlem yapılmaz; mutabakat "paid_but_unsettled" olarak gösterir.
+        // Para alındı ama sipariş artık ödeme beklemiyor (başka denemeyle ödendi ya da iptal
+        // edildi): bu ödemenin tamamı iade kuyruğuna girer. Deneme kilitli ve "orphan" olduğu
+        // için tekrar gelen bildirim ikinci iade açmaz.
         await repos.payments.finishAttempt(d.id as string, { status: "orphan", providerPaymentId: sonuc.paymentId });
+        await repos.providerRefunds.openForPayment({ id: this.ids.uuid(), paymentId: odemeId, provider: this.paymentGateway.provider });
         await repos.audit.record({ actorId: null, action: "payment.orphaned", resourceType: "order", resourceId: order.id, context });
-        return yanit("error");
+        return yanit("refunding");
       }
 
       await repos.payments.finishAttempt(d.id as string, { status: "succeeded", providerPaymentId: sonuc.paymentId });
