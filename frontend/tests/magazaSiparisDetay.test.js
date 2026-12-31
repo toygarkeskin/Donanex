@@ -70,6 +70,15 @@ describe("Mağaza sipariş ayrıntısı: durum makinesi", () => {
     expect(w.text()).toContain("Ödeme");
   });
 
+  it.each([["pending", "paid", true], ["shipped", "paid", true], ["delivered", "completed", false], ["cancelled", "cancelled", false], ["pending", "pending_payment", false]])(
+    "%s paket, %s sipariş: kargo formu açık mı = %s",
+    async (status, orderStatus, acik) => {
+      const { w } = await sayfa(PAKET({ status, orderStatus, trackingNumber: "TK-9" }));
+      expect(w.find("#trackingNumber").exists()).toBe(acik);
+      if (!acik) expect(w.text()).toContain("TK-9");
+    }
+  );
+
   it("durum seçilince paket kimliğiyle PATCH gider, bildirim çıkar ve ayrıntı yenilenir", async () => {
     const { w } = await sayfa();
     api.patch.mockResolvedValue({});

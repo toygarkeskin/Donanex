@@ -1,9 +1,10 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError } from "../../../domain/shared/errors";
+import { ConflictError, NotFoundError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { createShipping, type ShippingInput } from "../../../domain/ordering/Shipping";
+import { OrderStatus, canEditShipping, type PackageStatusKind } from "../../../domain/ordering/OrderStatus";
 import { orderReference } from "../../../domain/ordering/orderReference";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Row, UnitOfWork } from "../../shared/contracts";
@@ -42,6 +43,12 @@ export class UpdatePackageShippingHandler implements Handler<UpdatePackageShippi
       // storeId sorgunun parçası: başka mağazanın paketi bulunamaz, güncellenemez.
       const pkg = await repos.orders.lockPackageForStore(ref, storeId);
       if (!pkg) throw new NotFoundError("Paket bulunamadı.");
+      const order = await repos.orders.findById(pkg.orderId as string);
+      if (!order) throw new NotFoundError("Sipariş bulunamadı.");
+      if (order.status === OrderStatus.PENDING_PAYMENT) throw new ConflictError("Ödeme tamamlanmadan kargo bilgisi girilemez.");
+      if (!canEditShipping(pkg.status as PackageStatusKind)) {
+        throw new ConflictError("Teslim, iptal ya da iade edilmiş paketin kargo bilgisi değiştirilemez.");
+      }
       const updated = await repos.orders.setPackageShipping(pkg.id as string, storeId, shipping);
       if (!updated) throw new NotFoundError("Paket bulunamadı.");
       await repos.audit.record({

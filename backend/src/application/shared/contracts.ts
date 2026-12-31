@@ -977,6 +977,8 @@ export interface AccountDeletionRepository {
 }
 
 export interface ProviderRefundRepository {
+  /** Fazla ödemenin tamamı için iade açar; ödeme başına bir kez. */
+  openForPayment(input: { id: string; paymentId: string; provider: string }): Promise<void>;
   claimPending(limit: number): Promise<string[]>;
   markStaleProcessing(olderThanMinutes: number): Promise<number>;
   detail(refundId: string): Promise<Row | null>;

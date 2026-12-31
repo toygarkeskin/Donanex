@@ -2,6 +2,7 @@
 
 import type { Db } from "../pool";
 import type { PaymentRepository, Row } from "../../../../application/shared/contracts";
+import { satisOdemesi } from "../surplusPayments";
 import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
 
 /** Sağlayıcı ödeme denemeleri, ödeme kalemleri ve webhook tekrarı. */
@@ -42,7 +43,7 @@ export class PgPaymentRepository implements PaymentRepository {
       `SELECT pi.payment_id AS "paymentId", pi.order_item_id AS "orderItemId",
               pi.provider_transaction_id AS "providerTransactionId"
        FROM payment_items pi
-       JOIN payments p ON p.id = pi.payment_id AND p.status = 'succeeded'
+       JOIN payments p ON p.id = pi.payment_id AND p.status = 'succeeded' AND ${satisOdemesi("p")}
        JOIN order_items oi ON oi.id = pi.order_item_id
        JOIN order_packages op ON op.id = oi.package_id
        WHERE pi.sub_merchant_key IS NOT NULL

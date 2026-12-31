@@ -212,7 +212,8 @@ export class PgOrderReadModel implements OrderReadModel {
                         ELSE 'held'
                       END
                FROM payment_items pi JOIN order_items poi ON poi.id = pi.order_item_id
-               WHERE poi.package_id = op.id AND pi.sub_merchant_key IS NOT NULL) AS "payoutStatus",
+               WHERE poi.package_id = op.id AND pi.sub_merchant_key IS NOT NULL
+                 AND NOT EXISTS (SELECT 1 FROM provider_refunds fo WHERE fo.payment_id = pi.payment_id)) AS "payoutStatus",
               op.carrier, op.tracking_number AS "trackingNumber", op.tracking_url AS "trackingUrl",
               o.id AS "orderId", o.order_number AS "orderNumber", o.placed_at AS "placedAt",
               o.status AS "orderStatus", o.note,

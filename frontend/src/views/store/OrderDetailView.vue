@@ -33,6 +33,10 @@ const yuklemeHatasi = ref("");
 const savingStatus = ref(false);
 const savingShipping = ref(false);
 const shipping = reactive({ carrier: "", trackingNumber: "", trackingUrl: "" });
+/** Sunucu da aynı kuralı uygular: ödenmemiş ya da yolculuğu bitmiş pakette kargo bilgisi değişmez. */
+const kargoDegisir = computed(
+  () => pkg.value?.orderStatus !== "pending_payment" && ["pending", "preparing", "shipped"].includes(pkg.value?.status)
+);
 
 /** Paket yaşam döngüsü: her durumdan yalnızca belirli durumlara geçilebilir. */
 const NEXT = {
@@ -209,7 +213,11 @@ onMounted(load);
 
         <section class="card p-5">
           <h2 class="text-base font-semibold text-ink-900">Kargo bilgileri</h2>
-          <form class="mt-4 space-y-4" @submit.prevent="saveShipping">
+          <div v-if="!kargoDegisir" class="mt-3 space-y-1 text-sm text-ink-600">
+            <p v-if="pkg.carrier || pkg.trackingNumber">{{ [pkg.carrier, pkg.trackingNumber].filter(Boolean).join(" · ") }}</p>
+            <p>{{ pkg.orderStatus === "pending_payment" ? "Ödeme tamamlanınca girilebilir." : "Bu paketin kargo bilgisi artık değiştirilemez." }}</p>
+          </div>
+          <form v-else class="mt-4 space-y-4" @submit.prevent="saveShipping">
             <div class="grid gap-4 sm:grid-cols-2">
               <FormField id="carrier" label="Kargo firması">
                 <select id="carrier" v-model="shipping.carrier" class="field">

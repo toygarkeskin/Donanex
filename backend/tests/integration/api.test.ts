@@ -1309,6 +1309,39 @@ test("mağaza siparişi hazırlar, kargolar ve müşteri bilgilendirilir", opts,
   assert.equal(izle.data.packages[0].trackingUrl, "https://kargotakip.araskargo.com.tr/mainpage.aspx?code=AR-77123");
 });
 
+test("kargo bilgisi yalnızca ödenmiş ve yolculuğu bitmemiş pakette değişir", opts, async () => {
+  const owner = new Client(app.base);
+  await owner.signIn("oyuncu@donanex.test", DEMO_PASSWORD);
+  const storeId = (await owner.get("/api/me")).data.stores[0].id;
+  const product = (await owner.get(`/api/stores/${storeId}/products?status=active`)).data.items.find((u: Row) => u.stock > 2);
+  const siparis = async (ode: boolean) => {
+    const guest = new Client(app.base);
+    const { data } = await placeGuestOrder(guest, product.id);
+    if (ode) await guest.post(`/api/orders/${data.orderId}/payment`, { outcome: "success", trackingCode: data.trackingCode });
+    return data.orderNumber as string;
+  };
+  const yol = (no: string) => `/api/stores/${storeId}/orders/${no}`;
+  const kargola = async (no: string, trackingNumber: string) => (await owner.patch(`${yol(no)}/shipping`, { carrier: "UPS", trackingNumber })).status;
+  const ilerlet = async (no: string, status: string) => assert.equal((await owner.patch(`${yol(no)}/status`, { status })).status, 200, status);
+
+  assert.equal(await kargola(await siparis(false), "ILK-1"), 409, "ödenmemiş sipariş");
+
+  const teslim = await siparis(true);
+  assert.equal(await kargola(teslim, "ILK-1"), 200);
+  await ilerlet(teslim, "preparing");
+  await ilerlet(teslim, "shipped");
+  assert.equal(await kargola(teslim, "DUZELTME-2"), 200, "yoldaki paketin numarası düzeltilebilir");
+  await ilerlet(teslim, "delivered");
+  assert.equal(await kargola(teslim, "SONRADAN-3"), 409, "teslim edilmiş paket");
+  assert.equal((await owner.get(yol(teslim))).data.trackingNumber, "DUZELTME-2");
+  await ilerlet(teslim, "refunded");
+  assert.equal(await kargola(teslim, "SONRADAN-3"), 409, "iade edilmiş paket");
+
+  const iptal = await siparis(true);
+  await ilerlet(iptal, "cancelled");
+  assert.equal(await kargola(iptal, "SONRADAN-3"), 409, "iptal edilmiş paket");
+});
+
 /*
  * Panel hatası: sipariş ayrıntısı adresi okunur sipariş numarasını taşıyor
  * ("…/siparisler/PZ-2026-001007") ve düğmeler de bu numarayı gönderiyordu;
@@ -5079,6 +5112,115 @@ test("iyzico iade: ödenmiş paketin iptali sağlayıcıya iletilir; çift iade 
        JOIN payments p ON p.order_id = r.order_id AND p.status = 'succeeded' WHERE p.provider = 'simulated'`
     );
     assert.equal(iletilen.rows[0].n, 0);
+  } finally {
+    await iyzico.stop();
+    await sahte.stop();
+  }
+});
+
+test("iyzico fazla ödeme: ödenmiş ya da süresi dolmuş siparişe gelen para bir kez ve tamamen iade edilir; satış iadesiyle karışmaz; inceleme siparişi en çok 72 saat tutar", opts, async () => {
+  const sahte = await startFakeIyzico();
+  const iyzico = await startIyzicoApp(app, { baseUrl: sahte.base, apiKey: FAKE_API_KEY, secretKey: FAKE_SECRET_KEY });
+  try {
+    const musteri = new Client(iyzico.base);
+    assert.ok((await musteri.signIn("musteri@donanex.test", DEMO_PASSWORD)).ok);
+    const admin = new Client(app.base);
+    assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+    const { urun } = await denemeUrunu("150.00", 30);
+
+    const siparisAc = async () => {
+      await musteri.delete("/api/cart");
+      await musteri.post("/api/cart/items", { productId: urun.id, quantity: 2 });
+      const s = await musteri.post("/api/orders", checkout({ contact: { email: "musteri@donanex.test", fullName: "Ayşe Yılmaz", phone: "0555 123 45 67" } }));
+      assert.equal(s.status, 201, JSON.stringify(s.data));
+      return s.data as Row;
+    };
+    const formAc = async (orderId: string) => {
+      assert.equal((await musteri.post(`/api/orders/${orderId}/checkout-form`, {})).status, 200);
+      return sahte.son();
+    };
+    const don = async (token: string) =>
+      (await musteri.request("POST", "/api/payments/iyzico/callback", `token=${token}`, { "Content-Type": "application/x-www-form-urlencoded" })).headers.get("location") ?? "";
+    const islem = async (paymentId: string) =>
+      (await app.pool.query(
+        "SELECT pi.provider_transaction_id AS tx FROM payment_items pi JOIN payments p ON p.id = pi.payment_id WHERE p.reference = $1",
+        [paymentId]
+      )).rows[0].tx as string;
+    const fazlaIadeler = async (orderId: string) =>
+      (await app.pool.query(
+        "SELECT pr.refund_id AS id, pr.status FROM provider_refunds pr JOIN payments p ON p.id = pr.payment_id WHERE p.order_id = $1",
+        [orderId]
+      )).rows;
+    const sorunlar = async (orderNumber: string) =>
+      (await admin.get("/api/admin/reconciliation")).data.issues.filter((i: Row) => i.orderNumber === orderNumber).map((i: Row) => i.code);
+    const durum = async (orderId: string) => (await app.pool.query("SELECT status FROM orders WHERE id = $1", [orderId])).rows[0].status;
+    const stok = async () => (await app.pool.query("SELECT stock FROM products WHERE id = $1", [urun.id])).rows[0].stock;
+    const isle = () => iyzico.commands.execute<Row>(new ProcessProviderRefundsCommand({ limit: 50 }));
+
+    /* --- 1) İki sekmede iki ödeme: ikincisi iade edilir, sipariş ödenmiş kalır --- */
+    const s1 = await siparisAc();
+    const bir = await formAc(s1.orderId);
+    const iki = await formAc(s1.orderId);
+    assert.match(await don(bir.token), /sonuc=odendi$/);
+    assert.match(await don(iki.token), /sonuc=iade$/);
+    assert.match(await don(iki.token), /sonuc=iade$/, "tekrar gelen dönüş aynı sonucu verir");
+    assert.equal(await durum(s1.orderId), "paid");
+    assert.equal((await fazlaIadeler(s1.orderId)).length, 1, "tek iade açılır");
+    assert.deepEqual(await sorunlar(s1.orderNumber), [], "fazla ödeme satış sayılmaz");
+
+    // Fazla ödeme iade edilmeden sipariş de iptal olur: iki iade kendi ödemesinden çıkar.
+    assert.equal((await musteri.post(`/api/me/orders/${s1.orderId}/cancel`, {})).status, 200);
+    await isle();
+    await isle();
+    assert.equal(sahte.iadeEdilen(await islem(bir.paymentId)), 30000);
+    assert.equal(sahte.iadeEdilen(await islem(iki.paymentId)), 30000);
+    assert.equal((await fazlaIadeler(s1.orderId))[0].status, "succeeded");
+    assert.equal((await app.pool.query("SELECT COUNT(*)::int AS n FROM refunds WHERE order_id = $1", [s1.orderId])).rows[0].n, 1, "satış iadesi yalnızca iptalinki");
+    assert.deepEqual(await sorunlar(s1.orderNumber), []);
+
+    /* --- 2) Fazla ödemenin iadesi reddedilirse yönetimde görünür ve yeniden denenir --- */
+    const s2 = await siparisAc();
+    const uc = await formAc(s2.orderId);
+    const dort = await formAc(s2.orderId);
+    await don(uc.token);
+    await don(dort.token);
+    sahte.iadeleriReddet(true);
+    await isle();
+    sahte.iadeleriReddet(false);
+    const satir = (await admin.get("/api/admin/provider-refunds?status=failed")).data.items.find((r: Row) => r.orderNumber === s2.orderNumber);
+    assert.deepEqual([satir.kind, satir.amountCents, satir.storeName], ["surplus", 30000, null]);
+    assert.deepEqual(await sorunlar(s2.orderNumber), ["provider_refund_pending"]);
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${satir.refundId}/retry`, {})).status, 200);
+    await isle();
+    assert.equal(sahte.iadeEdilen(await islem(dort.paymentId)), 30000);
+    assert.equal(sahte.iadeEdilen(await islem(uc.paymentId)), 0, "asıl ödemeye dokunulmaz");
+
+    /* --- 3) İnceleme 72 saati aşınca stok bırakılır; sonradan onaylanan para iade edilir --- */
+    const oncekiStok = await stok();
+    const s3 = await siparisAc();
+    const inc = await formAc(s3.orderId);
+    sahte.sonucAyarla(inc.token, "review");
+    assert.match(await don(inc.token), /sonuc=inceleme$/);
+    await app.pool.query("UPDATE orders SET placed_at = NOW() - INTERVAL '400 days' WHERE id = $1", [s3.orderId]);
+    const sureDolumu = () => app.commands.execute<Row>(new ExpireUnpaidOrdersCommand({ olderThanMinutes: 399 * 24 * 60 }));
+    const denemeYasi = (saat: number) =>
+      app.pool.query("UPDATE payment_attempts SET created_at = NOW() - make_interval(hours => $2) WHERE order_id = $1", [s3.orderId, saat]);
+    await denemeYasi(71);
+    await sureDolumu();
+    assert.equal(await durum(s3.orderId), "pending_payment", "inceleme sürüyor");
+    await denemeYasi(73);
+    assert.match(await don(inc.token), /sonuc=inceleme$/, "tekrar gelen bildirim süreyi uzatmaz");
+    await sureDolumu();
+    assert.equal(await durum(s3.orderId), "cancelled");
+    assert.equal(await stok(), oncekiStok, "ayrılan stok geri döndü");
+    assert.deepEqual(await sorunlar(s3.orderNumber), ["payment_review_unresolved"]);
+
+    sahte.sonucAyarla(inc.token, "success");
+    assert.match(await don(inc.token), /sonuc=iade$/);
+    await isle();
+    assert.equal(sahte.iadeEdilen(await islem(inc.paymentId)), 30000);
+    assert.equal(await durum(s3.orderId), "cancelled");
+    assert.deepEqual(await sorunlar(s3.orderNumber), []);
   } finally {
     await iyzico.stop();
     await sahte.stop();

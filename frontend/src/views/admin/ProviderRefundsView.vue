@@ -24,7 +24,7 @@ const DURUM = {
   pending: { ad: "Sırada", sinif: "bg-amber-50 text-amber-800" },
   succeeded: { ad: "İletildi", sinif: "bg-emerald-50 text-emerald-700" }
 };
-const TUR = { cancellation: "İptal", return: "Ürün iadesi", warranty: "Garanti", manual: "Elle iade" };
+const TUR = { cancellation: "İptal", return: "Ürün iadesi", warranty: "Garanti", manual: "Elle iade", surplus: "Fazla ödeme" };
 
 const filtre = reactive({ status: "" });
 const veri = ref(null);
@@ -99,7 +99,7 @@ onMounted(yukle);
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-mono text-sm font-semibold text-ink-900">{{ r.orderNumber }}</span>
           <span class="rounded-full px-2 py-0.5 text-xs font-semibold" :class="DURUM[r.status]?.sinif">{{ DURUM[r.status]?.ad }}</span>
-          <span class="text-xs text-ink-500">{{ TUR[r.kind] || r.kind }} · {{ r.storeName }}</span>
+          <span class="text-xs text-ink-500">{{ [TUR[r.kind] || r.kind, r.storeName].filter(Boolean).join(" · ") }}</span>
           <span class="ml-auto text-sm font-semibold text-ink-900">{{ money(r.amountCents) }}</span>
         </div>
         <p class="mt-1 text-xs text-ink-500">
