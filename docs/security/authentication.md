@@ -209,4 +209,5 @@ parola değişse de girmeye devam ederdi. Mevcut parolayla yapılan değiştirme
 Parola doğru olunca oturum açılmıyor; e-postaya 6 haneli kod gidiyor (bkz. DECISIONS 39).
 "Bu cihazı 30 gün hatırla" işaretlenirse tarayıcıya `dnx_dev` HttpOnly çerezi veriliyor
 (yalnız `/api/auth` yolunda gönderilir); o tarayıcıda aynı kullanıcı için kod adımı atlanıyor,
-parola yine soruluyor.
+parola yine soruluyor. **Sistem yöneticisinde cihaz hatırlanmaz:** her girişte kod, passkey ya da kurtarma kodu
+gerekir. Yönetici rolü verilen kişinin açık oturumları kapanır; ikinci adımla yeniden girer.

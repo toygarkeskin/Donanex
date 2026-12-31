@@ -119,7 +119,7 @@ Tutar **sunucuda** hesaplanır; gövdede gönderilen fiyat ve toplam yok sayıl�
 | Uç | Ne yapar |
 |---|---|
 | `POST /api/auth/register` | Kayıt; misafir sepetini taşır. Bekleyen OAuth isteği varsa `redirectTo` döner |
-| `POST /api/auth/sign-in` | Parola adımı. Doğruysa e-postaya kod gider ve `{ verificationRequired, challengeId, maskedEmail }` döner; tarayıcıda geçerli "bu cihazı hatırla" çerezi varsa doğrudan oturum açar |
+| `POST /api/auth/sign-in` | Parola adımı. Doğruysa e-postaya kod gider ve `{ verificationRequired, challengeId, maskedEmail }` döner; tarayıcıda geçerli "bu cihazı hatırla" çerezi varsa doğrudan oturum açar (sistem yöneticisinde kod yine istenir) |
 | `POST /api/auth/sign-in/verify` | `{ challengeId, code, rememberDevice?, authRequestId? }` — kod doğruysa SSO oturumu açar. 5 yanlışta kod ölür; bir hesapta toplam 15 yanlıştan sonra bir saat 429 (doğru kod ve parola sıfırlama sayacı siler) |
 | `POST /api/auth/sign-in/resend` | `{ challengeId }` — yeni kod; 30 sn aralık, en fazla 5 gönderim (aşılırsa 409) |
 | `POST /api/auth/sign-out` | Oturumu ve yenileme jetonunu sunucuda iptal eder |
