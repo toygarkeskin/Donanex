@@ -387,7 +387,7 @@ function kodGirildi(olay) {
 
       <label class="flex items-center gap-2 text-sm text-ink-700">
         <input v-model="hatirla" type="checkbox" class="size-4 rounded border-ink-300 text-brand-600" />
-        Bu cihazı 30 gün hatırla
+        Bu cihazı 30 gün hatırla (yönetici hesabında geçmez)
       </label>
 
       <button type="submit" class="btn-primary w-full" :disabled="submitting || !kodTam">

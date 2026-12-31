@@ -891,6 +891,48 @@ test("bu cihazı hatırla: aynı tarayıcıda kod sorulmaz, başka hesaba geçme
   assert.equal(sonra.data.verificationRequired, true, "parola değişince cihaz güveni düşer");
 });
 
+test("sistem yöneticisinden kod her girişte istenir; hatırlanan cihaz ve eski oturum geçmez", opts, async () => {
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const email = `ikiadim${Date.now()}@example.com`;
+  const parola = "IkiAdim2026";
+  await anon.post("/api/auth/register", { fullName: "İki Adım", email, password: parola });
+  const id = (await admin.get(`/api/admin/users?q=${encodeURIComponent(email)}`)).data.items[0].id;
+  const kodla = async (kisi: Client) => {
+    const { yanit, sira } = await parolaAdimi(kisi, email, parola);
+    return kisi.post("/api/auth/sign-in/verify", { challengeId: yanit.data.challengeId, code: await kisi.loginCode(email, sira), rememberDevice: true });
+  };
+
+  // Rol verilmeden önce: cihaz hatırlanır, oturum açıktır.
+  const tarayici = new Client(app.base);
+  assert.equal((await kodla(tarayici)).status, 200);
+  assert.equal((await tarayici.post("/api/auth/sign-in", { email, password: parola })).data.verificationRequired, undefined);
+  const oturum = new Client(app.base);
+  assert.ok((await oturum.signIn(email, parola)).ok);
+  assert.equal((await oturum.get("/api/me")).status, 200);
+
+  assert.equal((await admin.post(`/api/admin/users/${id}/roles`, { roleCode: "SYSTEM_ADMIN" })).status, 200);
+  assert.equal((await oturum.get("/api/me")).status, 401, "eski oturum kapanır");
+  const dusen = await parolaAdimi(tarayici, email, parola);
+  assert.equal(dusen.yanit.data.verificationRequired, true, "hatırlanan cihaz düşer");
+  // Bu kodun e-postası beklenir ki sonraki giriş onu kendi kodu sanmasın.
+  await tarayici.loginCode(email, dusen.sira);
+
+  // Yönetici "hatırla" dese de cihaz kaydedilmez; elle eklenmiş kayıt da kodu atlatmaz.
+  const yeni = new Client(app.base);
+  const giris = await kodla(yeni);
+  assert.equal(giris.status, 200);
+  assert.doesNotMatch(header(giris, "set-cookie") ?? "", /dnx_dev=[^;]/);
+  assert.equal((await app.pool.query("SELECT COUNT(*)::int AS n FROM trusted_devices WHERE user_id = $1", [id])).rows[0].n, 0);
+
+  await admin.post(`/api/admin/users/${id}/roles`, { roleCode: "SYSTEM_ADMIN", revoke: true });
+  const eski = new Client(app.base);
+  await kodla(eski);
+  await app.pool.query("INSERT INTO user_roles (user_id, role_code) VALUES ($1, 'SYSTEM_ADMIN')", [id]);
+  assert.equal((await eski.post("/api/auth/sign-in", { email, password: parola })).data.verificationRequired, true);
+  await app.pool.query("DELETE FROM user_roles WHERE user_id = $1 AND role_code = 'SYSTEM_ADMIN'", [id]);
+});
+
 test("PKCE doğrulayıcısı olmadan kod jetona çevrilemez", opts, async () => {
   const client = new Client(app.base);
   const verifier = crypto.randomBytes(48).toString("base64url");

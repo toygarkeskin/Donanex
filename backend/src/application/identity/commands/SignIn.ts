@@ -3,6 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../../domain/shared/errors";
 import { UserStatus } from "../../../domain/identity/User";
+import { RoleCodes } from "../../../domain/identity/Role";
 import { requireEmail } from "../../../domain/shared/guards";
 import { finishSignIn, maskEmail, sendLoginCode, type SignedIn } from "../services/loginCode";
 import { acquireSignInAttempt, clearSignInAttempts } from "../services/loginThrottle";
@@ -49,7 +50,8 @@ export interface SignInCodeRequired {
  *  - Parola eski bir biçimde saklanıyorsa sessizce güncel biçime yükseltilir.
  *  - Kod adımı ancak parola DOĞRUYSA başlar: kod e-postası, parolayı bilmeyen
  *    birinin başkasının kutusunu doldurmasına yaramaz.
- *  - "Bu cihazı hatırla" çerezi yalnızca AYNI kullanıcı için geçer.
+ *  - "Bu cihazı hatırla" çerezi yalnızca AYNI kullanıcı için geçer; sistem
+ *    yöneticisinden kod her girişte istenir.
  *  - Aynı e-postaya art arda hatalı denemede bekleme girer (bkz. loginThrottle);
  *    güvenilen cihazdaki sahibi bundan etkilenmez.
  */
@@ -159,7 +161,7 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
         await repos.users.updatePasswordHash(user.id, await this.passwordHasher.hash(password));
       }
 
-      if (guvenilir) {
+      if (guvenilir && !(await repos.roles.hasRole(user.id, RoleCodes.SYSTEM_ADMIN))) {
         return finishSignIn(repos, {
           user: kimlik,
           guestCartId,

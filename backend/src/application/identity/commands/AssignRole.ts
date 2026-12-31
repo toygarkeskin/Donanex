@@ -5,7 +5,8 @@ import { ValidationError, NotFoundError, ConflictError } from "../../../domain/s
 import { requireUuid } from "../../../domain/shared/guards";
 import { RoleCodes } from "../../../domain/identity/Role";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, UnitOfWork } from "../../shared/contracts";
+import { REVOKED_SESSION_MARK_SECONDS, revokedSessionKey } from "../authPolicy";
 
 export class AssignRoleCommand extends Command {
   readonly userId: string;
@@ -39,10 +40,12 @@ export interface RoleAssignmentResult {
 export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignmentResult, UseCaseContext> {
   private readonly unitOfWork: UnitOfWork;
   private readonly cache: Cache;
+  private readonly clock: Clock;
 
-  constructor({ unitOfWork, cache }: { unitOfWork: UnitOfWork; cache: Cache }) {
+  constructor({ unitOfWork, cache, clock }: { unitOfWork: UnitOfWork; cache: Cache; clock: Clock }) {
     this.unitOfWork = unitOfWork;
     this.cache = cache;
+    this.clock = clock;
   }
 
   async handle(
@@ -51,6 +54,7 @@ export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignm
   ): Promise<RoleAssignmentResult> {
     requireUuid(userId, "Kullanıcı numarası");
 
+    let kapatilan: string[] = [];
     const result = await this.unitOfWork.run(async (repos) => {
       const role = await repos.roles.findByCode(roleCode);
       if (!role) throw new ValidationError("Rol bulunamadı.");
@@ -74,6 +78,13 @@ export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignm
         }
         await repos.roles.revoke({ userId, roleCode, storeId });
       } else {
+        // Yeni yönetici ikinci adımla yeniden girer: açık oturumu kodsuz (kayıt, hatırlanan cihaz) açılmış olabilir.
+        if (roleCode === RoleCodes.SYSTEM_ADMIN && !(await repos.roles.hasRole(userId, RoleCodes.SYSTEM_ADMIN))) {
+          kapatilan = await repos.authSessions.listActiveIds(userId, this.clock.now(), null);
+          for (const id of kapatilan) await repos.authSessions.revokeOwned(id, userId);
+          await repos.oauth.revokeRefreshTokensForUser(userId);
+          await repos.loginChallenges.revokeTrustedDevices(userId);
+        }
         await repos.roles.assign({ userId, roleCode, storeId });
       }
 
@@ -90,6 +101,7 @@ export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignm
 
     // Yetki değişimi anında geçerli olmalı: önbellekteki eski kayıt silinir.
     await this.cache.delete(`policy:${userId}`);
+    await Promise.all(kapatilan.map((id) => this.cache.set(revokedSessionKey(id), true, REVOKED_SESSION_MARK_SECONDS)));
     return result;
   }
 }

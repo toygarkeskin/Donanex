@@ -3,6 +3,7 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../../domain/shared/errors";
 import { UserStatus } from "../../../domain/identity/User";
+import { RoleCodes } from "../../../domain/identity/Role";
 import { isUuid } from "../../../domain/shared/guards";
 import { finishSignIn, loginCodeHash, type SignedIn } from "../services/loginCode";
 import { KOD_BEKLEME_SN, acquireCodeAttempt, clearCodeAttempts } from "../services/loginThrottle";
@@ -171,8 +172,8 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
       }
 
       let trustedDevice: SignInCodeVerified["trustedDevice"] = null;
-      // Kurtarma koduyla girişte cihaz hatırlanmaz: hesap şüpheli durumda.
-      if (rememberDevice && !kurtarma) {
+      // Kurtarma koduyla girişte cihaz hatırlanmaz: hesap şüpheli durumda. Yöneticide hiç hatırlanmaz.
+      if (rememberDevice && !kurtarma && !(await repos.roles.hasRole(String(user.id), RoleCodes.SYSTEM_ADMIN))) {
         const token = this.opaqueTokens.generate();
         await repos.loginChallenges.trustDevice({
           userId: String(user.id),
