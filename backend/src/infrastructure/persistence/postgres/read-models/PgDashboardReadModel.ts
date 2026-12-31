@@ -4,6 +4,9 @@ import type { Pool } from "pg";
 import { money } from "./sql";
 import type { DashboardReadModel, Row } from "../../../../application/shared/contracts";
 
+/** Bugün, Türkiye saatine göre (CURRENT_DATE UTC'dir: 00.00–03.00 arasında dünü verir). */
+const BUGUN = "(NOW() AT TIME ZONE 'Europe/Istanbul')::date";
+
 /**
  * Son on dört günün günlük serisi.
  *
@@ -29,7 +32,7 @@ const gunlukSeri = (kaynak: string, adet: string, tutar: string): string => `
         'orders', ${adet},
         'revenueCents', COALESCE(${tutar}, 0)::bigint
       ) AS gun
-      FROM generate_series(CURRENT_DATE - INTERVAL '13 days', CURRENT_DATE, INTERVAL '1 day') AS d(day)
+      FROM generate_series(${BUGUN} - INTERVAL '13 days', ${BUGUN}, INTERVAL '1 day') AS d(day)
       ${kaynak}
       GROUP BY d.day
     ) seri

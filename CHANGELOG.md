@@ -22,6 +22,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - Docker imajları derlenirken sistem paketleri güncellenir; çalışırken kullanılmayan npm imajlardan çıkarıldı.
 
 ### Düzeltildi
+- Yalnızca satın alma siparişinde geçen ürünü silmek hata vermez; ürün arşivlenir.
+- Panodaki 14 günlük grafik günü Türkiye saatine göre belirler: gece 00.00–03.00 arasında bugün eksik kalmaz.
 - **iyzico iadesi iki kez gönderilebiliyordu:** yanıtı kaybolan iade "başarısız" sayılıyor, yeniden denenince para ikinci kez çıkabiliyordu; artık incelemeye düşer.
 - **Ürün formu açıkken yapılan satış stoktan silinmiyor:** kaydetme eski stok adedini geri yazıp fazla satışa yol açabiliyordu.
 - İşlenemeyen kuyruk mesajı yalnızca kendi kuyruğunun hata kutusuna düşer; önceden iki kutuya birden yazılıyordu.
