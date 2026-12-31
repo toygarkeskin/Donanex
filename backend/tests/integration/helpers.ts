@@ -402,14 +402,18 @@ class Client {
   }
 
   /** Tam yetkilendirme kodu akışı: authorize → giriş → e-posta kodu → kod → jeton. */
-  async signIn(email: string, password: string): Promise<SignInOutcome> {
+  async signIn(
+    email: string,
+    password: string,
+    scope = "openid profile email shop store:manage admin"
+  ): Promise<SignInOutcome> {
     const verifier = crypto.randomBytes(48).toString("base64url");
     const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
 
     const authorize = await this.get(
       `/oauth/authorize?response_type=code&client_id=donanex-web` +
         `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}` +
-        `&scope=${encodeURIComponent("openid profile email shop store:manage admin")}` +
+        `&scope=${encodeURIComponent(scope)}` +
         `&state=test-state&code_challenge=${challenge}&code_challenge_method=S256`
     );
 

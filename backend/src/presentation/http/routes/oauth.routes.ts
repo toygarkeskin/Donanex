@@ -156,9 +156,8 @@ function endpoints({ commands, queries, services, config, limiters }: RouteConte
     );
     res.json({
       sub: kullanici(req),
-      name: user?.fullName,
-      email: user?.email,
-      email_verified: user?.emailVerified
+      ...(req.auth?.scope.includes("profile") ? { name: user?.fullName } : {}),
+      ...(req.auth?.scope.includes("email") ? { email: user?.email, email_verified: user?.emailVerified } : {})
     });
   });
 

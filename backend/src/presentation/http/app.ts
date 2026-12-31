@@ -4,7 +4,7 @@ import express, { type Express } from "express";
 import helmet from "helmet";
 
 import { requestContext, accessLog, requestMetrics, type ChildLogger } from "./middleware/requestContext";
-import { authenticate } from "./middleware/authenticate";
+import { authenticate, requireScope } from "./middleware/authenticate";
 import { cartSession } from "./middleware/cartSession";
 import { originGuard } from "./middleware/originGuard";
 import { maintenance } from "./middleware/maintenance";
@@ -147,6 +147,17 @@ export function createApp({
 
   api.use("/auth", authRoutes(context));
   api.use(catalogRoutes(context));
+  /*
+   * İzin alanları (scope) uçların önünde denetlenir. Hesap özeti (GET /me)
+   * kimlik bilgisidir; hesabın geri kalanı alışveriş alanındadır.
+   */
+  const alisveris = requireScope("shop");
+  const kimlik = requireScope("profile");
+  api.use(["/cart", "/orders", "/support"], alisveris);
+  api.use("/me", (req, res, next) => (req.method === "GET" && req.path === "/" ? kimlik : alisveris)(req, res, next));
+  api.use("/stores", requireScope("store:manage"));
+  api.use("/admin", requireScope("admin"));
+
   api.use("/cart", cartRoutes(context));
   api.use(orderRoutes(context));
   api.use("/me", accountRoutes({ ...context, bildirimler: bildirimDagitici(notificationStream) }));

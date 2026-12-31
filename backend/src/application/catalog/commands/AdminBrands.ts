@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../domain/s
 import { requireUuid } from "../../../domain/shared/guards";
 import { createBrand, validateBrandDetails, type BrandDetailsInput } from "../../../domain/catalog/Brand";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import { assertPublishableImages } from "../../media/assertPublishable";
 import type { Cache, IdGenerator, Row, UnitOfWork } from "../../shared/contracts";
 
 /*
@@ -44,7 +45,8 @@ export class CreateBrandAdminHandler implements Handler<CreateBrandAdminCommand,
     const marka = createBrand({ name });
     const ayrinti = validateBrandDetails({ ...(details ?? {}), name: marka.name });
 
-    const saved = await this.unitOfWork.run(async ({ brands, audit }) => {
+    const saved = await this.unitOfWork.run(async ({ brands, media, audit }) => {
+      if (ayrinti.status === "active") await assertPublishableImages({ media }, [ayrinti.logoUrl]);
       const row = await brands.createManaged({ id: this.ids.uuid(), slug: marka.slug, ...ayrinti });
       if (!row) throw new ConflictError("Bu adla bir marka zaten var.");
       await audit.record({
@@ -92,9 +94,12 @@ export class UpdateBrandHandler implements Handler<UpdateBrandCommand, Row, UseC
     }
     const ayrinti = validateBrandDetails(details);
 
-    const saved = await this.unitOfWork.run(async ({ brands, audit }) => {
+    const saved = await this.unitOfWork.run(async ({ brands, media, audit }) => {
       const mevcut = await brands.findById(brandId);
       if (!mevcut) throw new NotFoundError("Marka bulunamadı.");
+      if (ayrinti.status === "active") {
+        await assertPublishableImages({ media }, [ayrinti.logoUrl], mevcut.status === "active" ? [mevcut.logoUrl] : []);
+      }
       const row = await brands.update({ id: brandId, expectedVersion, ...ayrinti });
       if (!row) throw new ConflictError("Marka siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({

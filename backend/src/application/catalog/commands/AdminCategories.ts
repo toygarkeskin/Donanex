@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../domain/s
 import { requireUuid } from "../../../domain/shared/guards";
 import { validateCategoryDetails, type CategoryDetailsInput } from "../../../domain/catalog/Category";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import { assertPublishableImages } from "../../media/assertPublishable";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
 /*
@@ -50,9 +51,12 @@ export class UpdateCategoryHandler implements Handler<UpdateCategoryCommand, Row
     const expectedVersion = surum(version);
     const ayrinti = validateCategoryDetails(details);
 
-    const saved = await this.unitOfWork.run(async ({ categories, audit }) => {
+    const saved = await this.unitOfWork.run(async ({ categories, media, audit }) => {
       const mevcut = await categories.findById(categoryId);
       if (!mevcut) throw new NotFoundError("Kategori bulunamadı.");
+      if (ayrinti.status === "active") {
+        await assertPublishableImages({ media }, [ayrinti.imageUrl], mevcut.status === "active" ? [mevcut.imageUrl] : []);
+      }
 
       if (ayrinti.parentId) {
         if (ayrinti.parentId === categoryId) throw new ValidationError("Kategori kendi üst kategorisi olamaz.");

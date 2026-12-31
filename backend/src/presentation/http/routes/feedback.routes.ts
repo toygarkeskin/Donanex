@@ -14,7 +14,7 @@ import {
   GetReviewEligibilityQuery,
   ListQuestionsQuery
 } from "../../../application/feedback";
-import { requireAuth } from "../middleware/authenticate";
+import { requireAuth, requireScope } from "../middleware/authenticate";
 
 /**
  * Ürün yorumları ve soru-cevap.
@@ -29,6 +29,7 @@ import { requireAuth } from "../middleware/authenticate";
  */
 export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContext, "commands" | "queries" | "limiters">): Router {
   const router = Router();
+  const alisveris = requireScope("shop");
 
   /* ----- yorumlar ----- */
 
@@ -36,11 +37,11 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
     res.json(await queries.ask(new ListReviewsQuery({ productId: yol(req, "productId"), filters: req.query })));
   });
 
-  router.get("/urunler/:productId/yorum-hakki", requireAuth, async (req, res) => {
+  router.get("/urunler/:productId/yorum-hakki", requireAuth, alisveris, async (req, res) => {
     res.json(await queries.ask(new GetReviewEligibilityQuery({ productId: yol(req, "productId"), userId: kullanici(req) })));
   });
 
-  router.post("/urunler/:productId/yorumlar", requireAuth, limiters.support, async (req, res) => {
+  router.post("/urunler/:productId/yorumlar", requireAuth, alisveris, limiters.support, async (req, res) => {
     const yorum = await commands.execute<{ created?: boolean }>(
       new SubmitReviewCommand({ productId: yol(req, "productId"), userId: kullanici(req), data: req.body }),
       req.context()
@@ -51,6 +52,7 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
   router.post(
     "/urunler/:productId/yorumlar/:reviewId/fotograflar",
     requireAuth,
+    alisveris,
     limiters.support,
     // Tür listesi yalnızca kapı: gerçek tür görsel deposunda baytlardan okunuyor.
     raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: "3mb" }),
@@ -75,7 +77,7 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
     }
   );
 
-  router.post("/urunler/:productId/yorumlar/:reviewId/rapor", requireAuth, limiters.support, async (req, res) => {
+  router.post("/urunler/:productId/yorumlar/:reviewId/rapor", requireAuth, alisveris, limiters.support, async (req, res) => {
     const sonuc = await commands.execute(
       new ReportReviewCommand({
         productId: yol(req, "productId"),
@@ -94,7 +96,7 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
     res.json(await queries.ask(new ListQuestionsQuery({ productId: yol(req, "productId"), filters: req.query })));
   });
 
-  router.post("/urunler/:productId/sorular", requireAuth, limiters.support, async (req, res) => {
+  router.post("/urunler/:productId/sorular", requireAuth, alisveris, limiters.support, async (req, res) => {
     const soru = await commands.execute(
       new AskQuestionCommand({ productId: yol(req, "productId"), userId: kullanici(req), body: req.body?.body }),
       req.context()
@@ -102,7 +104,7 @@ export function feedbackRoutes({ commands, queries, limiters }: Pick<RouteContex
     res.status(201).json(soru);
   });
 
-  router.post("/urunler/:productId/sorular/:questionId/yanit", requireAuth, async (req, res) => {
+  router.post("/urunler/:productId/sorular/:questionId/yanit", requireAuth, requireScope("store:manage"), async (req, res) => {
     const yanit = await commands.execute(
       new AnswerQuestionCommand({
         productId: yol(req, "productId"),

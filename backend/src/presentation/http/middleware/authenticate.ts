@@ -99,10 +99,14 @@ export function requirePermission(
   };
 }
 
-/** Jetonun istenen izin alanını (scope) taşıdığını denetler. */
+/**
+ * Jetonun istenen izin alanını (scope) taşıdığını denetler: kullanıcı yetkili
+ * olsa da uygulama yalnızca kendisine verilen alanda iş yapabilir. Jetonsuz
+ * istek geçer; giriş gerekiyorsa onu requireAuth söyler (misafir sepeti gibi).
+ */
 export function requireScope(scope: string): RequestHandler {
   return (req, _res, next) => {
-    if (!req.auth?.scope?.includes(scope)) {
+    if (req.auth && !req.auth.scope.includes(scope)) {
       return next(new ForbiddenError(`Bu uç "${scope}" izin alanını gerektirir.`));
     }
     next();
