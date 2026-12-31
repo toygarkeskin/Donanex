@@ -27,6 +27,8 @@ yazar; denetlenmemiş alanlar "Denetlenmedi" diye ayrıca işaretlidir. Karar: D
 |---|---|---|---|---|
 | Marka oluştur / düzenle / gizle, logo yükle | Evet (`content:manage`) | Hayır (`403`) | Hayır (`403`) | `401` |
 | Banner oluştur / düzenle / yayınla / arşivle | Evet | Hayır (`403`) | Hayır (`403`) | `401` |
+| Sayfa / site ayarı yayınlama, yayındakini değiştirme | Evet (`content:publish`) | Hayır (`403`) | Hayır (`403`) | `401` |
+| Bakım modu | Evet (`system:settings`) | Hayır (`403`) | Hayır (`403`) | `401` |
 | Yönetim görseli yükleme (`/api/admin/gorseller`) | Evet | Hayır (`403`) | Hayır (`403`) | `401` |
 | Vitrin banner'larını görme | Evet | Evet | Evet | Evet |
 | Ürün formundan onaysız marka açma | — | Evet (`AddStoreBrand`, ürün yazma izniyle) | Hayır | Hayır |

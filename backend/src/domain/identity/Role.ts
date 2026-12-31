@@ -93,7 +93,7 @@ export const SYSTEM_ROLES: readonly SystemRole[] = Object.freeze([
   {
     code: RoleCodes.CONTENT_EDITOR,
     name: "İçerik Editörü",
-    description: "Marka, banner, sayfa ve görsel hazırlar; banner'ı yayına alamaz (content:publish ayrıdır).",
+    description: "Marka, banner, sayfa ve görsel hazırlar; yayına alamaz (content:publish ayrıdır).",
     scope: "global",
     permissions: ["content:manage", "media:read", "media:upload", "media:update"]
   },

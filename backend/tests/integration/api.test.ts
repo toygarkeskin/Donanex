@@ -1846,6 +1846,14 @@ test("yönetici hesabı askıya alır ve son yöneticiyi koruyan kural çalış�
     409
   );
 
+  // Askıdaki ikinci yönetici sayılmaz: rol yine kaldırılamaz.
+  const rol = (id: string, revoke: boolean) => admin.post(`/api/admin/users/${id}/roles`, { roleCode: "SYSTEM_ADMIN", revoke });
+  assert.equal((await rol(userId, false)).status, 200);
+  assert.equal((await admin.patch(`/api/admin/users/${userId}/status`, { status: "suspended" })).status, 200);
+  assert.equal((await rol(self.id, true)).status, 409, "askıdaki yönetici yerine geçmez");
+  assert.equal((await rol(userId, true)).status, 200, "askıdaki yöneticinin rolü kaldırılabilir");
+  assert.equal((await admin.patch(`/api/admin/users/${userId}/status`, { status: "active" })).status, 200);
+
   // Son etkin yönetici hesabını da silemez; askıdaki yönetici sayılmaz.
   const sil = (kisi: Client, parola: string) =>
     kisi.post("/api/me/delete-account", { currentPassword: parola, confirm: "HESABIMI SİL" });
@@ -1861,6 +1869,37 @@ test("yönetici hesabı askıya alır ve son yöneticiyi koruyan kural çalış�
   assert.ok((await ikinci.signIn(email, "AskiTest2026")).ok);
   assert.equal((await sil(ikinci, "AskiTest2026")).status, 200);
   assert.equal((await admin.get("/api/admin/dashboard")).status, 200, "kalan yönetici çalışmayı sürdürür");
+});
+
+test("iki yönetici aynı anda birbirini askıya alınca biri etkin kalır", opts, async () => {
+  const admin = new Client(app.base);
+  await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+  const email = `ikinci${Date.now()}@example.com`;
+  const ikinci = new Client(app.base);
+  await ikinci.post("/api/auth/register", { fullName: "İkinci Yönetici", email, password: "AskiTest2026" });
+  const kimlik = async (e: string) => (await admin.get(`/api/admin/users?q=${encodeURIComponent(e)}`)).data.items[0].id as string;
+  const [ilkId, ikinciId] = [await kimlik(ADMIN_EMAIL), await kimlik(email)];
+  assert.equal((await admin.post(`/api/admin/users/${ikinciId}/roles`, { roleCode: "SYSTEM_ADMIN" })).status, 200);
+  await ikinci.signIn(email, "AskiTest2026");
+
+  // Kilit elde tutulur: iki istek de karar noktasında bekler, sonra art arda ilerler.
+  const kilit = await app.pool.connect();
+  try {
+    await kilit.query("BEGIN");
+    await kilit.query("SELECT 1 FROM user_roles WHERE role_code = 'SYSTEM_ADMIN' FOR UPDATE");
+    const istekler = Promise.all([
+      admin.patch(`/api/admin/users/${ikinciId}/status`, { status: "suspended" }),
+      ikinci.patch(`/api/admin/users/${ilkId}/status`, { status: "suspended" })
+    ]);
+    await new Promise((r) => setTimeout(r, 1000));
+    await kilit.query("COMMIT");
+    assert.deepEqual((await istekler).map((y) => y.status).sort(), [200, 409]);
+  } finally {
+    kilit.release();
+    // Sonraki testler ilk yöneticiyi kullanır.
+    await app.pool.query("UPDATE users SET status = 'active' WHERE id = $1", [ilkId]);
+    await app.pool.query("DELETE FROM user_roles WHERE user_id = $1 AND role_code = 'SYSTEM_ADMIN'", [ikinciId]);
+  }
 });
 
 test("askıya alınan mağazanın ürünleri vitrinden düşer", opts, async () => {
@@ -5623,6 +5662,29 @@ test("içerik: mağaza, müşteri ve oturumsuz kullanıcı bilgi sayfasını yö
     assert.equal((await kisi.put("/api/admin/pages/sss", { title: "T", body: "x" })).status, 403);
   }
   assert.equal((await anon.put("/api/admin/pages/sss", { title: "T", body: "x" })).status, 401);
+});
+
+test("içerik editörü taslak hazırlar; yayınlayamaz, yayındakini değiştiremez, bakım modunu açamaz", opts, async () => {
+  const admin = new Client(app.base);
+  await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD);
+  const email = `editor${Date.now()}@example.com`;
+  const editor = new Client(app.base);
+  await editor.post("/api/auth/register", { fullName: "İçerik Editörü", email, password: "EditorTest2026" });
+  const id = (await admin.get(`/api/admin/users?q=${encodeURIComponent(email)}`)).data.items[0].id;
+  assert.equal((await admin.post(`/api/admin/users/${id}/roles`, { roleCode: "CONTENT_EDITOR" })).status, 200);
+  await editor.signIn(email, "EditorTest2026");
+
+  const yol = `/api/admin/pages/editor-${Date.now()}`;
+  const govde = { title: "Editör sayfası", description: "Deneme", body: "Metin." };
+  assert.equal((await editor.put(yol, { ...govde, status: "published" })).status, 403);
+  assert.equal((await editor.put(yol, { ...govde, status: "draft" })).status, 200, "taslak yazabilir");
+  assert.equal((await admin.put(yol, { ...govde, version: 1, status: "published" })).status, 200);
+  assert.equal((await editor.put(yol, { ...govde, version: 2, status: "draft" })).status, 403, "yayından kaldıramaz");
+  assert.equal((await admin.put(yol, { ...govde, version: 2, status: "draft" })).status, 200);
+
+  for (const status of ["draft", "published"]) {
+    assert.equal((await editor.put("/api/admin/site-settings/maintenance", { status, data: { message: "Bakım." } })).status, 403);
+  }
 });
 
 /* ================================================= yorum moderasyonu ve mağaza yanıtı */

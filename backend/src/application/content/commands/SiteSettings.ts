@@ -40,6 +40,8 @@ export class SaveSiteSettingHandler implements Handler<SaveSiteSettingCommand, R
   async handle({ key: rawKey, version, status, data }: SaveSiteSettingCommand, context: UseCaseContext = {}): Promise<Row> {
     assertCan(context, "content:manage");
     const key = requireSiteSettingKey(rawKey);
+    // Bakım modu bütün müşterilere siparişi kapatır: içerik değil, sistem ayarıdır.
+    if (key === "maintenance") assertCan(context, "system:settings");
     const expected = version === undefined || version === null || version === "" ? 0 : Number(version);
     if (!Number.isInteger(expected) || expected < 0) throw new ValidationError("Sürüm numarası geçersiz.");
     const details = validateSiteSetting(key, { data, status });
@@ -48,6 +50,7 @@ export class SaveSiteSettingHandler implements Handler<SaveSiteSettingCommand, R
       const mevcut = await siteSettings.findForUpdate(key);
       if (mevcut && Number(mevcut.version) !== expected) throw new ConflictError(CAKISMA);
       if (!mevcut && expected !== 0) throw new ConflictError("Ayar kaydı bulunamadı; sayfayı yenileyin.");
+      if (details.status === "published" || mevcut?.status === "published") assertCan(context, "content:publish");
       const row = await siteSettings.save({
         key,
         actorId: context.actorId ?? null,
