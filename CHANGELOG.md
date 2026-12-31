@@ -26,6 +26,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - **Ürün formu açıkken yapılan satış stoktan silinmiyor:** kaydetme eski stok adedini geri yazıp fazla satışa yol açabiliyordu.
 - İşlenemeyen kuyruk mesajı yalnızca kendi kuyruğunun hata kutusuna düşer; önceden iki kutuya birden yazılıyordu.
 - Worker hataları "Sistem" sayfasının hata listesine kaydedilir.
+- **Yarıda kalan geri yükleme veritabanını boş bırakabiliyordu:** silme ve yükleme artık tek işlem; hata çıkarsa eski veri kalır, bozuk ya da eksik yedek baştan reddedilir.
 - Otomatik yedek yazıldıktan sonra geri okunup doğrulanır.
 - Web sitesinde yorum düzenleme formu kişinin eski puanı ve metniyle dolu açılır.
 - Ürün değişince yarım kalan yorum başka ürünün formuna taşınmaz.
