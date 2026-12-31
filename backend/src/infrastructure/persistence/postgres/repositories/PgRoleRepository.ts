@@ -84,7 +84,8 @@ export class PgRoleRepository implements RoleRepository {
        FROM user_roles ur JOIN users u ON u.id = ur.user_id
        WHERE ur.role_code = $1
        ORDER BY ur.user_id
-       FOR UPDATE OF ur`,
+       -- users da kilitlenir: beklerken askıya alınan yönetici eski durumuyla sayılmasın.
+       FOR NO KEY UPDATE OF ur, u`,
       [roleCode]
     );
     return rows.filter((r) => r.userId !== userId && r.status === "active").length;

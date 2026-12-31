@@ -8,6 +8,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { SENSITIVE_PAYLOAD_KEYS } from "../../src/domain/shared/DomainEvent";
 import { RabbitMqBroker } from "../../src/infrastructure/messaging/RabbitMqBroker";
 import { RabbitMqQueueMonitor } from "../../src/infrastructure/messaging/RabbitMqQueueMonitor";
 import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
@@ -142,16 +146,33 @@ test("kuyruk uzun süre kapalıyken üretilen olay, kuyruk dönünce yine gönde
     await runMigrations(pool, () => {});
     const unitOfWork = new PgUnitOfWork(pool, FieldCipher.fromSpec("", "t".repeat(48)));
     await unitOfWork.run(({ outbox }) =>
-      outbox.add({ type: "order.test", aggregateType: "order", aggregateId: crypto.randomUUID(), payload: {}, occurredAt: new Date() } as never)
+      outbox.add({ type: "order.test", aggregateType: "order", aggregateId: crypto.randomUUID(), payload: { orderNumber: "DNX-1", email: "a@x.test", resetToken: "gizli" }, occurredAt: new Date() } as never)
     );
 
     const kesintide = new OutboxRelay({ unitOfWork, broker: kapali, logger: sessiz as never });
     // Eski 10 denemelik sınırın üstü.
     for (let i = 0; i < 12; i++) await kesintide.drainOnce().catch(() => 0);
 
+    const satirlar = async () => (await pool.query("SELECT published_at, attempts, payload FROM outbox_messages ORDER BY id")).rows;
+    assert.equal((await satirlar())[0].payload.email, "a@x.test", "bekleyen olayın alanları durur");
+
     await new OutboxRelay({ unitOfWork, broker: acik, logger: sessiz as never }).drainOnce();
-    const { rows } = await pool.query("SELECT published_at, attempts FROM outbox_messages");
+    const rows = await satirlar();
     assert.ok(rows[0].published_at, `olay gönderilmeli (deneme sayısı: ${rows[0].attempts})`);
+    assert.deepEqual(rows[0].payload, { orderNumber: "DNX-1" }, "gönderilince kişisel alan ve kod kalmaz");
+
+    // Göç 052: eski gönderilmiş kayıt temizlenir, bekleyen kayıt aynen kalır. Alan listesi kodla aynıdır.
+    const dolu = JSON.stringify({ orderNumber: "DNX-2", ...Object.fromEntries(SENSITIVE_PAYLOAD_KEYS.map((k) => [k, "x"])) });
+    await pool.query("DELETE FROM outbox_messages");
+    await pool.query(
+      "INSERT INTO outbox_messages (type, aggregate_type, payload, published_at) VALUES ('t', 'order', $1, NOW()), ('t', 'order', $1, NULL)",
+      [dolu]
+    );
+    const goc = path.join(__dirname, "../../src/infrastructure/persistence/postgres/migrations/052_outbox_scrub.sql");
+    await pool.query(readFileSync(goc, "utf8"));
+    const [eski, bekleyen] = await satirlar();
+    assert.deepEqual(eski.payload, { orderNumber: "DNX-2" });
+    assert.deepEqual(bekleyen.payload, JSON.parse(dolu));
   } finally {
     await Promise.allSettled([kapali.close(), acik.close(), pool.end()]);
   }

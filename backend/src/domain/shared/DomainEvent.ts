@@ -54,6 +54,16 @@ export type EventType = (typeof EventTypes)[keyof typeof EventTypes];
  */
 export type EventPayload = Record<string, unknown>;
 
+/**
+ * Kişisel veri ve tek kullanımlık kod taşıyan alanlar. Olay kuyruğa verilince
+ * outbox kaydından silinir. Yeni bir olaya böyle bir alan eklenirse buraya da eklenir.
+ */
+export const SENSITIVE_PAYLOAD_KEYS = [
+  "email", "fullName", "ip", "device", "passkeyName",
+  "code", "resetToken", "verificationToken", "trackingCode",
+  "subject", "body", "question", "answer", "answeredBy", "storeNote"
+] as const;
+
 export interface DomainEventShape {
   readonly type: EventType;
   readonly aggregateType: string;

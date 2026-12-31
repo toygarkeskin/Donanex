@@ -64,8 +64,12 @@ export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignm
       if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
 
       if (revoke) {
-        // Sistemde en az bir yönetici kalmalı.
-        if (roleCode === RoleCodes.SYSTEM_ADMIN && (await repos.roles.countByCode(RoleCodes.SYSTEM_ADMIN)) <= 1) {
+        // Sistemde en az bir ETKİN yönetici kalmalı (askıdaki sayılmaz).
+        if (
+          roleCode === RoleCodes.SYSTEM_ADMIN &&
+          (await repos.roles.hasRole(userId, RoleCodes.SYSTEM_ADMIN)) &&
+          (await repos.roles.lockAndCountOtherActive(RoleCodes.SYSTEM_ADMIN, userId)) === 0
+        ) {
           throw new ConflictError("Sistemdeki son yöneticinin rolü kaldırılamaz.");
         }
         await repos.roles.revoke({ userId, roleCode, storeId });

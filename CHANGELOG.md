@@ -15,6 +15,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - CI: Docker imajlarında bilinen güvenlik açığı taraması ve bileşen listesi (SBOM).
 
 ### Güvenlik
+- Kuyruğa verilen olayın kaydından e-posta, ad, IP, parola sıfırlama anahtarı ve giriş kodu gibi alanlar silinir; eski kayıtlar göç 052 ile temizlenir.
+- Son etkin yönetici askıya alınamaz ve rolü kaldırılamaz: askıdaki yönetici artık sayılmaz, aynı anda gelen istekler sıraya girer.
+- Sayfa ve site ayarı yayınlamak `content:publish`, bakım modu `system:settings` ister; içerik editörü yalnızca taslak hazırlar.
 - Satın alma siparişini son düzenleyen kişi kendi değişikliğini onaylayamaz.
 - Docker imajları derlenirken sistem paketleri güncellenir; çalışırken kullanılmayan npm imajlardan çıkarıldı.
 

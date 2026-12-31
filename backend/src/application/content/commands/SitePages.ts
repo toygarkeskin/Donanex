@@ -55,6 +55,8 @@ export class SaveSitePageHandler implements Handler<SaveSitePageCommand, Row, Us
         throw new ConflictError("Sayfa siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       }
       if (!mevcut && expected !== 0) throw new ConflictError("Sayfa kaydı bulunamadı; sayfayı yenileyin.");
+      // Yayına almak da yayındaki sayfayı değiştirmek de vitrini değiştirir: ayrı yetki.
+      if (details.status === "published" || mevcut?.status === "published") assertCan(context, "content:publish");
       if (!mevcut && isCustomSitePageSlug(slug)) {
         const ekler = (await sitePages.listSlugs()).filter((s) => isCustomSitePageSlug(s));
         if (ekler.length >= CUSTOM_PAGE_LIMIT) {

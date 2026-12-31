@@ -46,7 +46,7 @@ export class SetUserStatusHandler implements Handler<SetUserStatusCommand, UserS
       if (
         status === UserStatus.SUSPENDED &&
         (await repos.roles.hasRole(userId, RoleCodes.SYSTEM_ADMIN)) &&
-        (await repos.roles.countByCode(RoleCodes.SYSTEM_ADMIN)) <= 1
+        (await repos.roles.lockAndCountOtherActive(RoleCodes.SYSTEM_ADMIN, userId)) === 0
       ) {
         throw new ConflictError("Sistemdeki son yönetici askıya alınamaz.");
       }

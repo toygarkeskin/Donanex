@@ -2,7 +2,7 @@
 
 import type { Db } from "../pool";
 import type { OutboxRepository, Row } from "../../../../application/shared/contracts";
-import type { DomainEventShape } from "../../../../domain/shared/DomainEvent";
+import { SENSITIVE_PAYLOAD_KEYS, type DomainEventShape } from "../../../../domain/shared/DomainEvent";
 
 /**
  * Transactional outbox'ın yazma tarafı. Olay, onu doğuran veriyle aynı
@@ -40,9 +40,13 @@ export class PgOutboxRepository implements OutboxRepository {
     return rows;
   }
 
+  /** Kuyruğa verilen olayın kişisel alanları ve kodları tabloda kalmaz. */
   async markPublished(ids: readonly (string | number)[]): Promise<void> {
     if (!ids.length) return;
-    await this.db.query("UPDATE outbox_messages SET published_at = NOW() WHERE id = ANY($1::bigint[])", [ids]);
+    await this.db.query(
+      "UPDATE outbox_messages SET published_at = NOW(), payload = payload - $2::text[] WHERE id = ANY($1::bigint[])",
+      [ids, [...SENSITIVE_PAYLOAD_KEYS]]
+    );
   }
 
   async markFailed(id: string | number, error: unknown): Promise<void> {
