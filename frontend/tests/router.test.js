@@ -115,6 +115,19 @@ describe("gezinme korumaları", () => {
     expect(router.currentRoute.value.name).toBe("home");
   });
 
+  it("içerik editörü yalnız içerik sayfalarını açar; ötekiler ilk içerik sayfasına döner", async () => {
+    kullanici({ roles: ["CONTENT_EDITOR"] });
+    for (const ad of ["admin-banners", "admin-pages", "admin-brands", "admin-media", "admin-header-menu", "admin-site-settings", "admin-account-security"]) {
+      await router.push({ name: ad });
+      expect(router.currentRoute.value.name).toBe(ad);
+    }
+    for (const ad of ["admin-dashboard", "admin-orders", "admin-users", "admin-reconciliation", "admin-maintenance", "admin-new-year", "admin-categories"]) {
+      await router.push("/");
+      await router.push({ name: ad });
+      expect(router.currentRoute.value.name, ad).toBe("admin-banners");
+    }
+  });
+
   it("sistem yöneticisi yönetim alanına girer", async () => {
     kullanici({ isSystemAdmin: true });
     await router.push("/yonetim");

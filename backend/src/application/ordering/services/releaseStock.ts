@@ -10,6 +10,7 @@ import {
   type PackageStatusKind
 } from "../../../domain/ordering/OrderStatus";
 import type { Repositories, Row } from "../../shared/contracts";
+import { setOrderStatus } from "./setOrderStatus";
 
 /**
  * Paket durumunu değiştirir ve gerekiyorsa ayrılan stoğu AYNI transaction
@@ -59,7 +60,7 @@ export async function changePackageStatus(
   const statuses = (await repos.orders.listPackageStatuses(order.id)) as PackageStatusKind[];
   const nextOrderStatus = deriveOrderStatus(order.status as OrderStatusKind, statuses);
   if (nextOrderStatus !== order.status) {
-    await repos.orders.setStatus(order.id, nextOrderStatus);
+    await setOrderStatus(repos, order, nextOrderStatus);
   }
 
   return { ...updated, orderStatus: nextOrderStatus };

@@ -49,7 +49,9 @@ export class ArchiveMediaHandler implements Handler<ArchiveMediaCommand, Row, Us
           `Bu görsel ${usage.length} yerde kullanılıyor; önce oralardan kaldırın, sonra arşivleyin.`
         );
       }
-      return repos.media.archive(mediaId, actorId);
+      const archived = await repos.media.archive(mediaId, actorId);
+      await repos.audit.record({ actorId, action: "media.archived", resourceType: "media", resourceId: mediaId, context });
+      return archived;
     });
   }
 }

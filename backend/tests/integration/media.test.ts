@@ -191,6 +191,10 @@ test("kullanım yerleri gösterilir; kullanımdaki medya arşivlenemez, boştaki
   const arsiv = await owner.post(`/api/stores/${ownerStore}/media/${bosta.data.media.id}/archive`, {});
   assert.equal(arsiv.status, 200);
   assert.ok(arsiv.data.media.archivedAt);
+  const arsivle = () => owner.post(`/api/stores/${ownerStore}/media/${bosta.data.media.id}/archive`, {});
+  assert.equal((await arsivle()).status, 200, "yeniden arşivleme sessizce başarılı");
+  const denetim = await app.pool.query("SELECT 1 FROM audit_log WHERE action = 'media.archived' AND resource_id = $1", [bosta.data.media.id]);
+  assert.equal(denetim.rows.length, 1, "arşivleme bir kez kaydedilir");
 
   // Arşivli kayıt varsayılan listeden çıkar, arşiv listesinde görünür ve düzenlenemez.
   const aktif = await owner.get(`/api/stores/${ownerStore}/media`);

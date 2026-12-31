@@ -47,6 +47,22 @@ function sayfalar(items = [SAYFA()], detaylar = {}) {
 }
 const duzenleDugmesi = (w, i = 0) => w.findAll("tbody tr")[i].find("button");
 
+describe("İçerik editörü: sayfalar", () => {
+  const EDITOR = { ...YONETICI, roles: ["CONTENT_EDITOR"], isSystemAdmin: false };
+  it.each([["draft", false], ["published", true]])("%s kayıtta durum değişmez; kaydetme kilitli = %s", async (status, kilitli) => {
+    yanitla(api, {
+      "/admin/pages/": DETAY({ version: 2, title: "Hakkımızda", body: "Metin.", status }),
+      "/admin/pages": { items: [SAYFA({ status })] }
+    });
+    const { w } = await ac(PagesView, { kullanici: EDITOR });
+    await duzenleDugmesi(w).trigger("click");
+    await flushPromises();
+    expect(w.find("#sy-durum").element.disabled).toBe(true);
+    expect(w.find("form button[type=submit]").element.disabled).toBe(kilitli);
+    expect(w.text()).toContain(kilitli ? "yalnızca sistem yöneticisi değiştirebilir" : "yayına sistem yöneticisi alır");
+  });
+});
+
 describe("Yönetici: sayfalar", () => {
   it("durumlar Türkçe yazılır; ek sayfa işaretlenir", async () => {
     const { w } = await sayfalar([SAYFA(), SAYFA({ slug: "kvkk", status: "published" }), SAYFA({ slug: "kargo-bilgisi", status: "draft", custom: true })]);

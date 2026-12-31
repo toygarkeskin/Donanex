@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { api, query } from "../lib/api";
 import { formatDate } from "../lib/format";
+import { useAuthStore } from "../stores/auth";
 import { useToastStore } from "../stores/toast";
 import PageHeader from "./PageHeader.vue";
 import FormField from "./FormField.vue";
@@ -29,6 +30,7 @@ const props = defineProps({
 });
 
 const toast = useToastStore();
+const auth = useAuthStore();
 
 const MAX_MB = 5;
 const RIGHTS = [
@@ -349,7 +351,7 @@ onMounted(load);
           </AlertBox>
           <div class="flex gap-2">
             <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
-            <button type="button" class="btn-ghost text-red-600" @click="confirmArchive = true">Arşivle</button>
+            <button v-if="!auth.isContentEditor || base !== '/admin/media'" type="button" class="btn-ghost text-red-600" @click="confirmArchive = true">Arşivle</button>
           </div>
         </form>
         <AlertBox v-else tone="info">Bu görsel arşivde; düzenlenemez.</AlertBox>

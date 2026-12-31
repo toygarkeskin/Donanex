@@ -48,6 +48,13 @@ export class DeleteProductHandler implements Handler<DeleteProductCommand, Delet
       if (await repos.products.isReferencedByOrders(productId)) {
         const archived = await repos.products.setStatus(storeId, productId, ProductStatus.ARCHIVED);
         if (!archived) throw new NotFoundError("Ürün bulunamadı.");
+        await repos.audit.record({
+          actorId: context.actorId ?? null,
+          action: "product.archived",
+          resourceType: "product",
+          resourceId: productId,
+          context
+        });
         return { archived: true };
       }
       const removed = await repos.products.remove(storeId, productId);

@@ -287,8 +287,8 @@ async function signOut() {
                 </template>
 
                 <RouterLink
-                  v-if="auth.isSystemAdmin"
-                  :to="{ name: 'admin-dashboard' }"
+                  v-if="auth.adminHome"
+                  :to="{ name: auth.adminHome }"
                   class="block px-4 py-2 text-sm font-medium hover:bg-ink-50"
                 >
                   <AppIcon name="ayarlar" :size="16" /> Yönetim Paneli
