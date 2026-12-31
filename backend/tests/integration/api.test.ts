@@ -32,6 +32,8 @@ import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postg
 import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
 import { RecordSystemErrorCommand } from "../../src/application/system";
 import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
+import { Pool } from "pg";
+import { PgDashboardReadModel } from "../../src/infrastructure/persistence/postgres/read-models/PgDashboardReadModel";
 
 /**
  * skip bir metin ya da false olabilir (helpers, TEST_DB_HOST yoksa nedenini
@@ -5999,6 +6001,34 @@ test("satın alma önerisi ve tedarikçi performansı: kritik stok, son tedarik�
   for (const yol of ["reorder-suggestions", "supplier-performance"]) {
     assert.equal((await musteri.get(`/api/stores/${storeId}/${yol}`)).status, 403, yol);
     assert.equal((await anon.get(`/api/stores/${storeId}/${yol}`)).status, 401, yol);
+  }
+});
+
+test("yalnızca satın alma siparişinde geçen ürün silinmez, arşivlenir; sipariş bozulmaz", opts, async () => {
+  const { urun, magazaci, storeId } = await denemeUrunu("40.00", 0);
+  const yol = `/api/stores/${storeId}`;
+  const ted = await magazaci.post(`${yol}/suppliers`, { name: `Silme Tedarikçi ${Date.now()}` });
+  const po = await magazaci.post(`${yol}/purchase-orders`, { supplierId: ted.data.id, items: [{ productId: urun.id, quantity: 2, unitCost: "5" }] });
+  assert.equal(po.status, 201, JSON.stringify(po.data));
+
+  const silme = await magazaci.delete(`${yol}/products/${urun.id}`);
+  assert.equal(silme.status, 200, JSON.stringify(silme.data));
+  assert.equal(silme.data.archived, true);
+  assert.equal((await magazaci.get(`${yol}/purchase-orders/${po.data.id}`)).data.items.length, 1);
+});
+
+test("pano grafiği Türkiye gününde biter: veritabanı saat dilimi sonucu değiştirmez", opts, async () => {
+  // Oturum saat dilimi, içinde bulunulan anda Türkiye'den farklı bir güne denk gelecek şekilde seçilir.
+  const saat = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+  const pool = new Pool({ ...app.config.db, max: 1, options: `-c timezone=${saat < 14 ? "Etc/GMT+12" : "Pacific/Kiritimati"}` });
+  try {
+    const { rows } = await pool.query("SELECT CURRENT_DATE::text AS oturum, (NOW() AT TIME ZONE 'Europe/Istanbul')::date::text AS bugun");
+    assert.notEqual(rows[0].oturum, rows[0].bugun, "deneme koşulu kuruldu");
+    const seri = (await new PgDashboardReadModel(pool).adminSummary()).last14Days as Row[];
+    assert.equal(seri.length, 14);
+    assert.equal(seri.at(-1)!.date, rows[0].bugun);
+  } finally {
+    await pool.end();
   }
 });
 
