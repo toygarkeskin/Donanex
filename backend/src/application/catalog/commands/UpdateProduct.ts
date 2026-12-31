@@ -6,6 +6,7 @@ import { requireUuid } from "../../../domain/shared/guards";
 import { Product, assertStock, type ProductInput } from "../../../domain/catalog/Product";
 import { assertCatalogRefs } from "../catalogRefs";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import { assertPublishableImages } from "../../media/assertPublishable";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
 export class UpdateProductCommand extends Command {
@@ -42,6 +43,10 @@ export class UpdateProductHandler implements Handler<UpdateProductCommand, Row, 
     const saved = await this.unitOfWork.run(async (repos) => {
       await assertCatalogRefs(repos, product);
       const mevcut = await repos.variants.lockProduct(storeId, productId);
+      if (product.status === "active") {
+        const yayinda = mevcut?.status === "active" ? [mevcut.imageUrl, ...((mevcut.galleryUrls as string[] | null) ?? [])] : [];
+        await assertPublishableImages(repos, [product.imageUrl, ...product.galleryUrls], yayinda);
+      }
       if (mevcut?.variantGroupId) {
         if (!product.sku) throw new ValidationError("Bu ürün bir varyant; stok kodu boş bırakılamaz.");
         if (await repos.variants.skuTaken(storeId, product.sku, productId)) {

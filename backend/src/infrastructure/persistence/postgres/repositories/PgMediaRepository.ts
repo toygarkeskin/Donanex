@@ -72,6 +72,15 @@ export class PgMediaRepository implements MediaRepository {
     return queryMediaUsage(this.db, storageName);
   }
 
+  async findUnpublishable(storageNames: readonly string[]): Promise<string[]> {
+    const { rows } = await this.db.query(
+      `SELECT original_name AS "originalName" FROM media_assets
+        WHERE storage_name = ANY($1::text[]) AND NOT publishable ORDER BY original_name`,
+      [[...storageNames]]
+    );
+    return rows.map((row) => row.originalName as string);
+  }
+
   async archive(id: string, actorId: string): Promise<Row> {
     await this.db.query(
       `UPDATE media_assets SET archived_at = COALESCE(archived_at, NOW()), archived_by = $2, updated_at = NOW()

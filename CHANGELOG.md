@@ -15,6 +15,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - CI: Docker imajlarında bilinen güvenlik açığı taraması ve bileşen listesi (SBOM).
 
 ### Güvenlik
+- Uygulamaya verilen izin alanı (scope) API'de de denetlenir: yalnız kimlik izni alan uygulama sepet, sipariş, mağaza ya da yönetim uçlarını kullanamaz.
+- Medya kütüphanesinde kaynağı ya da kullanım hakkı eksik görsel ürün, marka, kategori ve banner'da yayına çıkamaz; yayındaki kayıtlar etkilenmez.
 - Sistem yöneticisi her girişte ikinci adımdan geçer: "Bu cihazı hatırla" yöneticide geçmez, yönetici rolü verilince açık oturumlar kapanır.
 - Kuyruğa verilen olayın kaydından e-posta, ad, IP, parola sıfırlama anahtarı ve giriş kodu gibi alanlar silinir; eski kayıtlar göç 052 ile temizlenir.
 - Son etkin yönetici askıya alınamaz ve rolü kaldırılamaz: askıdaki yönetici artık sayılmaz, aynı anda gelen istekler sıraya girer.

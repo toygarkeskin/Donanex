@@ -11,6 +11,7 @@ import {
   type BannerStatus
 } from "../../../domain/content/Banner";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import { assertPublishableImages } from "../../media/assertPublishable";
 import type { Cache, IdGenerator, Row, UnitOfWork } from "../../shared/contracts";
 
 /*
@@ -96,12 +97,15 @@ export class UpdateBannerHandler implements Handler<UpdateBannerCommand, Row, Us
     const expectedVersion = sürüm(version);
     const banner = createBanner(data);
 
-    const saved = await this.unitOfWork.run(async ({ banners, audit }) => {
+    const saved = await this.unitOfWork.run(async ({ banners, media, audit }) => {
       const mevcut = await banners.findForUpdate(bannerId);
       if (!mevcut) throw new NotFoundError("Banner bulunamadı.");
       if (mevcut.status === "archived") throw new ConflictError("Arşivdeki banner düzenlenemez; önce taslağa alın.");
       // Yayındaki banner vitrinde canlıdır; değiştirmek yayın sayılır ve ayrı yetki ister.
-      if (mevcut.status === "published") assertCan(context, YAYIN_IZNI);
+      if (mevcut.status === "published") {
+        assertCan(context, YAYIN_IZNI);
+        await assertPublishableImages({ media }, [banner.imageUrl, banner.imageMobileUrl], [mevcut.imageUrl, mevcut.imageMobileUrl]);
+      }
       const row = await banners.update({ id: bannerId, actorId: context.actorId ?? null, expectedVersion, data: banner });
       if (!row) throw new ConflictError("Banner siz düzenlerken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({
@@ -147,11 +151,14 @@ export class SetBannerStatusHandler implements Handler<SetBannerStatusCommand, R
     if (!BANNER_STATUSES.includes(status as BannerStatus)) throw new ValidationError("Durum geçersiz.");
     const hedef = status as BannerStatus;
 
-    const saved = await this.unitOfWork.run(async ({ banners, audit }) => {
+    const saved = await this.unitOfWork.run(async ({ banners, media, audit }) => {
       const mevcut = await banners.findForUpdate(bannerId);
       if (!mevcut) throw new NotFoundError("Banner bulunamadı.");
       assertBannerTransition(mevcut.status as BannerStatus, hedef);
-      if (hedef === "published") assertCan(context, YAYIN_IZNI);
+      if (hedef === "published") {
+        assertCan(context, YAYIN_IZNI);
+        await assertPublishableImages({ media }, [mevcut.imageUrl, mevcut.imageMobileUrl]);
+      }
       const row = await banners.setStatus({ id: bannerId, actorId: context.actorId ?? null, expectedVersion, status: hedef });
       if (!row) throw new ConflictError("Banner siz işlem yaparken başkası tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.");
       await audit.record({

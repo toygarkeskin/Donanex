@@ -103,7 +103,17 @@ yetkili kalırdı. İzinler her istekte sunucuda çözülür (Redis'te 5 dk önb
 1. İmza ve süre (jetonun kendisi)
 2. Oturum sürümü — parola değiştiyse eski jetonlar düşer
 3. Hesap durumu — askıya alınmışsa erişim yok
-4. İzin — `policy.can(izin, { storeId })`
+4. İzin alanı (scope) — kullanıcının değil, uygulamanın sınırı (aşağıdaki tablo)
+5. İzin — `policy.can(izin, { storeId })`
+
+| Uç | Gereken izin alanı |
+|---|---|
+| `GET /api/me` | `profile` |
+| `/api/me/…`, `/api/cart`, `/api/orders`, `/api/support`, yorum ve soru yazma | `shop` |
+| `/api/stores/…`, soru yanıtlama | `store:manage` |
+| `/api/admin/…` | `admin` |
+
+Katalog ve giriş uçları izin alanı istemez. `/oauth/userinfo` adı `profile`, e-postayı `email` alanıyla verir.
 
 ## Roller ve izinler
 

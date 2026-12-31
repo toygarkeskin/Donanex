@@ -380,6 +380,8 @@ export interface MediaRepository {
   ): Promise<Row>;
   /** Medyayı kullanan kayıtlar (ürün, marka, mağaza...). */
   usageOf(storageName: string): Promise<Row[]>;
+  /** Bu dosyalardan kaynağı ya da hakkı eksik olanların özgün adları. */
+  findUnpublishable(storageNames: readonly string[]): Promise<string[]>;
   archive(id: string, actorId: string): Promise<Row>;
 }
 

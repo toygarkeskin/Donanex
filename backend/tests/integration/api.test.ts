@@ -359,6 +359,41 @@ test("çoklu kategori seçimi birleşim döndürür", opts, async () => {
   }
 });
 
+/* ------------------------------------------------------- izin alanları (scope) */
+
+test("izin alanı: yalnız kimlik alan uygulama kullanıcı yönetici olsa da başka iş yapamaz", opts, async () => {
+  const dar = new Client(app.base);
+  assert.ok((await dar.signIn(ADMIN_EMAIL, ADMIN_PASSWORD, "openid profile")).ok);
+
+  assert.equal((await dar.get("/api/me")).status, 200);
+  assert.equal((await dar.get("/api/products?pageSize=1")).status, 200, "herkese açık uç etkilenmez");
+  const bilgi = (await dar.get("/oauth/userinfo")).data;
+  assert.ok(bilgi.name);
+  assert.equal(bilgi.email, undefined, "istenmeyen e-posta verilmez");
+
+  const magaza = (await app.pool.query("SELECT id FROM stores LIMIT 1")).rows[0].id;
+  const urun = (await app.pool.query("SELECT id FROM products LIMIT 1")).rows[0].id;
+  const kapali: [string, string, string][] = [
+    ["get", "/api/admin/media", "admin"],
+    ["get", "/api/ADMIN/media", "admin"],
+    ["get", `/api/stores/${magaza}/media`, "store:manage"],
+    ["post", `/api/urunler/${urun}/sorular/${urun}/yanit`, "store:manage"],
+    ["get", "/api/cart", "shop"],
+    ["post", "/api/orders", "shop"],
+    ["get", "/api/me/orders", "shop"],
+    ["get", "/api/me/security", "shop"],
+    ["put", "/api/me/profile", "shop"],
+    ["post", "/api/support/tickets", "shop"],
+    ["post", `/api/urunler/${urun}/sorular`, "shop"]
+  ];
+  for (const [yontem, yol, alan] of kapali) {
+    const yanit = await (yontem === "get" ? dar.get(yol) : yontem === "put" ? dar.put(yol, {}) : dar.post(yol, {}));
+    assert.equal(yanit.status, 403, yol);
+    assert.match(yanit.data.message, new RegExp(`"${alan}" izin alanı`), yol);
+  }
+  assert.equal((await new Client(app.base).get("/api/cart")).status, 200, "misafir sepeti etkilenmez");
+});
+
 /* ------------------------------------------------------- telefon uygulaması */
 
 test("mobil istemci: JSON authorize, e-posta kodu, yenileme jetonu gövdede", opts, async () => {
@@ -405,6 +440,13 @@ test("mobil istemci: JSON authorize, e-posta kodu, yenileme jetonu gövdede", op
   assert.ok(jeton.data.access_token);
   assert.ok(jeton.data.refresh_token, "mobilde yenileme jetonu gövdede döner");
   assert.ok(!telefon.cookies.dnx_rt, "mobilde yenileme çerezi verilmez");
+
+  // Alışveriş alanı uygulamanın kullandığı uçlara yeter; paneller web'de kalır.
+  telefon.accessToken = jeton.data.access_token;
+  for (const yol of ["/api/me", "/api/cart", "/api/me/orders", "/api/me/favorites", "/api/me/security", "/api/me/notifications/unread-count"]) {
+    assert.equal((await telefon.get(yol)).status, 200, yol);
+  }
+  assert.match((await telefon.get("/api/admin/media")).data.message, /"admin" izin alanı/);
 
   const yenile = await new Client(app.base).form("/oauth/token", {
     grant_type: "refresh_token",

@@ -293,7 +293,7 @@ Kayıt: `id, storeId (null=platform), url (/yuklenen/<ad>), originalName, mimeTy
 | En büyük boyut / ölçü | 5 MB · en az 16 px, en çok 6000 px kenar ve 24 milyon piksel |
 | Tür denetimi | Dosya imzasından (PNG/JPEG/WebP); `Content-Type` yalnız kapı. **SVG kabul edilmez** |
 | Dosya adı | Diske yazılan sunucuda üretilir; `originalName` yalnız gösterim, temizlenmiş saklanır |
-| `publishable` | `rightsStatus ≠ unknown` **ve** kaynak notu dolu. Değilse tüketen paneller görseli yayına alamaz |
+| `publishable` | `rightsStatus ≠ unknown` **ve** kaynak notu dolu. Değilse ürün, marka, kategori ya da banner bu görselle yayına alınamaz (400). Zaten yayında olan görsel yeniden sorulmaz |
 | Başka kapsamın kaydı | 404 (varlığı sızdırılmaz); başka mağaza numarası 403 |
 | Hız sınırı | Yükleme 15 dakikada 60 |
 

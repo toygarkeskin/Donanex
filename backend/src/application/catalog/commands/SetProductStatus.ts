@@ -5,6 +5,7 @@ import { NotFoundError } from "../../../domain/shared/errors";
 import { requireUuid, requireEnum } from "../../../domain/shared/guards";
 import { ProductStatus, type ProductStatusKind } from "../../../domain/catalog/Product";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
+import { assertPublishableImages } from "../../media/assertPublishable";
 import type { Cache, Row, UnitOfWork } from "../../shared/contracts";
 
 export class SetProductStatusCommand extends Command {
@@ -46,6 +47,10 @@ export class SetProductStatusHandler implements Handler<SetProductStatusCommand,
     assertCan(context, "catalog:product:write", { storeId });
 
     const result = await this.unitOfWork.run(async (repos) => {
+      const mevcut = await repos.variants.lockProduct(storeId, productId);
+      if (mevcut && status === "active" && mevcut.status !== "active") {
+        await assertPublishableImages(repos, [mevcut.imageUrl, ...((mevcut.galleryUrls as string[] | null) ?? [])]);
+      }
       const updated = await repos.products.setStatus(storeId, productId, status);
       if (!updated) throw new NotFoundError("Ürün bulunamadı.");
       await repos.audit.record({

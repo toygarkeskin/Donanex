@@ -166,8 +166,44 @@ test("çift yükleme yeni kayıt açmaz ve fazladan dosya bırakmaz", opts, asyn
   assert.notEqual(baska.data.media.id, ilk.data.media.id);
 });
 
+const hakli = hdr({ "X-Hak-Durumu": "owned", "X-Kaynak": encodeURIComponent("Kendi çekimimiz") });
+
+test("hakkı belirsiz kütüphane görseli yayına çıkamaz; taslakta durur, yayındaki kayıt bozulmaz", opts, async () => {
+  const yukle = async (uc: string, kim: Client, tohum: number) => (await kim.upload(uc, pngOf(310, 310, tohum), "image/png", hdr())).data.media;
+  const uc = `/api/stores/${ownerStore}/products`;
+  const media = await yukle(`/api/stores/${ownerStore}/media`, owner, 41);
+  const urun = { name: "Hak Denetimi Ürünü", description: "Görsel hakkı denetlenir.", price: "50.00", stock: 1, imageUrl: media.url };
+
+  const engel = await owner.post(uc, { ...urun, status: "active" });
+  assert.equal(engel.status, 400);
+  assert.match(engel.data.message, /kullanım hakkı/);
+  const taslak = await owner.post(uc, { ...urun, status: "draft" });
+  assert.equal(taslak.status, 201, JSON.stringify(taslak.data));
+  const adres = `${uc}/${taslak.data.id ?? taslak.data.product.id}`;
+  assert.equal((await owner.put(adres, { ...urun, status: "active" })).status, 400, "düzenleyerek de yayına çıkmaz");
+  assert.equal((await owner.patch(`${adres}/status`, { status: "active" })).status, 400, "durum değiştirerek de çıkmaz");
+
+  // Kural gelmeden önce yayına çıkmış kayıt düzenlenebilir; yeni hakkı belirsiz görsel eklenemez.
+  await app.pool.query("UPDATE products SET status = 'active' WHERE id = $1", [adres.split("/").pop()]);
+  assert.equal((await owner.put(adres, { ...urun, price: "60.00", status: "active" })).status, 200);
+  const ikinci = await yukle(`/api/stores/${ownerStore}/media`, owner, 42);
+  assert.equal((await owner.put(adres, { ...urun, galleryUrls: [ikinci.url], status: "active" })).status, 400);
+
+  // Hak bilgisi girilince yayına çıkar.
+  await owner.patch(`/api/stores/${ownerStore}/media/${ikinci.id}`, { source: "Kendi çekimimiz", rightsStatus: "owned" });
+  assert.equal((await owner.put(adres, { ...urun, galleryUrls: [ikinci.url], status: "active" })).status, 200);
+
+  const platform = await yukle("/api/admin/media", admin, 43);
+  const kategori = { name: "Hak Denetimi Kategorisi", imageUrl: platform.url };
+  assert.equal((await admin.post("/api/admin/categories", { ...kategori, status: "active" })).status, 400);
+  assert.equal((await admin.post("/api/admin/categories", { ...kategori, status: "hidden" })).status, 201);
+  const marka = { name: "Hak Denetimi Markası", logoUrl: platform.url };
+  assert.equal((await admin.post("/api/admin/brands", { ...marka, status: "active" })).status, 400);
+  assert.equal((await admin.post("/api/admin/brands", { ...marka, status: "hidden" })).status, 201);
+});
+
 test("kullanım yerleri gösterilir; kullanımdaki medya arşivlenemez, boştaki arşivlenir", opts, async () => {
-  const yukleme = await owner.upload(`/api/stores/${ownerStore}/media`, pngOf(256, 256, 12), "image/png", hdr());
+  const yukleme = await owner.upload(`/api/stores/${ownerStore}/media`, pngOf(256, 256, 12), "image/png", hakli);
   assert.equal(yukleme.status, 201, JSON.stringify(yukleme.data));
   const media = yukleme.data.media;
 
