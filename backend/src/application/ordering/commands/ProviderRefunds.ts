@@ -5,7 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from "../../../domain/s
 import { requireText, requireUuid } from "../../../domain/shared/guards";
 import { allocateRefund } from "../../../domain/ordering/RefundAllocation";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
-import type { IdGenerator, PaymentGateway, Row, UnitOfWork } from "../../shared/contracts";
+import type { IdGenerator, PaymentGateway, RefundResult, Row, UnitOfWork } from "../../shared/contracts";
 import type { Logger } from "../../shared/cqrs/logging";
 
 /*
@@ -13,9 +13,9 @@ import type { Logger } from "../../shared/cqrs/logging";
  *
  * Çift iade yok:
  *  - her sağlayıcı çağrısından ÖNCE parça "sent" yazılır ve işlem kaydedilir;
- *  - çağrının sonucu kaydedilemezse parça "sent" kalır; o iade bir daha
- *    otomatik denenmez, "needs_review" olur (yönetici sağlayıcı panelinden
- *    bakar);
+ *  - çağrının sonucu bilinmiyorsa (zaman aşımı, bozuk yanıt) ya da
+ *    kaydedilemezse parça "sent" kalır; o iade bir daha gönderilmez,
+ *    "needs_review" olur (yönetici sağlayıcı panelinden bakar);
  *  - yeniden denemede yalnızca henüz başarılı olmamış tutar gönderilir.
  */
 
@@ -27,6 +27,10 @@ export class ProcessProviderRefundsCommand extends Command {
     this.limit = input?.limit ?? 20;
   }
 }
+
+/** Sonucu bilinmeyen iadede yöneticiye gösterilen açıklama. */
+export const UNKNOWN_RESULT_MESSAGE =
+  "Sağlayıcıdan kesin yanıt alınamadı; iade yapılmış olabilir. Sağlayıcı panelinden kontrol edin: iade yoksa oradan yapın, sonra tamamlandı işaretleyin.";
 
 /** İşlemde bu kadar dakikadan uzun kalan iade yarıda kalmış sayılır. */
 export const STALE_PROCESSING_MINUTES = 10;
@@ -82,10 +86,19 @@ export class ProcessProviderRefundsHandler implements Handler<ProcessProviderRef
 
     // 2) Sağlayıcıya parça parça gönder; her sonucu ayrı kaydet.
     let hataMesaji: string | null = null;
+    let belirsiz = false;
     for (const p of parcalar) {
-      const cevap = await this.paymentGateway
-        .refund({ providerTransactionId: p.providerTransactionId, priceCents: p.priceCents, conversationId: p.id })
-        .catch((e: unknown) => ({ ok: false, reference: null, errorMessage: e instanceof Error ? e.message : String(e) }));
+      let cevap: RefundResult;
+      try {
+        cevap = await this.paymentGateway.refund({ providerTransactionId: p.providerTransactionId, priceCents: p.priceCents, conversationId: p.id });
+      } catch (e) {
+        // Yalnızca sağlayıcıya hiç ulaşmadığı kesin olan istek "başarısız" sayılır.
+        if (!(e instanceof ConflictError && e.details?.notSent === true)) {
+          belirsiz = true;
+          continue;
+        }
+        cevap = { ok: false, reference: null, errorMessage: e.message };
+      }
       await this.unitOfWork.run((repos) =>
         repos.providerRefunds.finishPart(p.id, {
           status: cevap.ok ? "succeeded" : "failed",
@@ -94,6 +107,12 @@ export class ProcessProviderRefundsHandler implements Handler<ProcessProviderRef
         })
       );
       if (!cevap.ok) hataMesaji = cevap.errorMessage ?? "Sağlayıcı iadeyi reddetti.";
+    }
+
+    if (belirsiz) {
+      await this.unitOfWork.run((repos) => repos.providerRefunds.setStatus(refundId, "needs_review", { error: UNKNOWN_RESULT_MESSAGE }));
+      this.logger.warn("Sağlayıcı iadesinin sonucu bilinmiyor, incelemeye düştü", { RefundId: refundId });
+      return "needsReview";
     }
 
     await this.unitOfWork.run((repos) =>

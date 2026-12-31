@@ -61,6 +61,8 @@ export function iyzicoWebhookSignature(secretKey: string, p: Row): string {
 
 /** Bu kadar art arda erişim hatasından sonra, süre dolana dek sağlayıcıya gidilmez. */
 const KESICI_ESIGI = 5;
+/** Bu hatalarda bağlantı hiç kurulmamıştır: istek sağlayıcıya ulaşmadı. */
+const BAGLANTI_KURULMADI = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
 const KESICI_SURESI_MS = 30_000;
 
 export class IyzicoGateway implements PaymentGateway {
@@ -89,9 +91,11 @@ export class IyzicoGateway implements PaymentGateway {
         body,
         signal: AbortSignal.timeout(this.config.timeoutMs ?? 15_000)
       });
-    } catch {
+    } catch (hata) {
       throw new ConflictError("Ödeme sağlayıcısına şu an ulaşılamıyor. Biraz sonra yeniden deneyin.", {
-        reason: "provider_unavailable"
+        reason: "provider_unavailable",
+        // Bağlantı hiç kurulmadıysa sağlayıcı isteği görmedi; zaman aşımında görmüş olabilir.
+        notSent: BAGLANTI_KURULMADI.has(String((hata as { cause?: { code?: unknown } } | null)?.cause?.code))
       });
     }
     const veri = (await yanit.json().catch(() => null)) as Row | null;
@@ -201,7 +205,11 @@ export class IyzicoGateway implements PaymentGateway {
       price: tutar(r.priceCents),
       currency: "TRY"
     });
-    if (veri.status !== "success") {
+    // Yalnızca açık "failure" kesin rettir; başka her yanıtta para çıkmış olabilir.
+    if (veri.status !== "success" && veri.status !== "failure") {
+      throw new ConflictError("Ödeme sağlayıcısından belirsiz yanıt geldi.", { reason: "provider_unavailable" });
+    }
+    if (veri.status === "failure") {
       return { ok: false, reference: null, errorMessage: String(veri.errorMessage ?? "Sağlayıcı iadeyi reddetti.") };
     }
     return {
