@@ -48,9 +48,10 @@ Worker 5 dakikada bir bekleyenleri iletir (`POST /payment/refund`, kalem işlem 
 - Tutar, iadenin ilgili olduğu kalemlere dağıtılır: iade talebinde talebin ürünleri, garantide talebin
   ürünü, iptal ve elle iadede paketin tüm kalemleri. Bir kaleme ödenenden fazlası gönderilmez. Yer yetmezse
   iade gönderilmez, incelemeye düşer.
-- **Çift iade yok:** her çağrıdan önce parça `sent` olarak kaydedilir. Sonucu kaydedilemeyen çağrı
-  otomatik tekrarlanmaz; iade 10 dakika sonra `needs_review` olur.
-- Sağlayıcı reddederse iade `failed` olur; yönetici yeniden dener (yalnızca kalan tutar gönderilir).
+- **Çift iade yok:** her çağrıdan önce parça `sent` olarak kaydedilir. Sonucu bilinmeyen çağrı
+  (zaman aşımı, bozuk ya da belirsiz yanıt) yeniden gönderilmez ve iade hemen `needs_review` olur; işlem yarıda
+  kesildiyse 10 dakika sonra. Panelde iade yoksa yönetici iadeyi oradan yapıp "tamamlandı" işaretler.
+- Sağlayıcı açıkça reddederse ya da bağlantı hiç kurulamadıysa iade `failed` olur; yönetici yeniden dener (yalnızca kalan tutar gönderilir).
 
 Yönetim → **Sağlayıcı iadeleri**: başarısız olanı yeniden deneme; incelemedekini sağlayıcı panelinden
 kontrol edip notla "tamamlandı" işaretleme. Mutabakat raporu iletilemeyen iadeleri

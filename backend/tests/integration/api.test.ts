@@ -4967,6 +4967,29 @@ test("iyzico iade: ödenmiş paketin iptali sağlayıcıya iletilir; çift iade 
     );
     assert.equal(await durum(r3), "succeeded");
 
+    /* --- 3b) Sağlayıcı iadeyi yaptı ama yanıt kayboldu: yeniden gönderilemez, para bir kez çıkar --- */
+    const s5 = await odenmisSiparis();
+    const paket = (await app.pool.query("SELECT id, store_id FROM order_packages WHERE order_id = $1", [s5.orderId])).rows[0];
+    for (const status of ["preparing", "shipped", "delivered"]) {
+      assert.equal((await admin.patch(`/api/stores/${paket.store_id}/orders/${s5.orderNumber}/status`, { status })).status, 200);
+    }
+    // Kısmi iade: ödenenin yarısı. Tam iadede ikinci isteği sağlayıcı zaten reddederdi.
+    const talep = await musteri.post("/api/me/returns", { packageId: paket.id, reason: "defective", items: [{ productId: urun.id, quantity: 1 }] });
+    assert.equal(talep.status, 201, JSON.stringify(talep.data));
+    const talepYolu = `/api/stores/${paket.store_id}/returns/${talep.data.reference}`;
+    assert.equal((await admin.post(`${talepYolu}/decision`, { decision: "approve" })).status, 200);
+    assert.equal((await admin.post(`${talepYolu}/complete`, { items: [{ productId: urun.id, condition: "damaged" }] })).status, 200);
+    const r5 = (await app.pool.query("SELECT id FROM refunds WHERE order_id = $1", [s5.orderId])).rows[0].id as string;
+    sahte.iadeYanitiKaybolsun(true);
+    await isle();
+    sahte.iadeYanitiKaybolsun(false);
+    assert.equal(await durum(r5), "needs_review");
+    assert.equal(sahte.iadeEdilen(s5.tx), 15000);
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r5}/retry`, {})).status, 409);
+    await isle();
+    assert.equal(sahte.iadeEdilen(s5.tx), 15000, "para ikinci kez çıkmaz");
+    assert.equal((await admin.post(`/api/admin/provider-refunds/${r5}/resolve`, { note: "Panelde iade görüldü." })).status, 200);
+
     /* --- 4) Benzetimle ödenmiş siparişin iadesi sağlayıcıya iletilmez --- */
     const iletilen = await app.pool.query(
       `SELECT COUNT(*)::int AS n FROM provider_refunds pr JOIN refunds r ON r.id = pr.refund_id

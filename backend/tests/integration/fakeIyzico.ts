@@ -38,6 +38,7 @@ export async function startFakeIyzico() {
   const iadeEdilen = new Map<string, number>();
   const iadeler: { paymentTransactionId: string; price: string }[] = [];
   let iadeReddet = false;
+  let iadeYanitiKayip = false;
   /** Pazaryeri: kayıtlı alt üye işyerleri ve onaylanan işlemler. */
   const altUyeler = new Map<string, Row>();
   const onaylar: string[] = [];
@@ -143,6 +144,10 @@ export async function startFakeIyzico() {
         if (yeni > islemler.get(tx)!) return yaz(200, { status: "failure", errorMessage: "iade tutarı ödenen tutarı aşıyor" });
         iadeEdilen.set(tx, yeni);
         iadeler.push({ paymentTransactionId: tx, price: String(body.price) });
+        if (iadeYanitiKayip) {
+          res.writeHead(504, { "Content-Type": "text/html" });
+          return res.end("<html>Gateway Timeout</html>");
+        }
         return yaz(200, { status: "success", paymentTransactionId: tx, price: body.price, refundHostReference: `IADE-${iadeler.length}` });
       }
 
@@ -202,6 +207,10 @@ export async function startFakeIyzico() {
     /** İşlem numarasına bugüne dek iade edilen kuruş. */
     iadeEdilen(tx: string) {
       return iadeEdilen.get(tx) ?? 0;
+    },
+    /** Sağlayıcı iadeyi yapar ama yanıtı bize ulaşmaz. */
+    iadeYanitiKaybolsun(deger: boolean) {
+      iadeYanitiKayip = deger;
     },
     iadeleriReddet(deger: boolean) {
       iadeReddet = deger;
