@@ -8,6 +8,9 @@
  * yeniden kurulur. Bu yüzden yalnızca --onayla verildiğinde çalışır; yanlışlıkla
  * çalıştırılıp çalışan sistemi geri sarmasın.
  *
+ * Silme ve yükleme TEK işlemdir: yarıda hata çıkarsa, bağlantı koparsa ya da
+ * yedek eksikse hiçbir şey değişmez, eski veri olduğu gibi kalır.
+ *
  * --deneme ile AYRI bir veritabanına yükler ve sonra siler. Yedeğin gerçekten
  * geri yüklenebildiğini, canlı veriye dokunmadan kanıtlamanın yolu budur:
  * denenmemiş yedek, yedek sayılmaz.
@@ -64,6 +67,29 @@ function enYeniYedek() {
   return liste.length ? path.join(HEDEF, liste[0]) : null;
 }
 
+/** pg_dump çıktısının son satırı; yoksa döküm yarıda kesilmiştir. */
+const DOKUM_SONU = "-- PostgreSQL database dump complete";
+
+/** Yedeği açar; bozuk ya da eksikse veritabanına dokunmadan hata verir. */
+function dokumuAc(ham) {
+  let sql;
+  try {
+    sql = zlib.gunzipSync(ham).toString("utf8");
+  } catch (e) {
+    throw new Error(`Yedek açılamadı (bozuk dosya): ${e.message}`);
+  }
+  if (!sql.includes(DOKUM_SONU)) throw new Error("Yedek eksik: döküm yarıda kesilmiş.");
+  return sql;
+}
+
+/**
+ * COMMIT açıkça en sonda: girdi yarıda kesilirse psql COMMIT'e hiç ulaşmaz ve
+ * Postgres geri alır. (psql -1 kesilen girdiyi başarı sayıp kaydederdi.)
+ */
+function geriYuklemeSql(sql) {
+  return `BEGIN;\nSET LOCAL lock_timeout = '30s';\nDROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n${sql}\nCOMMIT;\n`;
+}
+
 function main() {
   const deneme = process.argv.includes("--deneme");
   const onayli = process.argv.includes("--onayla");
@@ -94,7 +120,12 @@ function main() {
       hata(`Yedek çözülemedi (yanlış anahtar ya da bozuk dosya): ${e.message}`);
     }
   }
-  const sql = zlib.gunzipSync(ham).toString("utf8");
+  let sql;
+  try {
+    sql = dokumuAc(ham);
+  } catch (e) {
+    hata(e.message);
+  }
   console.log(`Yedek: ${path.relative(KOK, yedek)} (${(sql.length / 1024 / 1024).toFixed(2)} MB açılmış)`);
 
   if (deneme) {
@@ -122,9 +153,11 @@ function main() {
     return;
   }
 
-  // Gerçek geri yükleme: şema düşürülür, yedek olduğu gibi yüklenir.
-  const yukle = psql('"$POSTGRES_DB"', `DROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n${sql}`);
-  if (yukle.status !== 0) hata(`Geri yükleme başarısız:\n${yukle.stderr}`);
+  // Gerçek geri yükleme: şema düşürülür, yedek olduğu gibi yüklenir (tek işlem).
+  const yukle = psql('"$POSTGRES_DB"', geriYuklemeSql(sql));
+  if (yukle.status !== 0) {
+    hata(`Geri yükleme başarısız; işlem geri alındı, veritabanı eski hâlinde:\n${yukle.stderr}`);
+  }
 
   console.log("Geri yüklendi.");
   console.log("Görseller ayrı bir dosyada. Şifreliyse önce çözün, sonra açın:");
@@ -132,4 +165,5 @@ function main() {
   console.log("  docker compose exec -T api sh -c 'tar -xz -C /app/var' < yedekler/<dosya>-gorseller.tar.gz");
 }
 
-main();
+if (require.main === module) main();
+module.exports = { dokumuAc, geriYuklemeSql };

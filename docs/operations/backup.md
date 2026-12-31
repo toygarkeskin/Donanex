@@ -74,7 +74,8 @@ uzantı) bu test düşer ve değişiklik birleşmeden önce görülür.
 
 **Bu işlem veri siler:** hedef veritabanının şeması düşürülür ve yedekteki
 hâliyle yeniden kurulur. Yedekten sonra girilen her şey gider. Bu yüzden
-`--onayla` olmadan çalışmaz:
+`--onayla` olmadan çalışmaz. Silme ve yükleme tek işlemdir: hata çıkarsa ya da bağlantı koparsa eski veri olduğu gibi
+kalır; bozuk veya yarım yedek veritabanına dokunmadan reddedilir (`scripts/yedek-geri-yukle.test.js`).
 
 ```bash
 node scripts/yedek-geri-yukle.js yedekler/donanex-2026-11-08T21-13-15.sql.gz.enc --onayla
