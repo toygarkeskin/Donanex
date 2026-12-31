@@ -203,14 +203,14 @@ const routes = [
     children: [
       { path: "", name: "admin-dashboard", component: () => import("../views/admin/DashboardView.vue") },
       { path: "magazalar", name: "admin-stores", component: () => import("../views/admin/StoresView.vue") },
-      { path: "markalar", name: "admin-brands", component: () => import("../views/admin/BrandsView.vue") },
+      { path: "markalar", name: "admin-brands", meta: { icerik: true }, component: () => import("../views/admin/BrandsView.vue") },
       { path: "kategoriler", name: "admin-categories", component: () => import("../views/admin/CategoriesView.vue") },
-      { path: "sayfalar", name: "admin-pages", component: () => import("../views/admin/PagesView.vue") },
-      { path: "menu", name: "admin-header-menu", component: () => import("../views/admin/HeaderMenuView.vue") },
-      { path: "footer", name: "admin-site-settings", component: () => import("../views/admin/SiteSettingsView.vue") },
+      { path: "sayfalar", name: "admin-pages", meta: { icerik: true }, component: () => import("../views/admin/PagesView.vue") },
+      { path: "menu", name: "admin-header-menu", meta: { icerik: true }, component: () => import("../views/admin/HeaderMenuView.vue") },
+      { path: "footer", name: "admin-site-settings", meta: { icerik: true }, component: () => import("../views/admin/SiteSettingsView.vue") },
       { path: "bakim", name: "admin-maintenance", component: () => import("../views/admin/MaintenanceView.vue") },
       { path: "yilbasi", name: "admin-new-year", component: () => import("../views/admin/NewYearView.vue") },
-      { path: "bannerlar", name: "admin-banners", component: () => import("../views/admin/BannersView.vue") },
+      { path: "bannerlar", name: "admin-banners", meta: { icerik: true }, component: () => import("../views/admin/BannersView.vue") },
       { path: "kullanicilar", name: "admin-users", component: () => import("../views/admin/UsersView.vue") },
       { path: "siparisler", name: "admin-orders", component: () => import("../views/admin/OrdersView.vue") },
       {
@@ -226,9 +226,9 @@ const routes = [
       { path: "mutabakat", name: "admin-reconciliation", component: () => import("../views/admin/ReconciliationView.vue") },
       { path: "sistem", name: "admin-system", component: () => import("../views/admin/SystemView.vue") },
       { path: "yorumlar", name: "admin-reviews", component: () => import("../views/admin/ReviewsView.vue") },
-      { path: "medya", name: "admin-media", component: () => import("../views/admin/MediaView.vue") },
-      { path: "hesap-ayarlari", name: "admin-account-settings", component: () => import("../views/account/SettingsView.vue") },
-      { path: "hesap-guvenligi", name: "admin-account-security", component: () => import("../views/account/SecurityView.vue") }
+      { path: "medya", name: "admin-media", meta: { icerik: true }, component: () => import("../views/admin/MediaView.vue") },
+      { path: "hesap-ayarlari", name: "admin-account-settings", meta: { icerik: true }, component: () => import("../views/account/SettingsView.vue") },
+      { path: "hesap-guvenligi", name: "admin-account-security", meta: { icerik: true }, component: () => import("../views/account/SecurityView.vue") }
     ]
   },
 
@@ -382,8 +382,9 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && !auth.isSignedIn) {
     return { name: "sign-in", query: { donus: to.fullPath } };
   }
-  if (to.meta.adminOnly && !auth.isSystemAdmin) {
-    return { name: "home" };
+  // İçerik editörü panelin yalnız içerik sayfalarını açar; ötekiler ilk içerik sayfasına döner.
+  if (to.meta.adminOnly && !auth.isSystemAdmin && !(auth.isContentEditor && to.meta.icerik)) {
+    return { name: auth.adminHome ?? "home" };
   }
   if (to.meta.panel === "store" && !auth.isSystemAdmin && !auth.hasStorePanel) {
     return { name: "account-store-application" };

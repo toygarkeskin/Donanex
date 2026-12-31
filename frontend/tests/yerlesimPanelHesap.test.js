@@ -17,6 +17,7 @@ import AcilisEkrani from "../src/components/AcilisEkrani.vue";
 import BrandLogo from "../src/components/BrandLogo.vue";
 import StoresView from "../src/views/shop/StoresView.vue";
 import { useAuthStore } from "../src/stores/auth";
+import { router } from "../src/router/index.js";
 import { ac, yanitla, temizle } from "./destek.js";
 
 // Bağlantının hedefini okunur kılan sap: { name, params } data-to özniteliğine yazılır.
@@ -101,6 +102,21 @@ describe("Panel yerleşimi", () => {
     expect(menuBaglantisi(w, "Destek").text()).toMatch(/Destek\s*99\+/);
     expect(w.findComponent({ name: "BildirimZili" }).props("kutu")).toBe("admin");
     expect(hedef(menuBaglantisi(w, "Hesap güvenliği"))).toEqual({ name: "admin-account-security" });
+  });
+
+  it("içerik editörü menüde yalnız içerik sayfalarını görür; yönetici özeti ve bildirimi istenmez", async () => {
+    const { w, rota, yonlendirici } = await panel({ kullanici: { ...SAHIP, roles: ["CONTENT_EDITOR"], stores: [] }, storeSlug: null });
+    yonlendirici.resolve.mockImplementation((hedefRota) => router.resolve(hedefRota)); // menü gerçek rota işaretlerine bakar
+    rota.path = rota.fullPath = "/yonetim/bannerlar";
+    await flushPromises();
+    const adlar = menu(w).findAll("a").map((a) => hedef(a).name);
+    expect(adlar).toEqual([
+      "admin-brands", "admin-media", "admin-pages", "admin-banners", "admin-header-menu", "admin-site-settings",
+      "admin-account-settings", "admin-account-security"
+    ]);
+    expect(api.get).not.toHaveBeenCalledWith("/admin/dashboard");
+    expect(w.findComponent({ name: "BildirimZili" }).exists()).toBe(false);
+    expect(w.text()).toContain("İçerik editörü");
   });
 
   it("yönetim özeti alınamazsa rozet çıkmaz, menü yine çalışır", async () => {

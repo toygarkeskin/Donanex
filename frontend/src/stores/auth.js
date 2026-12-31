@@ -21,6 +21,15 @@ export const useAuthStore = defineStore("auth", {
     isSignedIn: (state) => Boolean(state.user),
     isSystemAdmin: (state) => state.user?.isSystemAdmin === true,
     roles: (state) => state.user?.roles ?? [],
+    /** Vitrin içeriğini hazırlayan rol: yönetim panelinin yalnız içerik sayfalarını açar. */
+    isContentEditor: (state) => state.user?.isSystemAdmin !== true && (state.user?.roles ?? []).includes("CONTENT_EDITOR"),
+    /** İçeriği yayına alma (content:publish) yalnız sistem yöneticisindedir; sunucu ayrıca denetler. */
+    canPublish: (state) => state.user?.isSystemAdmin === true,
+    /** Kişinin yönetim panelinde açılacak ilk sayfası; paneli yoksa null. */
+    adminHome() {
+      if (this.isSystemAdmin) return "admin-dashboard";
+      return this.isContentEditor ? "admin-banners" : null;
+    },
     /** Kişinin yetkili olduğu mağazalar; panel menüsü buna göre kurulur. */
     stores: (state) => state.user?.stores ?? [],
     hasStorePanel: (state) => (state.user?.stores ?? []).length > 0,

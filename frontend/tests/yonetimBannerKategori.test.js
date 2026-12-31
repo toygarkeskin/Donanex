@@ -66,6 +66,11 @@ describe("Yönetici: bannerlar — durum ve yetki", () => {
     expect(durdu.w.findAll("li button").map((b) => b.text())).toEqual(["Arşivle", "Düzenle"]);
   });
 
+  it("içerik editörü yayındaki bannerı duraklatır ama düzenleyemez", async () => {
+    const { w } = await bannerlar([BANNER({ status: "published" })], EDITOR);
+    expect(w.findAll("li button").map((b) => b.text())).toEqual(["Duraklat", "Arşivle"]);
+  });
+
   it("yayındaki banner zaman penceresi dışındaysa bunu söyler", async () => {
     const dis = await bannerlar([BANNER({ status: "published", live: false })]);
     expect(dis.w.text()).toContain("vitrinde değil");

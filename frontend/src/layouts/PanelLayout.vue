@@ -40,7 +40,7 @@ watch(dar, (deger) => {
 /* Yönetim menüsündeki sayılar: bekleyen mağaza başvurusu ve açık destek talebi. */
 const sayilar = ref({});
 async function sayilariYukle() {
-  if (!isAdminPanel.value) return;
+  if (!isAdminPanel.value || !auth.isSystemAdmin) return;
   const ozet = await api.get("/admin/dashboard").catch(() => null);
   if (ozet) sayilar.value = { "admin-stores": ozet.pendingStores, "admin-tickets": ozet.openTickets };
 }
@@ -127,7 +127,11 @@ const storeLinks = computed(() => {
   ];
 });
 
-const links = computed(() => (isAdminPanel.value ? adminLinks : storeLinks.value));
+/* İçerik editörü yalnız açabildiği sayfaları görür; ölçüt rota kaydındaki "icerik" işaretidir. */
+const yonetimLinks = computed(() =>
+  auth.isContentEditor ? adminLinks.filter((l) => router.resolve({ name: l.name }).meta.icerik) : adminLinks
+);
+const links = computed(() => (isAdminPanel.value ? yonetimLinks.value : storeLinks.value));
 
 /*
  * Kişisel hesap bağlantıları: her panelde aynı, panelin İÇİNDE açılıyor.
@@ -162,7 +166,7 @@ const title = computed(() => (isAdminPanel.value ? "Yönetim Paneli" : activeSto
  * kutu yok ve zil çizilmiyor.
  */
 const bildirimKutusu = computed(() => {
-  if (isAdminPanel.value) return "admin";
+  if (isAdminPanel.value) return auth.isSystemAdmin ? "admin" : null;
   return storeId.value ? `store:${storeId.value}` : null;
 });
 
@@ -209,7 +213,9 @@ provide("panelBolumu", computed(() => konum.value?.grup ?? ""));
 /* Telefonda başparmakla erişilen dört sayfa; gerisi menüde. */
 const hizliAdlar = computed(() =>
   isAdminPanel.value
-    ? ["admin-dashboard", "admin-orders", "admin-stores", "admin-tickets"]
+    ? auth.isContentEditor
+      ? ["admin-banners", "admin-pages", "admin-brands", "admin-media"]
+      : ["admin-dashboard", "admin-orders", "admin-stores", "admin-tickets"]
     : ["store-dashboard", "store-orders", "store-products", "store-tickets"]
 );
 const hizliBaglantilar = computed(() => hizliAdlar.value.map((ad) => links.value.find((l) => l.name === ad)).filter(Boolean));
@@ -315,8 +321,8 @@ async function signOut() {
 
       <div class="shrink-0 space-y-1 border-t border-ink-200 p-3">
         <RouterLink
-          v-if="auth.isSystemAdmin && !isAdminPanel"
-          :to="{ name: 'admin-dashboard' }"
+          v-if="auth.adminHome && !isAdminPanel"
+          :to="{ name: auth.adminHome }"
           class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-600 hover:bg-ink-100"
           :class="dar ? 'lg:justify-center lg:px-0' : ''"
           title="Yönetim paneline geç"
@@ -409,7 +415,7 @@ async function signOut() {
               </span>
               <span class="hidden min-w-0 max-w-40 text-left xl:block">
                 <span class="block truncate text-sm font-bold leading-tight text-ink-900">{{ auth.displayName }}</span>
-                <span class="block truncate text-xs text-ink-500">{{ isAdminPanel ? "Sistem yöneticisi" : title }}</span>
+                <span class="block truncate text-xs text-ink-500">{{ isAdminPanel ? (auth.isContentEditor ? "İçerik editörü" : "Sistem yöneticisi") : title }}</span>
               </span>
               <AppIcon name="asagi" :size="16" class="text-ink-500" />
             </button>

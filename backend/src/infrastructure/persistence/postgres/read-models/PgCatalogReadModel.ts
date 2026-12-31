@@ -187,9 +187,10 @@ export class PgCatalogReadModel implements CatalogReadModel {
        * boşalıyor — elle bakımı olan ayrı bir görsel alanı değil.
        */
       `SELECT c.id, c.slug, c.name, c.description, c.seo_title AS "seoTitle", c.seo_description AS "seoDescription",
-              COUNT(p.id)::int AS "productCount",
+              -- Sayım ve görsel yalnız vitrinde görünen ürünlerden: askıdaki mağazanınki girmez.
+              COUNT(p.id) FILTER (WHERE s.id IS NOT NULL)::int AS "productCount",
               COALESCE(c.image_url, (ARRAY_AGG(p.image_url ORDER BY p.created_at DESC)
-                 FILTER (WHERE p.image_url IS NOT NULL))[1]) AS "imageUrl"
+                 FILTER (WHERE p.image_url IS NOT NULL AND s.id IS NOT NULL))[1]) AS "imageUrl"
        FROM categories c
        LEFT JOIN products p ON p.category_id = c.id AND p.status = 'active'
        LEFT JOIN stores s ON s.id = p.store_id AND s.status = 'active'

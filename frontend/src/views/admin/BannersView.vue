@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { api } from "../../lib/api";
 import { useToastStore } from "../../stores/toast";
 import { useAuthStore } from "../../stores/auth";
@@ -19,9 +19,8 @@ import FormField from "../../components/FormField.vue";
  */
 const toast = useToastStore();
 const auth = useAuthStore();
-// Yayına alma ayrı yetkidir (content:publish); şimdilik yalnız sistem yöneticisinde. Sunucu zaten denetler, burada yalnız düğme gizlenir.
-const yayinlayabilir = computed(() => auth.roles.includes("SYSTEM_ADMIN"));
-const adimlar = (durum) => ADIMLAR[durum].filter(([hedef]) => hedef !== "published" || yayinlayabilir.value);
+// Yayına alma ve yayındakini değiştirme ayrı yetkidir (content:publish). Sunucu zaten denetler, burada yalnız düğme gizlenir.
+const adimlar = (durum) => ADIMLAR[durum].filter(([hedef]) => hedef !== "published" || auth.canPublish);
 const items = ref([]);
 const loading = ref(true);
 const yuklemeHatasi = ref("");
@@ -300,7 +299,7 @@ onMounted(load);
         </div>
         <div class="flex flex-wrap gap-2">
           <button v-for="[hedef, etiket] in adimlar(b.status)" :key="hedef" type="button" class="btn-secondary" @click="durumDegistir(b, hedef)">{{ etiket }}</button>
-          <button v-if="b.status !== 'archived'" type="button" class="btn-ghost" @click="duzenle(b)">Düzenle</button>
+          <button v-if="b.status !== 'archived' && (b.status !== 'published' || auth.canPublish)" type="button" class="btn-ghost" @click="duzenle(b)">Düzenle</button>
         </div>
       </li>
     </ul>

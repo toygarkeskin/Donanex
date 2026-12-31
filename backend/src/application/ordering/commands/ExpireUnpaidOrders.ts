@@ -4,6 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { OrderStatus, PackageStatus } from "../../../domain/ordering/OrderStatus";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { changePackageStatus } from "../services/releaseStock";
+import { setOrderStatus } from "../services/setOrderStatus";
 import type { Cache, Clock, UnitOfWork } from "../../shared/contracts";
 
 const BATCH_SIZE = 100;
@@ -50,7 +51,7 @@ export class ExpireUnpaidOrdersHandler implements Handler<ExpireUnpaidOrdersComm
         for (const pkg of packages) {
           await changePackageStatus(repos, { order, pkg, status: PackageStatus.CANCELLED });
         }
-        await repos.orders.setStatus(order.id, OrderStatus.CANCELLED);
+        await setOrderStatus(repos, order, OrderStatus.CANCELLED);
 
         // İptali müşteri yapmadı; nedeniyle birlikte haber verilir. `packages` bilerek yok:
         // ödenmemiş sipariş mağazaya hiç bildirilmedi, iptali de bildirilmez.

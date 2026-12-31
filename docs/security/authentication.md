@@ -114,7 +114,7 @@ Beş sistem rolü vardır. Roller silinemez; yeni rol eklenebilir.
 | `SYSTEM_ADMIN` | sistem geneli | Her şey |
 | `STORE_OWNER` | **mağazaya bağlı** | Kendi mağazasının ürünleri, siparişleri, çalışanları, ayarları |
 | `STORE_STAFF` | **mağazaya bağlı** | Ürün ve sipariş işler; mağaza ayarına ve çalışanlara dokunamaz |
-| `CONTENT_EDITOR` | sistem geneli | Vitrin içeriği hazırlar; banner'ı yayına alamaz |
+| `CONTENT_EDITOR` | sistem geneli | Yönetim panelinin yalnız içerik sayfalarını (marka, medya, sayfa, banner, üst menü, footer) açar; taslak hazırlar, yayına alamaz |
 | `CUSTOMER` | sistem geneli | Yönetim izni yok; kendi verisine sahiplik üzerinden erişir |
 
 Rol ataması `user_roles` tablosundadır ve `store_id` taşıyabilir. Mağazaya bağlı bir atama

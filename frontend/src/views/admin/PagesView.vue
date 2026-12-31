@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { api } from "../../lib/api";
+import { useAuthStore } from "../../stores/auth";
 import { useToastStore } from "../../stores/toast";
 import { BILGI_SAYFALARI } from "../../content/bilgiSayfalari";
 import { bolumleriMetneCevir } from "../../lib/sayfaMetni";
@@ -19,6 +20,7 @@ import AlertBox from "../../components/AlertBox.vue";
  * yeni sürüm olarak kaydedilebilir.
  */
 const toast = useToastStore();
+const auth = useAuthStore();
 const items = ref([]);
 const loading = ref(true);
 const yuklemeHatasi = ref("");
@@ -26,6 +28,8 @@ const saving = ref(false);
 const editing = ref(null); // null = liste; { slug }
 const gecmis = ref([]);
 const form = reactive({ title: "", description: "", body: "", status: "draft", version: 0 });
+/** Yayındaki kaydı değiştirmek yayın yetkisi ister; editör görür ama kaydedemez. */
+const kilitli = computed(() => !auth.canPublish && form.status === "published");
 // SSS: soru-cevap listesi olarak düzenlenir (kayıtta sayfa metnine çevrilir). Liste biçimine uymayan metin ham düzenlenir.
 const sssListe = ref(null);
 
@@ -219,13 +223,16 @@ onMounted(load);
         label="Durum"
         :hint="editing.ozel ? 'Taslaktaki ek sayfa vitrinde, site haritasında ve sayfa listesinde görünmez.' : 'Taslakta vitrin koddaki varsayılan metni göstermeye devam eder.'"
       >
-        <select id="sy-durum" v-model="form.status" class="field">
+        <select id="sy-durum" v-model="form.status" class="field" :disabled="!auth.canPublish">
           <option value="draft">Taslak</option>
           <option value="published">Yayında</option>
         </select>
+        <p v-if="!auth.canPublish" class="mt-1 text-xs text-ink-500">
+          {{ kilitli ? "Yayındaki içeriği yalnızca sistem yöneticisi değiştirebilir." : "Taslak kaydedersiniz; yayına sistem yöneticisi alır." }}
+        </p>
       </FormField>
       <div class="tam flex gap-2">
-        <button type="submit" class="btn-primary" :disabled="saving">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
+        <button type="submit" class="btn-primary" :disabled="saving || kilitli">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</button>
         <button type="button" class="btn-secondary" @click="editing = null">Vazgeç</button>
       </div>
 

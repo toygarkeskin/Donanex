@@ -1237,6 +1237,31 @@ test("satılmış ürün silinmez, arşivlenir", opts, async () => {
   const deleted = await owner.delete(`/api/stores/${storeId}/products/${created.data.id}`);
   assert.equal(deleted.data.archived, true, "sipariş geçmişi korunur");
   assert.equal((await anon.get("/api/products?q=Satılmış Ürün")).data.total, 0, "arşivli ürün vitrinde yok");
+  const denetim = await app.pool.query("SELECT actor_user_id FROM audit_log WHERE action = 'product.archived' AND resource_id = $1", [created.data.id]);
+  assert.equal(denetim.rows.length, 1, "silme isteğiyle arşivleme işlem kaydına düşer");
+  assert.ok(denetim.rows[0].actor_user_id, "yapan kişi kayıtlı");
+});
+
+test("vitrin kategori sayısı askıdaki mağazanın ürünlerini saymaz", opts, async () => {
+  const admin = new Client(app.base);
+  assert.ok((await admin.signIn(ADMIN_EMAIL, ADMIN_PASSWORD)).ok);
+  const { rows } = await app.pool.query(
+    `SELECT p.store_id, p.category_id, COUNT(*)::int AS n FROM products p
+     JOIN stores s ON s.id = p.store_id AND s.status = 'active' JOIN categories c ON c.id = p.category_id AND c.status = 'active'
+     WHERE p.status = 'active' GROUP BY 1, 2 ORDER BY n DESC LIMIT 1`
+  );
+  const { store_id: magaza, category_id: kategori, n } = rows[0];
+  const sayi = async () => (await anon.get("/api/categories")).data.items.find((k: Row) => k.id === kategori).productCount as number;
+  const durum = async (status: string) =>
+    assert.equal((await admin.request("PATCH", `/api/admin/stores/${magaza}/status`, { status, reason: "Sayım testi" })).status, 200, status);
+  const once = await sayi();
+  await durum("suspended");
+  try {
+    assert.equal(await sayi(), once - n);
+  } finally {
+    await durum("active");
+  }
+  assert.equal(await sayi(), once);
 });
 
 test("CSV toplu içe aktarma hep ya da hiç çalışır", opts, async () => {

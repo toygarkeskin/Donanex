@@ -23,6 +23,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 - Docker imajları derlenirken sistem paketleri güncellenir; çalışırken kullanılmayan npm imajlardan çıkarıldı.
 
 ### Düzeltildi
+- İçerik editörü yönetim panelinin içerik sayfalarını açabilir; önceden panele hiç giremiyordu. Yayına alma ve yayındakini değiştirme yöneticide kalır.
+- Silinmek istenince arşivlenen ürün ve arşivlenen görsel işlem kaydına yazılır.
+- Vitrindeki kategori sayısı ve görseli askıdaki mağazaların ürünlerini saymaz.
+- Sipariş durumu yalnızca izin verilen sıraya göre değişir; kapanmış sipariş "ödendi" yapılamaz.
 - Ödenmiş ya da iptal edilmiş siparişe gelen ikinci ödeme otomatik ve tamamen iade edilir (göç 053); önceden yalnızca raporda görünüyordu.
 - iyzico incelemesindeki sipariş stoğu en çok 72 saat tutar; sonradan onaylanan ödeme iade edilir.
 - Ödenmemiş siparişte ve teslim, iptal ya da iade edilmiş pakette kargo bilgisi değiştirilemez.

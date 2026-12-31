@@ -5,6 +5,7 @@ import { ValidationError, NotFoundError, ConflictError } from "../../../domain/s
 import { OrderStatus, PackageStatus, type OrderStatusKind } from "../../../domain/ordering/OrderStatus";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { changePackageStatus } from "../services/releaseStock";
+import { setOrderStatus } from "../services/setOrderStatus";
 import { markOrderPaid } from "../services/settlePayment";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, IdGenerator, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
@@ -110,12 +111,13 @@ export class ProcessPaymentHandler implements Handler<ProcessPaymentCommand, Pay
       if (succeeded) {
         await markOrderPaid(repos, order);
       } else {
-        // Başarısız ödeme: ayrılan stok paket paket geri verilir.
+        // Başarısız ödeme: önce sipariş kapanır (arada "iptal" görünmesin), sonra ayrılan stok paket paket geri verilir.
+        await setOrderStatus(repos, order, OrderStatus.PAYMENT_FAILED);
+        const kapanan = { ...order, status: OrderStatus.PAYMENT_FAILED };
         const packages = await repos.orders.listPackages(order.id);
         for (const pkg of packages) {
-          await changePackageStatus(repos, { order, pkg, status: PackageStatus.CANCELLED });
+          await changePackageStatus(repos, { order: kapanan, pkg, status: PackageStatus.CANCELLED });
         }
-        await repos.orders.setStatus(order.id, OrderStatus.PAYMENT_FAILED);
         await repos.outbox.add(
           domainEvent(EventTypes.ORDER_PAYMENT_FAILED, "order", order.id, {
             orderNumber: order.orderNumber,
