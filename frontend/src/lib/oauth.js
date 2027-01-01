@@ -8,6 +8,8 @@
  */
 const CLIENT_ID = "donanex-web";
 const STORAGE_KEY = "donanex.oauth";
+/** Giriş bitmeden seçilen dönüş adresi (demo girişi); doğrulayıcıdan ayrı durur. */
+const DONUS_KEY = "donanex.donus";
 const SCOPES = "openid profile email shop store:manage admin";
 
 const base64url = (bytes) =>
@@ -51,6 +53,7 @@ export function guvenliDonus(deger) {
 export async function buildAuthorizeUrl({ returnTo = "/" } = {}) {
   const verifier = randomString(48);
   const state = randomString(16);
+  sessionStorage.removeItem(DONUS_KEY);
 
   // PKCE doğrulayıcısı yalnızca bu sekmede ve giriş bitene kadar yaşıyor (bkz. SECURITY.md).
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ verifier, state, returnTo: guvenliDonus(returnTo) }));
@@ -91,8 +94,7 @@ export function pendingReturnTo() {
 
 /** Girişten sonra gidilecek adresi değiştirir (demo girişi hesaba göre farklı sayfaya iner). */
 export function setPendingReturnTo(adres) {
-  const bekleyen = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
-  if (bekleyen) sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...bekleyen, returnTo: guvenliDonus(adres) }));
+  sessionStorage.setItem(DONUS_KEY, guvenliDonus(adres));
 }
 
 /**
@@ -142,7 +144,9 @@ export function reloadWhenRestoredFromCache() {
 /** Geri dönüş adresindeki kodu jetona çevirir. */
 export async function exchangeCode({ code, state }) {
   const saved = sessionStorage.getItem(STORAGE_KEY);
+  const donus = sessionStorage.getItem(DONUS_KEY);
   sessionStorage.removeItem(STORAGE_KEY);
+  sessionStorage.removeItem(DONUS_KEY);
   if (!saved) throw new Error("Giriş isteği bulunamadı. Lütfen baştan deneyin.");
 
   const pending = JSON.parse(saved);
@@ -165,7 +169,7 @@ export async function exchangeCode({ code, state }) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error_description || "Giriş tamamlanamadı.");
 
-  return { accessToken: data.access_token, returnTo: guvenliDonus(pending.returnTo) };
+  return { accessToken: data.access_token, returnTo: guvenliDonus(donus ?? pending.returnTo) };
 }
 
 /** Giriş formunun bekleyen OAuth isteğini tamamlaması için. */

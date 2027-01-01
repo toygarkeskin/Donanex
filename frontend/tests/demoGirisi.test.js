@@ -15,12 +15,12 @@ vi.mock("../src/lib/oauth", async (orijinal) => ({
 }));
 
 import { api } from "../src/lib/api";
+import { exchangeCode } from "../src/lib/oauth";
 import SignInView from "../src/views/auth/SignInView.vue";
 import DemoSeridi from "../src/components/DemoSeridi.vue";
 import { ac, hata } from "./destek.js";
 
 const gec = [];
-const bekleyen = () => JSON.parse(sessionStorage.getItem("donanex.oauth"));
 const dugme = (w, metin) => w.findAll("button").find((b) => b.text() === metin);
 
 beforeEach(() => {
@@ -64,8 +64,11 @@ describe("demo girişi", () => {
     await dugme(w, metin).trigger("click");
     await flushPromises();
     expect(api.post).toHaveBeenCalledWith("/auth/demo", { account, authRequestId: "istek-1" });
-    expect(bekleyen()).toEqual({ verifier: "v", state: "s", returnTo: hedef });
     expect(gec).toEqual(["/auth/callback?code=abc"]);
+
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ access_token: "jeton" }) })));
+    expect(await exchangeCode({ code: "abc", state: "s" })).toEqual({ accessToken: "jeton", returnTo: hedef });
+    expect(sessionStorage.length).toBe(0);
   });
 
   it("açılamazsa nedeni yazılır, düğmeler yeniden açılır", async () => {
