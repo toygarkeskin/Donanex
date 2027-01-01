@@ -127,7 +127,7 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
 - **E-posta doğrulaması zorunlu değil.** Doğrulama bağlantısı gönderilir ama doğrulanmamış hesap da
   alışveriş yapabilir. Kayıt ucu "bu e-posta zaten kayıtlı" der — bu, hesabın varlığını ele verir;
   kayıt formunda kullanıcının bunu bilmesi gerektiği için kabul edildi ve hız sınırıyla korunuyor.
-- **İki adımlı doğrulama isteğe bağlıdır.** E-posta kodu, passkey ve kurtarma kodları çalışır; ama hiçbir rol için zorunlu değildir (bkz. yukarıdaki 4. madde).
+- **İki adımlı doğrulama isteğe bağlıdır.** E-posta kodu, doğrulama uygulaması, passkey ve kurtarma kodları çalışır; ama hiçbir rol için zorunlu değildir (bkz. yukarıdaki 4. madde).
 - **Rol kataloğu koddan gelir.** Arayüzden yeni rol/izin tanımlanamaz; değişiklik için dağıtım gerekir.
 - **Denetim kaydı arayüzden görüntülenemez.** `audit_log` tablosu dolar ama ekranı yoktur.
 - **Ödeme sağlayıcısı doğrulanmadı.** İade, komisyon ve hakediş akışları vardır; iyzico bağlantısı yalnızca
@@ -136,9 +136,9 @@ Bunlar bilinçli olarak kapsam dışında bırakıldı; bir saldırı yüzeyi de
   işletmeden gelmelidir.
 - **KVKK: erişim ve silme.** Kişi verisinin dökümünü Ayarlar → Verilerim'den indirir, hesabını
   Ayarlar → Hesabımı sil'den siler. Silmede kişisel veri hemen silinir/anonimleşir; mali kayıtlar
-  (sipariş tutarları, ödemeler, iadeler) 10 yıl saklanır (`users.purge_after`). Süre sonunda kayıtların
-  imhası için zamanlanmış iş henüz yok (ilk süre 2036'da doluyor). Bu teknik araçlar KVKK'ya uyumu tek
-  başına sağlamaz; hukuki inceleme önerilir.
+  (sipariş tutarları, ödemeler, iadeler) 10 yıl saklanır (`users.purge_after`). Süre sonunda worker
+  bu kayıtları kalıcı olarak siler (`purge-expired-accounts`, ilk süre 2036'da doluyor; ADR-0106). Yedekler ve
+  destek yazışmaları bunun dışındadır. Bu teknik araçlar KVKK'ya uyumu tek başına sağlamaz; hukuki inceleme önerilir.
 - **Tek dil.** Arayüz yalnızca Türkçedir.
 
 ## Güvenlik açığı bildirimi

@@ -33,6 +33,15 @@ const SURUM = /^[a-z0-9]{1,8}$/;
 
 const b64 = (b: Buffer) => b.toString("base64url");
 
+/** Karşılaştırılabilir numara: son 10 hane ("+90 555…", "0555…" ve "555…" aynı). Kısaysa null. */
+export function phoneDigits(metin: string): string | null {
+  const rakamlar = metin.replace(/\D/g, "");
+  return rakamlar.length >= 10 ? rakamlar.slice(-10) : null;
+}
+
+/** Arama metni bir telefon numarası mı? (Sipariş numarası ya da ad değil.) */
+export const looksLikePhone = (metin: string): boolean => /^[\d\s()+.-]+$/.test(metin) && phoneDigits(metin) !== null;
+
 export class FieldCipher {
   private readonly keys: ReadonlyMap<string, Buffer>;
   readonly activeVersion: string;
@@ -106,6 +115,19 @@ export class FieldCipher {
     return Buffer.concat([d.update(Buffer.from(govde, "base64url")), d.final()]).toString("utf8");
   }
 
+  /**
+   * Şifreli telefonda tam eşleşmeyle arama için özet: "<sürüm>:<HMAC>".
+   * Anahtar, şifreleme anahtarından HKDF ile AYRI türetilir. Telefon sayılmayan
+   * değer "<sürüm>:-" alır: işlenmiş sayılır ama hiçbir aramayla eşleşmez.
+   */
+  phoneIndex(plain: string | null | undefined, aad: string): string | null {
+    if (plain === null || plain === undefined || plain === "") return null;
+    const numara = phoneDigits(plain);
+    if (!numara) return `${this.activeVersion}:-`;
+    const key = Buffer.from(crypto.hkdfSync("sha256", this.keys.get(this.activeVersion)!, "donanex", `kor-indeks:${aad}`, 32));
+    return `${this.activeVersion}:${crypto.createHmac("sha256", key).update(numara).digest("hex")}`;
+  }
+
   /** JSON nesne (ör. teslimat adresi) için: { enc: "<şifreli JSON>" }. */
   encryptJson(obj: unknown, aad: string): { enc: string } | null {
     if (obj === null || obj === undefined) return null;
@@ -137,5 +159,6 @@ export const ALAN = Object.freeze({
   ADDRESS_POSTAL: "user_addresses.postal_code",
   ORDER_PHONE: "orders.contact_phone",
   ORDER_ADDRESS: "orders.shipping_address",
-  ORDER_TRACKING_CODE: "orders.tracking_code_enc"
+  ORDER_TRACKING_CODE: "orders.tracking_code_enc",
+  TOTP_SECRET: "totp_credentials.secret_enc"
 });

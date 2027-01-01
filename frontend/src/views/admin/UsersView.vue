@@ -105,7 +105,7 @@ onMounted(load);
     </AlertBox>
 
     <div class="mb-4 flex flex-wrap gap-3">
-      <input v-model="filters.q" type="search" class="field max-w-xs" placeholder="Ad veya e-posta ara…" />
+      <input v-model="filters.q" type="search" class="field max-w-xs" placeholder="Ad, e-posta, tam telefon…" />
       <select v-model="filters.role" class="field w-auto" aria-label="Rol">
         <option value="">Tüm roller</option>
         <option v-for="(label, code) in ROLE_LABELS" :key="code" :value="code">{{ label }}</option>

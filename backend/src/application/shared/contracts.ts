@@ -167,8 +167,44 @@ export interface RecoveryCodeRepository {
   remaining(userId: string): Promise<number>;
 }
 
+/** Tarayıcı bildirimi aboneliği: servis adresi ve şifreleme anahtarları. */
+export interface PushSubscriptionRecord {
+  readonly endpoint: string;
+  readonly p256dh: string;
+  readonly auth: string;
+}
+
+export interface PushSubscriptionRepository {
+  save(input: PushSubscriptionRecord & { id: string; userId: string; sessionId: string }): Promise<void>;
+  /** Yalnızca açık oturumlara bağlı abonelikler. */
+  listActive(userId: string, now: Date): Promise<PushSubscriptionRecord[]>;
+  removeOwned(userId: string, endpoint: string): Promise<void>;
+  removeEndpoint(endpoint: string): Promise<void>;
+  purgeInactive(now: Date): Promise<number>;
+}
+
+/** Doğrulama uygulaması (TOTP) kaydı; secret açık hâliyle yalnızca bellekte. */
+export interface TotpCredential {
+  readonly secret: string;
+  /** null: kurulum yarım, girişte sorulmaz. */
+  readonly confirmedAt: Date | null;
+}
+
+export interface TotpRepository {
+  find(userId: string): Promise<TotpCredential | null>;
+  isActive(userId: string): Promise<boolean>;
+  /** Etkin kayıt varsa dokunmaz ve false döner. */
+  savePending(input: { id: string; userId: string; secret: string }): Promise<boolean>;
+  confirm(userId: string, step: number, now: Date): Promise<boolean>;
+  /** Kodun 30 saniyelik adımını tüketir; daha önce kullanıldıysa false. */
+  useStep(userId: string, step: number): Promise<boolean>;
+  /** Etkin bir kayıt silindiyse true. */
+  remove(userId: string): Promise<boolean>;
+}
+
 export interface LoginChallengeRepository {
-  create(input: { id: string; userId: string; codeHash: string; expiresAt: Date }): Promise<void>;
+  /** emailed false: kod e-postayla gitmedi (doğrulama uygulaması); ilk e-posta beklemeden istenebilir. */
+  create(input: { id: string; userId: string; codeHash: string; expiresAt: Date; emailed?: boolean }): Promise<void>;
   lock(id: string): Promise<LoginChallenge | null>;
   /** Yeni deneme sayısını döndürür. */
   recordFailure(id: string): Promise<number>;
@@ -652,6 +688,8 @@ export interface Repositories {
   readonly verificationTokens: VerificationTokenRepository;
   readonly loginChallenges: LoginChallengeRepository;
   readonly recoveryCodes: RecoveryCodeRepository;
+  readonly totp: TotpRepository;
+  readonly pushSubscriptions: PushSubscriptionRepository;
   readonly devicePairings: DevicePairingRepository;
   readonly systemErrors: SystemErrorRepository;
   readonly jobRuns: JobRunRepository;
@@ -825,7 +863,7 @@ export interface UserReadModel {
   securityCounts(
     userId: string,
     now: Date
-  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number }>;
+  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number; totpEnabled: boolean }>;
 }
 
 export interface SupportReadModel {
@@ -976,6 +1014,8 @@ export interface PaymentGateway {
 export interface AccountDeletionRepository {
   blockers(userId: string): Promise<Row>;
   anonymize(userId: string, input: { anonEmail: string; purgeAfter: Date }): Promise<void>;
+  /** Saklama süresi dolan BİR silinmiş hesabın kayıtlarını yok eder; yoksa null. */
+  purgeNextExpired(now: Date): Promise<{ userId: string; orders: number; accountRemoved: boolean } | null>;
 }
 
 export interface ProviderRefundRepository {
@@ -1203,6 +1243,22 @@ export interface OpaqueTokens {
   isWellFormed(token: unknown): token is string;
 }
 
+/** Tarayıcı bildirimi gönderimi; publicKey null ise özellik kapalı. */
+export interface PushSender {
+  readonly publicKey: string | null;
+  /** "gone": abonelik artık yok, silinmeli. Diğer hatalar fırlatılır. */
+  send(subscription: PushSubscriptionRecord, payload: string): Promise<"sent" | "gone">;
+}
+
+/** Doğrulama uygulaması kodları (RFC 6238). */
+export interface Totp {
+  generateSecret(): string;
+  /** Uygulamanın QR ile okuduğu adres. */
+  uri(secret: string, account: string): string;
+  /** Kod geçerliyse 30 saniyelik adım numarası, değilse null. */
+  matchStep(secret: string, code: string, now: Date): number | null;
+}
+
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
   /**
@@ -1422,6 +1478,7 @@ export interface Services {
   readonly tokenIssuer: TokenIssuer;
   readonly opaqueTokens: OpaqueTokens;
   readonly passwordHasher: PasswordHasher;
+  readonly totp: Totp;
   readonly pkce: Pkce;
   readonly passkeyCeremony: PasskeyCeremony;
   /** Sabit süreli karşılaştırma; jeton eşlemede kullanılır. */
@@ -1432,6 +1489,7 @@ export interface Services {
   readonly transientStore: TransientStore;
   readonly secretBox: SecretBox;
   readonly mailer: Mailer;
+  readonly pushSender: PushSender;
   readonly purchaseOrderPdf: PurchaseOrderPdf;
   readonly fileStorage: FileStorage;
   readonly imageOptimizer: ImageOptimizer;

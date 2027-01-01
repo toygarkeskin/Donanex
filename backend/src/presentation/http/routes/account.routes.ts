@@ -25,6 +25,9 @@ import {
   ForgetTrustedDevicesCommand,
   ResendEmailVerificationCommand,
   GenerateRecoveryCodesCommand,
+  BeginTotpSetupCommand,
+  EnableTotpCommand,
+  DisableTotpCommand,
   InspectDevicePairingCommand,
   ApproveDevicePairingCommand,
   ExportMyDataQuery,
@@ -54,6 +57,8 @@ import {
   MarkNotificationReadCommand,
   MarkAllNotificationsReadCommand,
   GetNotificationPreferencesQuery,
+  SavePushSubscriptionCommand,
+  RemovePushSubscriptionCommand,
   SetNotificationPreferencesCommand
 } from "../../../application/notifications";
 import { requireAuth } from "../middleware/authenticate";
@@ -132,6 +137,30 @@ export function accountRoutes({
     );
     res.set("Cache-Control", "no-store");
     res.json({ ...sonuc, message: "Yeni kurtarma kodları oluşturuldu; eski kodlar artık geçersiz." });
+  });
+
+  /* ----- doğrulama uygulaması (TOTP) ----- */
+
+  router.post("/totp/setup", limiters.passwordChange, async (req, res) => {
+    const kurulum = await commands.execute<Sonuc>(
+      new BeginTotpSetupCommand({ userId: kullanici(req), currentPassword: req.body?.currentPassword }),
+      req.context()
+    );
+    res.set("Cache-Control", "no-store");
+    res.json(kurulum);
+  });
+
+  router.post("/totp/enable", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(new EnableTotpCommand({ userId: kullanici(req), code: req.body?.code }), req.context());
+    res.json({ ...sonuc, message: "Doğrulama uygulaması açıldı; girişte kod uygulamadan sorulacak." });
+  });
+
+  router.post("/totp/disable", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new DisableTotpCommand({ userId: kullanici(req), currentPassword: req.body?.currentPassword }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Doğrulama uygulaması kapatıldı; girişte kod e-postayla gelecek." });
   });
 
   /* ----- QR ile cihaz eşleştirme (girişli cihaz tarafı) ----- */
@@ -468,6 +497,27 @@ export function accountRoutes({
         req.context()
       )
     );
+  });
+
+  /* Tarayıcı bildirimi: publicKey null ise sitede kapalıdır, arayüz seçeneği göstermez. */
+  router.get("/push", (_req, res) => {
+    res.json({ publicKey: config.vapid?.publicKey ?? null });
+  });
+
+  router.put("/push", async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new SavePushSubscriptionCommand({ userId: kullanici(req), sessionId: req.auth?.sessionId ?? null, subscription: req.body?.subscription }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Bu tarayıcıda bildirimler açıldı." });
+  });
+
+  router.delete("/push", async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new RemovePushSubscriptionCommand({ userId: kullanici(req), endpoint: req.body?.endpoint }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Bu tarayıcıda bildirimler kapatıldı." });
   });
 
   router.get("/notification-preferences", async (req, res) => {

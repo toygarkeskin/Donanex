@@ -1,3 +1,4 @@
+import { tazele } from "../lib/tarayiciBildirimi";
 import { defineStore } from "pinia";
 import { api, setAccessToken, refreshAccessToken, setUnauthorizedHandler, oturumIziVar } from "../lib/api";
 import { startLogin } from "../lib/oauth";
@@ -63,6 +64,7 @@ export const useAuthStore = defineStore("auth", {
       try {
         this.user = await api.get("/me");
         useBildirimStore().baslat();
+        void tazele(this.user.id);
       } catch {
         this.user = null;
       }

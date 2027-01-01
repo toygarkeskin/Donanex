@@ -7,7 +7,7 @@ import type { BrokerMessage, RabbitMqBroker } from "../infrastructure/messaging/
 import { NOTIFICATION_QUEUE } from "../infrastructure/messaging/queues";
 import type { RedisNotificationStream, StreamedNotification } from "../infrastructure/notifications/RedisNotificationStream";
 
-import { RecordNotificationsCommand } from "../application/notifications";
+import { RecordNotificationsCommand, SendPushCommand } from "../application/notifications";
 import { renderNotifications } from "../infrastructure/notifications/templates";
 import { aliciAnahtari } from "../infrastructure/notifications/RedisNotificationStream";
 
@@ -74,6 +74,8 @@ export function startNotificationConsumer({
       item
     }));
     await stream?.publish(yayin);
+    // Site kapalıysa da ulaşsın: tarayıcı bildirimi (yapılandırılmamışsa hiçbir şey yapmaz).
+    await commands.execute(new SendPushCommand({ items }));
 
     logger.info("{Count} bildirim yazıldı: {EventType}", { Count: items.length, EventType: type });
   });

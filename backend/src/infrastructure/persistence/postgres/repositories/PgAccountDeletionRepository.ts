@@ -38,6 +38,33 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
     return rows[0];
   }
 
+  async purgeNextExpired(now: Date): Promise<{ userId: string; orders: number; accountRemoved: boolean } | null> {
+    const { rows } = await this.db.query(
+      `SELECT id FROM users WHERE status = 'deleted' AND purge_after <= $1
+       ORDER BY purge_after LIMIT 1 FOR UPDATE SKIP LOCKED`,
+      [now]
+    );
+    const userId = rows[0]?.id as string | undefined;
+    if (!userId) return null;
+
+    // Mali kayıt kilidinin tek istisnası (göç 057); transaction sonunda kendiliğinden kapanır.
+    await this.db.query("SET LOCAL donanex.imha = 'on'");
+    const orders = (await this.db.query("DELETE FROM orders WHERE user_id = $1", [userId])).rowCount ?? 0;
+    await this.db.query("SET LOCAL donanex.imha = 'off'");
+
+    // Kapanmış mağazanın ya da kütüphane görselinin kaydı bu satıra bağlıysa satır
+    // (zaten anonim) kalır; süre silinir ki iş aynı hesaba dönüp durmasın.
+    const silinen = await this.db.query(
+      `DELETE FROM users u WHERE id = $1
+         AND NOT EXISTS (SELECT 1 FROM stores WHERE owner_user_id = u.id)
+         AND NOT EXISTS (SELECT 1 FROM media_assets WHERE uploaded_by = u.id)`,
+      [userId]
+    );
+    const accountRemoved = silinen.rowCount === 1;
+    if (!accountRemoved) await this.db.query("UPDATE users SET purge_after = NULL, updated_at = NOW() WHERE id = $1", [userId]);
+    return { userId, orders, accountRemoved };
+  }
+
   async anonymize(userId: string, input: { anonEmail: string; purgeAfter: Date }): Promise<void> {
     const q = (sql: string, params: unknown[] = [userId]) => this.db.query(sql, params);
 
@@ -50,6 +77,8 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
     await q("DELETE FROM trusted_devices WHERE user_id = $1");
     await q("DELETE FROM webauthn_credentials WHERE user_id = $1");
     await q("DELETE FROM recovery_codes WHERE user_id = $1");
+    await q("DELETE FROM totp_credentials WHERE user_id = $1");
+    await q("DELETE FROM push_subscriptions WHERE user_id = $1");
     await q("DELETE FROM device_pairings WHERE user_id = $1");
     await q("DELETE FROM user_roles WHERE user_id = $1");
 
@@ -75,7 +104,7 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
     for (const s of siparisler.rows) {
       const eski = (this.cipher.decryptJson(s.address, ALAN.ORDER_ADDRESS) ?? {}) as Row;
       await this.db.query(
-        `UPDATE orders SET contact_full_name = $2, contact_email = $3, contact_phone = $4, shipping_address = $5,
+        `UPDATE orders SET contact_full_name = $2, contact_email = $3, contact_phone = $4, contact_phone_bidx = NULL, shipping_address = $5,
                 note = NULL, anonymized_at = NOW()
          WHERE id = $1`,
         [
@@ -93,7 +122,7 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
 
     // Kullanıcı: giriş imkânsız (e-posta ve parola özeti kullanılamaz), oturum sürümü artar.
     await this.db.query(
-      `UPDATE users SET email = $2, email_verified = FALSE, password_hash = '!silindi', full_name = $3, phone = NULL,
+      `UPDATE users SET email = $2, email_verified = FALSE, password_hash = '!silindi', full_name = $3, phone = NULL, phone_bidx = NULL,
               status = 'deleted', session_version = session_version + 1, deleted_at = NOW(), purge_after = $4,
               updated_at = NOW()
        WHERE id = $1`,

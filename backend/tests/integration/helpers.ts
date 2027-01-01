@@ -23,7 +23,8 @@ import { createApp } from "../../src/presentation/http/app";
 import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
 import { sendEventEmail } from "../../src/bootstrap/emailConsumer";
 import { renderNotifications } from "../../src/infrastructure/notifications/templates";
-import { RecordNotificationsCommand } from "../../src/application/notifications";
+import { RecordNotificationsCommand, SendPushCommand } from "../../src/application/notifications";
+import { WebPushSender } from "../../src/infrastructure/notifications/WebPushSender";
 
 import type { Server } from "node:net";
 import type { AppConfig } from "../../src/config/env";
@@ -118,6 +119,16 @@ function createOutbox() {
   };
 }
 
+function vapidUret() {
+  const e = crypto.createECDH("prime256v1");
+  e.generateKeys();
+  return {
+    publicKey: e.getPublicKey("base64url"),
+    privateKey: Buffer.from(e.getPrivateKey("hex").padStart(64, "0"), "hex").toString("base64url"),
+    subject: "https://donanex.test"
+  };
+}
+
 /** redisDown: Redis adresi verilmiş ama sunucu kapalı; kesinti davranışı sınanır. */
 async function startHarness({ redisDown = false }: { redisDown?: boolean } = {}) {
   const config: AppConfig = Object.freeze({
@@ -152,6 +163,7 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
     // "as const": aksi halde string e genisler ve LogLevel i karsilamaz.
     logging: { url: "", apiKey: "", level: "error" as const },
     smtp: {},
+    vapid: vapidUret(),
     bootstrapAdmin: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }
   });
 
@@ -183,9 +195,15 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
   // Passkey yalnızca izinli site adreslerinden kabul ediliyor. Test sunucusu rastgele
   // portta açıldığı için adresi açılıştan sonra ekleniyor (aynı dizi, handler'lar görüyor).
   const passkeyAdresleri: string[] = [config.publicUrl];
+  // Tarayıcı bildirimi gerçek gönderici kodundan geçer; yalnızca internete çıkan istek sahte.
+  const push = { istekler: [] as { url: string; headers: Record<string, string>; body: Buffer }[], durum: 201 };
+  const pushSender = new WebPushSender(config.vapid!, (async (url: string, s: RequestInit) => {
+    push.istekler.push({ url, headers: s.headers as Record<string, string>, body: Buffer.from(s.body as Uint8Array) });
+    return new Response(null, { status: push.durum });
+  }) as typeof fetch);
   const { commands, queries, services } = buildContainer(
     { pool, cache, logger: silentLogger, config },
-    { mailer: outbox.mailer, passkeyOrigins: passkeyAdresleri }
+    { mailer: outbox.mailer, passkeyOrigins: passkeyAdresleri, pushSender }
   );
 
   await syncRolesAndPermissions(services.unitOfWork, silentLogger);
@@ -211,9 +229,10 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
         payload: message.payload
       });
       if (drafts.length) {
-        await commands.execute(
+        const { items } = await commands.execute<{ items: Row[] }>(
           new RecordNotificationsCommand({ sourceEventId: message.id ? String(message.id) : null, drafts })
         );
+        await commands.execute(new SendPushCommand({ items }));
       }
     }
   };
@@ -242,6 +261,7 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
     pool,
     cache,
     outbox,
+    push,
     commands,
     queries,
     services,
@@ -383,8 +403,8 @@ class Client {
   patch(path: string, body: unknown = {}) {
     return this.request("PATCH", path, body);
   }
-  delete(path: string) {
-    return this.request("DELETE", path);
+  delete(path: string, body?: unknown) {
+    return this.request("DELETE", path, body);
   }
 
   form(path: string, params: Record<string, string>, headers: Record<string, string> = {}) {

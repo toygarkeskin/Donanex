@@ -19,17 +19,20 @@ export class PgLoginChallengeRepository implements LoginChallengeRepository {
     id,
     userId,
     codeHash,
-    expiresAt
+    expiresAt,
+    emailed = true
   }: {
     id: string;
     userId: string;
     codeHash: string;
     expiresAt: Date;
+    emailed?: boolean;
   }): Promise<void> {
     await this.db.query("DELETE FROM login_challenges WHERE user_id = $1", [userId]);
     await this.db.query(
-      "INSERT INTO login_challenges (id, user_id, code_hash, expires_at) VALUES ($1, $2, $3, $4)",
-      [id, userId, codeHash, expiresAt]
+      `INSERT INTO login_challenges (id, user_id, code_hash, expires_at, sends, last_sent_at)
+       VALUES ($1, $2, $3, $4, CASE WHEN $5 THEN 1 ELSE 0 END, CASE WHEN $5 THEN NOW() ELSE 'epoch'::timestamptz END)`,
+      [id, userId, codeHash, expiresAt, emailed]
     );
   }
 

@@ -5,7 +5,7 @@ import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../.
 import { UserStatus } from "../../../domain/identity/User";
 import { RoleCodes } from "../../../domain/identity/Role";
 import { requireEmail } from "../../../domain/shared/guards";
-import { finishSignIn, maskEmail, sendLoginCode, type SignedIn } from "../services/loginCode";
+import { finishSignIn, maskEmail, openTotpChallenge, sendLoginCode, type SignedIn } from "../services/loginCode";
 import { acquireSignInAttempt, clearSignInAttempts } from "../services/loginThrottle";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, IdGenerator, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
@@ -38,6 +38,8 @@ export interface SignInCodeRequired {
   readonly verificationRequired: true;
   readonly challengeId: string;
   readonly maskedEmail: string;
+  /** "totp": e-posta gönderilmedi, kod doğrulama uygulamasından. */
+  readonly method: "email" | "totp";
 }
 
 /**
@@ -173,6 +175,10 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
       }
 
       const challengeId = this.ids.uuid();
+      if (await repos.totp.isActive(user.id)) {
+        await openTotpChallenge(repos, { challengeId, userId: user.id, opaqueTokens: this.opaqueTokens, clock: this.clock });
+        return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email), method: "totp" as const };
+      }
       await sendLoginCode(repos, { challengeId, user: kimlik, opaqueTokens: this.opaqueTokens, clock: this.clock });
       await repos.audit.record({
         actorId: user.id,
@@ -182,7 +188,7 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
         context
       });
 
-      return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email) };
+      return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email), method: "email" as const };
     });
   }
 }

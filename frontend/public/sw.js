@@ -43,3 +43,35 @@ self.addEventListener("fetch", (olay) => {
 
   olay.respondWith(fetch(istek).catch(() => caches.match(CEVRIMDISI)));
 });
+
+/*
+ * Üçüncü iş: tarayıcı bildirimi. İçerik sunucuda yazılan site içi bildirimle
+ * aynı; yalnızca sitenin kendi sayfaları açılır.
+ */
+self.addEventListener("push", (olay) => {
+  let veri = {};
+  try {
+    veri = olay.data?.json() ?? {};
+  } catch {
+    /* okunamayan içerik: genel başlıkla gösterilir */
+  }
+  olay.waitUntil(
+    self.registration.showNotification(veri.title || "Donanex", {
+      body: veri.body || "",
+      tag: veri.id,
+      data: { url: veri.url || "/" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (olay) => {
+  olay.notification.close();
+  const hedef = new URL(olay.notification.data?.url || "/", self.location.origin);
+  const adres = hedef.origin === self.location.origin ? hedef.href : self.location.origin;
+  olay.waitUntil(
+    self.clients.matchAll({ type: "window" }).then((pencereler) => {
+      const acik = pencereler.find((p) => p.url === adres);
+      return acik ? acik.focus() : self.clients.openWindow(adres);
+    })
+  );
+});

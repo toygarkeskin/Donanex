@@ -17,8 +17,10 @@
 - İl ve ilçe: düşük hassasiyetli, raporlamada kullanılabilir.
 - Parolalar ve jetonlar: zaten tek yönlü özet olarak saklanıyor (scrypt / HMAC), şifrelemeye gerek yok.
 
-Şifreli alanlar veritabanında aranamaz. Bu yüzden yönetim panelinde siparişi telefonla arama kaldırıldı; sipariş
-numarası, ad ve e-postayla arama duruyor.
+Şifreli alanlar veritabanında aranamaz. Tek istisna telefondur: `users.phone_bidx` ve `orders.contact_phone_bidx`
+sütunları numaranın gizli anahtarlı özetini (HMAC-SHA256, **kör indeks**) tutar. Yönetim panelinde kullanıcı ve sipariş
+**tam** numarayla bulunur; numaranın parçasıyla arama yoktur. Özet, anahtar olmadan numaraya çevrilemez; ama aynı numaralı
+satırlar aynı özeti taşır. Mevcut satırlar ve anahtar değişimi sonrası özetler uygulama açılışında kendiliğinden yazılır.
 
 ## Biçim
 

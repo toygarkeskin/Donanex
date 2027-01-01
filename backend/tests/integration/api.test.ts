@@ -5,6 +5,7 @@
  * Çalıştırmak için:
  *   docker compose -f docker-compose.test.yml up --build --abort-on-container-exit --exit-code-from tests
  */
+import { TotpService } from "../../src/infrastructure/security/TotpService";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -31,6 +32,8 @@ import { reviewSlotKey } from "../../src/infrastructure/persistence/postgres/rep
 import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postgres/rekeyFields";
 import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
 import { RecordSystemErrorCommand } from "../../src/application/system";
+import { PurgeExpiredAccountsCommand } from "../../src/application/identity";
+import { SendPushCommand } from "../../src/application/notifications";
 import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
 import { Pool } from "pg";
 import { PgDashboardReadModel } from "../../src/infrastructure/persistence/postgres/read-models/PgDashboardReadModel";
@@ -3967,6 +3970,72 @@ test("kurtarma kodları: parolayla üretilir, e-posta kodu yerine bir kez kullan
   assert.equal((await kurtarmaGirisi(new Client(app.base), uret.data.codes[1])).status, 401, "eski kod geçersiz");
 });
 
+test("doğrulama uygulaması: parola ve kodla açılır, girişte e-posta gitmez, kod bir kez geçer, e-posta yedek kalır", opts, async () => {
+  const email = `totp${Date.now()}@example.com`;
+  const parola = "TotpDeneme2026";
+  const totp = new TotpService();
+  const c = new Client(app.base);
+  assert.equal((await c.post("/api/auth/register", { fullName: "Totp Deneme", email, password: parola })).status, 201);
+  assert.ok((await c.signIn(email, parola)).ok);
+  const etkin = async () => (await c.get("/api/me/security")).data.totpEnabled;
+  assert.equal(await etkin(), false);
+
+  assert.equal((await c.post("/api/me/totp/setup", { currentPassword: "Yanlis12345" })).status, 401);
+  const kurulum = await c.post("/api/me/totp/setup", { currentPassword: parola });
+  assert.equal(kurulum.status, 200, JSON.stringify(kurulum.data));
+  assert.equal(kurulum.headers.get("cache-control"), "no-store");
+  const sir = kurulum.data.secret as string;
+  const satir = async () =>
+    (await app.pool.query("SELECT t.* FROM totp_credentials t JOIN users u ON u.id = t.user_id WHERE u.email = $1", [email])).rows[0];
+  assert.match((await satir()).secret_enc, /^enc:/, "veritabanında açık sır yok");
+  assert.equal(await etkin(), false, "kod girilmeden açılmaz");
+
+  const adimNo = () => Math.floor(Date.now() / 30_000);
+  const yanlis = totp.codeAt(sir, adimNo() + 50);
+  assert.equal((await c.post("/api/me/totp/enable", { code: yanlis })).status, 400);
+  const ilkKod = totp.codeAt(sir, adimNo());
+  assert.equal((await c.post("/api/me/totp/enable", { code: ilkKod })).status, 200);
+  assert.equal(await etkin(), true);
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject === "Doğrulama uygulaması açıldı"));
+  assert.equal((await c.post("/api/me/totp/setup", { currentPassword: parola })).status, 409, "etkin kayıt ezilmez");
+
+  const parolaAdimi = async (istemci: Client) => {
+    const authRequestId = await girisIstegi(istemci);
+    const r = await istemci.post("/api/auth/sign-in", { email, password: parola, authRequestId });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    return { authRequestId, ...r.data } as Row;
+  };
+  const sira = app.outbox.messages.length;
+  const telefon = new Client(app.base);
+  const adim = await parolaAdimi(telefon);
+  assert.equal(adim.method, "totp");
+  const gir = (istemci: Client, a: Row, code: string) =>
+    istemci.post("/api/auth/sign-in/verify", { challengeId: a.challengeId, authRequestId: a.authRequestId, code });
+  assert.equal((await gir(telefon, adim, ilkKod)).status, 401, "kurulumda kullanılan kod girişte geçmez");
+
+  // Sayaç geri alınır: test 30 saniye beklemesin.
+  await app.pool.query("UPDATE totp_credentials SET last_used_step = 0 WHERE id = $1", [(await satir()).id]);
+  const kod = totp.codeAt(sir, adimNo());
+  const giris = await gir(telefon, adim, kod);
+  assert.equal(giris.status, 200, JSON.stringify(giris.data));
+  const ikinci = new Client(app.base);
+  const ikinciAdim = await parolaAdimi(ikinci);
+  assert.equal((await gir(ikinci, ikinciAdim, kod)).status, 401, "aynı kod ikinci kez geçmez");
+  assert.ok(!app.outbox.messages.slice(sira).some((m) => m.to === email && m.subject === "Donanex giriş kodunuz"), "e-posta kodu gitmedi");
+
+  // Telefon yanında değil: e-posta kodu beklemeden istenir ve geçer.
+  const sira2 = app.outbox.messages.length;
+  assert.equal((await ikinci.post("/api/auth/sign-in/resend", { challengeId: ikinciAdim.challengeId })).status, 200);
+  const posta = await app.outbox.waitFor((m) => m.to === email && m.subject === "Donanex giriş kodunuz", 5000, sira2);
+  const postaKodu = String(posta?.text).match(/\b\d{6}\b/)?.[0] as string;
+  assert.equal((await gir(ikinci, ikinciAdim, postaKodu)).status, 200);
+
+  assert.equal((await c.post("/api/me/totp/disable", { currentPassword: "Yanlis12345" })).status, 401);
+  assert.equal((await c.post("/api/me/totp/disable", { currentPassword: parola })).status, 200);
+  assert.equal(await satir(), undefined);
+  assert.equal((await parolaAdimi(new Client(app.base))).method, "email");
+});
+
 test("QR ile cihaz eşleştirme: sayı eşleşmeden onaylanmaz, oturum yalnızca isteği açan cihaza, tek kullanımlık", opts, async () => {
   const email = `qr${Date.now()}@example.com`;
   const parola = "QrEslesme2026";
@@ -5399,6 +5468,129 @@ test("hesap silme: parola ve yazılı onay; açık siparişte engellenir; kişis
   // Aktif olmayan hesap: askıya alınmış hesapla aynı yanıt (erişim yok).
   assert.ok([401, 403].includes((await kisi.get("/api/me")).status));
   assert.equal((await new Client(app.base).signIn(email, parola)).ok, false);
+
+  // Saklama süresi dolmadan imha yok.
+  const say = async (sql: string, p: unknown) => (await app.pool.query(`SELECT COUNT(*)::int AS n FROM ${sql}`, [p])).rows[0].n as number;
+  assert.deepEqual(await app.commands.execute(new PurgeExpiredAccountsCommand()), { accounts: 0, orders: 0 });
+  assert.equal(await say("payments WHERE order_id = $1", teslim.orderId), 1);
+
+  // Süre dolunca sipariş, ödeme ve hesap satırı birlikte yok olur; denetim kaydı kalır.
+  const baskaOdeme = await say("payments WHERE order_id <> $1", teslim.orderId);
+  await app.pool.query("UPDATE users SET purge_after = NOW() - INTERVAL '1 minute' WHERE id = $1", [benimId]);
+  assert.deepEqual(await app.commands.execute(new PurgeExpiredAccountsCommand()), { accounts: 1, orders: 2 });
+  for (const [sql, p] of [["orders WHERE id = $1", teslim.orderId], ["payments WHERE order_id = $1", teslim.orderId], ["users WHERE id = $1", benimId]] as const) {
+    assert.equal(await say(sql, p), 0, sql);
+  }
+  assert.equal(await say("payments WHERE order_id <> $1", teslim.orderId), baskaOdeme, "başkasının kaydına dokunulmaz");
+  const iz = (await app.pool.query("SELECT metadata FROM audit_log WHERE action = 'user.purged' AND resource_id = $1", [benimId])).rows;
+  assert.deepEqual(iz.map((r: Row) => r.metadata), [{ orders: 2, accountRemoved: true }]);
+  assert.deepEqual(await app.commands.execute(new PurgeExpiredAccountsCommand()), { accounts: 0, orders: 0 });
+
+  // Kilit, imha dışında kapalı: ayar açıkken bile doğrudan silme ve güncelleme reddedilir.
+  const c = await app.pool.connect();
+  try {
+    for (const sql of ["DELETE FROM payments", "UPDATE payments SET amount_cents = 1"]) {
+      await c.query("BEGIN");
+      await c.query("SET LOCAL donanex.imha = 'on'");
+      await assert.rejects(c.query(sql), /yalnızca eklenebilir/);
+      await c.query("ROLLBACK");
+    }
+  } finally {
+    c.release();
+  }
+});
+
+test("telefonla arama: şifreli telefon tam numarayla bulunur, parçasıyla bulunmaz", opts, async () => {
+  const email = `telefon${Date.now()}@example.com`;
+  const kisi = new Client(app.base);
+  assert.equal((await kisi.post("/api/auth/register", { fullName: "Telefon Arama", email, password: "TelefonArama2026", phone: "0532 765 43 21" })).status, 201);
+  assert.ok((await kisi.signIn(email, "TelefonArama2026")).ok);
+  const urun = await firstProduct();
+  await kisi.post("/api/cart/items", { productId: urun.id, quantity: 1 });
+  const s = await kisi.post("/api/orders", checkout({ contact: { email, fullName: "Telefon Arama", phone: "+90 532 765 43 21" } }));
+  assert.equal(s.status, 201, JSON.stringify(s.data));
+
+  const yonetici = await adminGirisi();
+  const kisiler = async (q: string) =>
+    (await yonetici.get(`/api/admin/users?q=${encodeURIComponent(q)}`)).data.items.map((u: Row) => u.email);
+  const siparisler = async (q: string) =>
+    (await yonetici.get(`/api/admin/orders?q=${encodeURIComponent(q)}`)).data.items.map((o: Row) => o.orderNumber);
+  for (const yazim of ["05327654321", "+90 (532) 765 43 21"]) {
+    assert.deepEqual(await kisiler(yazim), [email], yazim);
+    assert.deepEqual(await siparisler(yazim), [s.data.orderNumber], yazim);
+  }
+  assert.deepEqual(await kisiler("7654321"), []);
+
+  // Numara değişince eskisiyle bulunmaz.
+  assert.equal((await kisi.put("/api/me/profile", { fullName: "Telefon Arama", phone: "0533 111 00 99" })).status, 200);
+  assert.deepEqual(await kisiler("05327654321"), []);
+  assert.deepEqual(await kisiler("05331110099"), [email]);
+});
+
+test("tarayıcı bildirimi: abone olan tarayıcıya şifreli gider; çıkışta ve servis 'yok' deyince durur", opts, async () => {
+  const email = `push${Date.now()}@example.com`;
+  const kisi = new Client(app.base);
+  assert.equal((await kisi.post("/api/auth/register", { fullName: "Push Kişi", email, password: "PushKisi2026" })).status, 201);
+  assert.ok((await kisi.signIn(email, "PushKisi2026")).ok);
+  const id = (await kisi.get("/api/me")).data.id as string;
+  assert.equal((await kisi.get("/api/me/push")).data.publicKey, app.config.vapid!.publicKey);
+  assert.equal((await new Client(app.base).get("/api/me/push")).status, 401);
+
+  const tarayici = crypto.createECDH("prime256v1");
+  tarayici.generateKeys();
+  const endpoint = `https://fcm.googleapis.com/fcm/send/${id}`;
+  const subscription = { endpoint, keys: { p256dh: tarayici.getPublicKey("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
+  assert.equal((await kisi.put("/api/me/push", { subscription: { ...subscription, endpoint: "https://127.0.0.1/x" } })).status, 400, "iç ağ adresi reddedilir");
+  assert.equal((await kisi.put("/api/me/push", { subscription })).status, 200);
+
+  const gonder = (scope = "user") =>
+    app.commands.execute(new SendPushCommand({ items: [{ id: crypto.randomUUID(), scope, scopeId: id, title: "Kargoda", body: "Yola çıktı", url: "/x" }] }));
+  const gelen = () => app.push.istekler.filter((i) => i.url === endpoint);
+  // Tarayıcının yaptığı gibi açar (RFC 8291): içerik gerçekten okunabiliyor mu?
+  const ac = (b: Buffer): Row => {
+    const turet = (ikm: Buffer, salt: Buffer, info: Buffer, n: number) => Buffer.from(crypto.hkdfSync("sha256", ikm, salt, info, n));
+    const [salt, gonderen, veri] = [b.subarray(0, 16), b.subarray(21, 86), b.subarray(86)];
+    const ikm = turet(
+      tarayici.computeSecret(gonderen),
+      Buffer.from(subscription.keys.auth, "base64url"),
+      Buffer.concat([Buffer.from("WebPush: info\0"), tarayici.getPublicKey(), gonderen]),
+      32
+    );
+    const d = crypto.createDecipheriv(
+      "aes-128-gcm",
+      turet(ikm, salt, Buffer.from("Content-Encoding: aes128gcm\0"), 16),
+      turet(ikm, salt, Buffer.from("Content-Encoding: nonce\0"), 12)
+    );
+    d.setAuthTag(veri.subarray(-16));
+    return JSON.parse(Buffer.concat([d.update(veri.subarray(0, -16)), d.final()]).subarray(0, -1).toString());
+  };
+  const basliklar = () => gelen().map((i) => ac(i.body).title as string);
+  assert.deepEqual(await gonder("store"), { sent: 0 }, "mağaza kutusu kişiye gönderilmez");
+  assert.deepEqual(await gonder(), { sent: 1 });
+  assert.match(gelen()[0].headers.Authorization, /^vapid t=/);
+  assert.ok(!gelen()[0].body.toString("latin1").includes("Kargoda"), "içerik şifreli");
+
+  // Başkası bu aboneliği kaldıramaz.
+  const { magazaci: baska } = await magazaciGir();
+  await baska.delete("/api/me/push", { endpoint });
+  assert.deepEqual(await gonder(), { sent: 1 });
+
+  // Servis 410 derse abonelik silinir.
+  app.push.durum = 410;
+  try {
+    assert.deepEqual(await gonder(), { sent: 0 });
+  } finally {
+    app.push.durum = 201;
+  }
+  assert.deepEqual(await gonder(), { sent: 0 });
+  // Kayıt ve giriş olaylarının kendi bildirimi de gelebilir; burada yalnızca denemeninkiler sayılır.
+  assert.equal(basliklar().filter((b) => b === "Kargoda").length, 3, basliklar().join(" | "));
+
+  // Çıkıştan sonra gönderilmez.
+  assert.equal((await kisi.put("/api/me/push", { subscription })).status, 200);
+  assert.deepEqual(await gonder(), { sent: 1 });
+  await kisi.post("/api/auth/sign-out", {});
+  assert.deepEqual(await gonder(), { sent: 0 });
 });
 
 /* ------------------------------------------------------------------ içerik yönetimi */

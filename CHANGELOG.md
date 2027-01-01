@@ -6,6 +6,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Eklendi
+- Doğrulama uygulaması (TOTP) ile ikinci adım: Ayarlar'dan açılır, girişte e-posta beklenmez.
+- Tarayıcı bildirimi: site kapalıyken de gelir, tarayıcı başına açılıp kapanır. `VAPID_*` anahtarları verilmeden kapalıdır.
+- Yönetim panelinde kullanıcı ve sipariş tam telefon numarasıyla aranır; telefon şifreli kalır (kör indeks).
+- Silinmiş hesabın 10 yıllık saklama süresi dolan sipariş, ödeme ve iade kayıtları kendiliğinden imha edilir, denetim kaydı yazılır.
 - Yılbaşı görünümü: vitrine kar, ışıklar, kırmızı renkler ve kutlama mesajı ekler; panelden açılıp kapanır, istenirse son gün seçilir.
 - Toplu fiyat düzenleme: ürün listesinden seçilen en fazla 200 ürünün fiyatı yüzdeyle değişir; hepsi ya da hiçbiri.
 - Favorideki ürün en az %5 ucuzlayınca ya da yeniden stoğa girince site içi bildirim (ürün başına en çok günde bir).

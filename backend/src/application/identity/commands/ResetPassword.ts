@@ -76,12 +76,14 @@ export class ResetPasswordHandler implements Handler<ResetPasswordCommand, Reset
       await repos.oauth.revokeRefreshTokensForUser(claimed.userId);
       await repos.loginChallenges.revokeTrustedDevices(claimed.userId);
       const passkeysRemoved = await repos.passkeys.removeAllForUser(claimed.userId);
+      // Aynı gerekçe: ele geçiren kişi kendi doğrulama uygulamasını bağlamış olabilir.
+      const totpRemoved = await repos.totp.remove(claimed.userId);
       await repos.audit.record({
         actorId: claimed.userId,
         action: "user.password_reset",
         resourceType: "user",
         resourceId: claimed.userId,
-        metadata: { passkeysRemoved },
+        metadata: { passkeysRemoved, totpRemoved },
         context
       });
       const user = await repos.users.findById(claimed.userId);

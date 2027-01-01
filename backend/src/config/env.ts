@@ -2,6 +2,7 @@
 
 import path from "node:path";
 import { FieldCipher } from "../infrastructure/security/FieldCipher";
+import { vapidProblem, type VapidKeys } from "../infrastructure/notifications/WebPushSender";
 import dotenv from "dotenv";
 
 import type { DbConfig } from "../infrastructure/persistence/postgres/pool";
@@ -71,6 +72,8 @@ export interface AppConfig {
    * Geliştirme/testte boşsa TOKEN_PEPPER'dan türetilir; üretimde zorunlu.
    */
   readonly dataEncryptionKeys: string;
+  /** Tarayıcı bildirimi (Web Push) anahtarları; verilmezse özellik kapalı. */
+  readonly vapid?: VapidKeys | null;
   readonly logging: { readonly url: string; readonly apiKey: string; readonly level: LogLevel };
   readonly smtp: SmtpConfig;
   readonly bootstrapAdmin: { readonly email: string; readonly password: string };
@@ -152,6 +155,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }),
     tokenPepper: env.TOKEN_PEPPER || "",
     dataEncryptionKeys: env.DATA_ENCRYPTION_KEYS || "",
+    vapid:
+      env.VAPID_PUBLIC_KEY || env.VAPID_PRIVATE_KEY
+        ? Object.freeze({
+            publicKey: env.VAPID_PUBLIC_KEY || "",
+            privateKey: env.VAPID_PRIVATE_KEY || "",
+            subject: env.VAPID_SUBJECT || publicUrl
+          })
+        : null,
 
     logging: Object.freeze({
       url: env.SEQ_URL || "",
@@ -222,6 +233,11 @@ export function validateConfig(config: AppConfig): string[] {
     } catch (hata) {
       problems.push(`DATA_ENCRYPTION_KEYS geçersiz: ${hata instanceof Error ? hata.message : String(hata)}`);
     }
+  }
+
+  if (config.vapid) {
+    const sorun = vapidProblem(config.vapid);
+    if (sorun) problems.push(`Tarayıcı bildirimi ayarı geçersiz: ${sorun} (generate-env.js ile üretin ya da ikisini de boş bırakın).`);
   }
 
   if (config.isProduction) {

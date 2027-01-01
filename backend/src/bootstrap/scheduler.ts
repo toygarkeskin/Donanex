@@ -5,6 +5,7 @@ import type { CommandBus } from "../application/shared/cqrs/bus";
 import type { UseCaseContext } from "../application/shared/authorize";
 
 import { ApprovePayoutsCommand, ExpireUnpaidOrdersCommand, ProcessProviderRefundsCommand } from "../application/ordering";
+import { PurgeExpiredAccountsCommand } from "../application/identity";
 import { SendFavoriteAlertsCommand } from "../application/catalog";
 import { RecordSystemErrorCommand } from "../application/system";
 import { maskSensitive } from "../domain/system/ErrorReport";
@@ -67,14 +68,23 @@ export function startScheduler({
     {
       name: "purge-expired-tokens",
       run: async () =>
-        unitOfWork.run(async ({ oauth, authSessions, verificationTokens, loginChallenges, devicePairings }) => {
+        unitOfWork.run(async ({ oauth, authSessions, verificationTokens, loginChallenges, devicePairings, pushSubscriptions }) => {
           await oauth.purgeExpired();
           await authSessions.purgeExpired();
           await verificationTokens.purgeExpired();
           await loginChallenges.purgeExpired();
           await devicePairings.purgeExpired(new Date());
+          await pushSubscriptions.purgeInactive(new Date());
           return null;
         })
+    },
+    {
+      // KVKK: silinmiş hesapların 10 yıllık saklama süresi dolan mali kayıtları.
+      name: "purge-expired-accounts",
+      run: async () => {
+        const r = await commands.execute<{ accounts: number; orders: number }>(new PurgeExpiredAccountsCommand());
+        return r.accounts ? { Accounts: r.accounts, Orders: r.orders } : null;
+      }
     },
     {
       name: "purge-transient-entries",

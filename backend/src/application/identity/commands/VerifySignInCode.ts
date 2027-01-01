@@ -17,7 +17,7 @@ import {
 import { normalizeRecoveryCode } from "../../../domain/identity/RecoveryCode";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, Clock, OpaqueTokens, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, OpaqueTokens, Repositories, Totp, UnitOfWork } from "../../shared/contracts";
 
 export class VerifySignInCodeCommand extends Command {
   readonly challengeId: unknown;
@@ -57,7 +57,7 @@ type Sonuc =
 const GECERSIZ = "Kodun süresi doldu ya da geçersiz. Lütfen yeniden giriş yapın.";
 
 /**
- * Girişin ikinci adımı: e-postadaki 6 haneli kod.
+ * Girişin ikinci adımı: e-postadaki ya da doğrulama uygulamasındaki 6 haneli kod.
  *
  * Yanlış deneme sayacı işlemin İÇİNDE artıyor ama hata işlemin DIŞINDA
  * atılıyor: hata işlemin içinde atılsaydı geri alma sayacı da geri alırdı
@@ -73,12 +73,34 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
   private readonly opaqueTokens: OpaqueTokens;
   private readonly clock: Clock;
   private readonly cache: Cache;
+  private readonly totp: Totp;
 
-  constructor({ unitOfWork, opaqueTokens, clock, cache }: { unitOfWork: UnitOfWork; opaqueTokens: OpaqueTokens; clock: Clock; cache: Cache }) {
+  constructor({
+    unitOfWork,
+    opaqueTokens,
+    clock,
+    cache,
+    totp
+  }: {
+    unitOfWork: UnitOfWork;
+    opaqueTokens: OpaqueTokens;
+    clock: Clock;
+    cache: Cache;
+    totp: Totp;
+  }) {
+    this.totp = totp;
     this.unitOfWork = unitOfWork;
     this.opaqueTokens = opaqueTokens;
     this.clock = clock;
     this.cache = cache;
+  }
+
+  /** Uygulama kodu doğruysa adımını tüketir: aynı kod ikinci kez geçmez. */
+  private async totpGecerli(repos: Repositories, userId: string, code: string, now: Date): Promise<boolean> {
+    const kayit = await repos.totp.find(userId);
+    if (!kayit?.confirmedAt) return false;
+    const adim = this.totp.matchStep(kayit.secret, code, now);
+    return adim !== null && (await repos.totp.useStep(userId, adim));
   }
 
   async handle(
@@ -103,10 +125,13 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
 
       if (!kurtarma && !(await acquireCodeAttempt(this.cache, String(challenge.userId)))) return { durum: "sinir" };
 
+      const epostaKodu = !kurtarma && bicimDogru && loginCodeHash(this.opaqueTokens, challenge.id, temiz) === challenge.codeHash;
+      const uygulamaKodu =
+        !kurtarma && bicimDogru && !epostaKodu && (await this.totpGecerli(repos, String(challenge.userId), temiz, now));
       const dogru = kurtarma
         ? bicimDogru &&
           (await repos.recoveryCodes.consume(challenge.userId, this.opaqueTokens.hash(kurtarmaKodu as string), now))
-        : bicimDogru && loginCodeHash(this.opaqueTokens, challenge.id, temiz) === challenge.codeHash;
+        : epostaKodu || uygulamaKodu;
       if (!dogru) {
         const deneme = await repos.loginChallenges.recordFailure(challenge.id);
         const kalan = LOGIN_CODE_MAX_ATTEMPTS - deneme;
@@ -140,7 +165,7 @@ export class VerifySignInCodeHandler implements Handler<VerifySignInCodeCommand,
         opaqueTokens: this.opaqueTokens,
         clock: this.clock,
         context,
-        method: kurtarma ? "kurtarma_kodu" : "kod"
+        method: kurtarma ? "kurtarma_kodu" : uygulamaKodu ? "totp" : "kod"
       });
 
       let kapatilan: string[] = [];

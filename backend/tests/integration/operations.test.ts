@@ -236,14 +236,14 @@ test("zamanlayıcı her işin sonucunu yazar; hata yönetim hata listesine düş
     logger: { debug() {}, info() {}, warn() {}, error() {} } as never
   });
   const oku = async () => (await app.pool.query("SELECT name, last_success_at, last_error, consecutive_failures FROM job_runs")).rows;
-  for (let i = 0; i < 100 && (await oku()).length < 7; i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 100 && (await oku()).length < 8; i++) await new Promise((r) => setTimeout(r, 50));
   durdur();
   const isler = await oku();
-  assert.equal(isler.length, 7);
+  assert.equal(isler.length, 8);
   const hatali = isler.find((j) => j.name === "approve-payouts")!;
   assert.equal(hatali.consecutive_failures, 1);
   assert.ok(!hatali.last_error.includes("kisi@example.com"), "e-posta maskelenir");
-  assert.equal(isler.filter((j) => j.last_success_at).length, 6);
+  assert.equal(isler.filter((j) => j.last_success_at).length, 7);
   const hatalar = await yonetici.get("/api/admin/system/errors?source=worker");
   assert.ok(JSON.stringify(hatalar.data).includes("deneme hatası"));
 });
