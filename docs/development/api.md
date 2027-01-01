@@ -457,7 +457,7 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 
 | Uç | Açıklama |
 |---|---|
-| `GET /api/me/security` | `{ score, level, checks[], sessions[], passkeyCount, trustedDeviceCount, events[] }`. Oturumlarda `current: true` bu cihaz. |
+| `GET /api/me/security` | `{ score, level, checks[], sessions[], passkeyCount, trustedDeviceCount, totpEnabled, events[] }`. Oturumlarda `current: true` bu cihaz. |
 | `DELETE /api/me/sessions/:id` | Oturumu uzaktan kapatır; o oturumun erişim jetonu hemen `401` alır, yenileme jetonları iptal. Başkasının oturumu `404`. |
 | `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
 | `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |
@@ -505,6 +505,17 @@ E-postasına erişemeyen kullanıcı girişin ikinci adımında e-posta kodu yer
 zorunlu; yanlış kod e-posta koduyla aynı deneme sayacını (5) harcar. Kod tek kullanımlıktır (atomik
 tüketim). Başarılı girişte diğer bütün oturumlar ve hatırlanan cihazlar kapatılır, cihaz hatırlanmaz,
 hesap sahibine e-posta ve bildirim gider (`user.recovery_code_used`). Denetim kaydında kodların kendisi tutulmaz.
+
+## Doğrulama uygulaması (TOTP)
+
+| Uç | Açıklama |
+|---|---|
+| `POST /api/me/totp/setup` | `{ currentPassword }` → `{ secret, uri }` (`Cache-Control: no-store`). `uri` QR'ın içeriğidir. Zaten açıksa `409` |
+| `POST /api/me/totp/confirm` | `{ code }` → `{ enabled, recoveryCodes[], recoveryCodesRemaining }`. Kurtarma kodu yoksa yeni set yalnızca bu yanıtta döner. Hatalı kod `400`, 15 dakikayı geçen kurulum `409` |
+| `POST /api/me/totp/disable` | `{ currentPassword, code }` ya da `{ currentPassword, recoveryCode }` |
+
+Parola adımının yanıtı (`POST /api/auth/sign-in`) `method: "email" | "totp"` taşır. `totp` iken e-posta gitmez,
+`/api/auth/sign-in/resend` `409` döner; kod yine `/api/auth/sign-in/verify` `{ code }` ile gönderilir.
 
 ## QR ile cihaz eşleştirme
 

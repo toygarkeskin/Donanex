@@ -5,10 +5,10 @@ import { UnauthorizedError, ForbiddenError, TooManyAttemptsError } from "../../.
 import { UserStatus } from "../../../domain/identity/User";
 import { RoleCodes } from "../../../domain/identity/Role";
 import { requireEmail } from "../../../domain/shared/guards";
-import { finishSignIn, maskEmail, sendLoginCode, type SignedIn } from "../services/loginCode";
+import { finishSignIn, maskEmail, openTotpChallenge, sendLoginCode, type SignedIn } from "../services/loginCode";
 import { acquireSignInAttempt, clearSignInAttempts } from "../services/loginThrottle";
 import type { UseCaseContext } from "../../shared/authorize";
-import type { Cache, Clock, IdGenerator, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
+import type { Cache, Clock, IdGenerator, LoginCodeMethod, OpaqueTokens, PasswordHasher, UnitOfWork } from "../../shared/contracts";
 
 export class SignInCommand extends Command {
   readonly email: unknown;
@@ -33,15 +33,17 @@ export class SignInCommand extends Command {
 
 export type { SignedIn };
 
-/** Parola doğru; oturum e-postadaki kod girilince açılacak. */
+/** Parola doğru; oturum e-postadaki ya da doğrulama uygulamasındaki kod girilince açılacak. */
 export interface SignInCodeRequired {
   readonly verificationRequired: true;
   readonly challengeId: string;
   readonly maskedEmail: string;
+  readonly method: LoginCodeMethod;
 }
 
 /**
- * Parolayı doğrular; oturumu açmadan önce e-postaya kod gönderir.
+ * Parolayı doğrular; oturumu açmadan önce ikinci adımı ister: doğrulama uygulaması
+ * (TOTP) açıksa onun kodunu, değilse e-postaya gönderilen kodu.
  *
  * Güvenlik notları:
  *  - Kullanıcı bulunamasa bile aynı süre harcanır (verifyDummy); yanıt süresinden
@@ -173,6 +175,10 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
       }
 
       const challengeId = this.ids.uuid();
+      if (await repos.totp.isEnabled(user.id)) {
+        await openTotpChallenge(repos, { challengeId, userId: user.id, opaqueTokens: this.opaqueTokens, clock: this.clock });
+        return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email), method: "totp" as const };
+      }
       await sendLoginCode(repos, { challengeId, user: kimlik, opaqueTokens: this.opaqueTokens, clock: this.clock });
       await repos.audit.record({
         actorId: user.id,
@@ -182,7 +188,7 @@ export class SignInHandler implements Handler<SignInCommand, SignedIn | SignInCo
         context
       });
 
-      return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email) };
+      return { verificationRequired: true as const, challengeId, maskedEmail: maskEmail(user.email), method: "email" as const };
     });
   }
 }

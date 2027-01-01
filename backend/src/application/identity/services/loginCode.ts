@@ -64,6 +64,20 @@ export async function sendLoginCode(
   );
 }
 
+/** Doğrulama uygulaması açık hesapta ikinci adım: e-posta gitmez, özet alanına hiçbir kodla tutmayan rastgele değer yazılır. */
+export async function openTotpChallenge(
+  repos: Repositories,
+  { challengeId, userId, opaqueTokens, clock }: { challengeId: string; userId: string; opaqueTokens: OpaqueTokens; clock: Clock }
+): Promise<void> {
+  await repos.loginChallenges.create({
+    id: challengeId,
+    userId,
+    codeHash: opaqueTokens.hash(opaqueTokens.generate()),
+    expiresAt: new Date(clock.now().getTime() + LOGIN_CODE_TTL_MS),
+    method: "totp"
+  });
+}
+
 /** "a***@ornek.com": kodun nereye gittiğini söyler, adresi ele vermez. */
 export function maskEmail(email: string): string {
   const [local = "", domain = ""] = email.split("@");
@@ -87,7 +101,7 @@ export async function finishSignIn(
     opaqueTokens: OpaqueTokens;
     clock: Clock;
     context: { ip?: unknown; userAgent?: unknown; [key: string]: unknown };
-    method: "kod" | "guvenilen_cihaz" | "passkey" | "kurtarma_kodu" | "qr";
+    method: "kod" | "totp" | "guvenilen_cihaz" | "passkey" | "kurtarma_kodu" | "qr";
   }
 ): Promise<SignedIn> {
   const cart = await mergeGuestCart(repos, { guestCartId, userId: user.id });

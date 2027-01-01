@@ -12,6 +12,7 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
+import TotpYonetimi from "../../components/TotpYonetimi.vue";
 import BildirimTercihleri from "../../components/BildirimTercihleri.vue";
 
 /*
@@ -43,6 +44,7 @@ const passwordError = ref("");
 const dogrulamaGonderiliyor = ref(false);
 const dogrulamaGonderildi = ref(false);
 const hatirlananCihaz = ref(null);
+const totpAcik = ref(null);
 const kalanKurtarmaKodu = ref(null);
 const kurtarmaParolasi = ref("");
 const kurtarmaUretiliyor = ref(false);
@@ -55,9 +57,16 @@ async function cihazSayisiniYukle() {
     const ozet = await api.get("/me/security");
     hatirlananCihaz.value = ozet.trustedDeviceCount;
     kalanKurtarmaKodu.value = ozet.recoveryCodesRemaining ?? 0;
+    totpAcik.value = Boolean(ozet.totpEnabled);
   } catch {
     hatirlananCihaz.value = null;
   }
+}
+
+/** Uygulama ilk kez açılınca sunucu yedek kodları da üretir; aşağıdaki kutuda bir kez gösterilir. */
+function kodlariGoster(kodlar) {
+  yeniKodlar.value = kodlar;
+  document.getElementById("kurtarma")?.scrollIntoView?.({ behavior: "smooth" });
 }
 
 async function kurtarmaKoduUret() {
@@ -342,9 +351,17 @@ async function cihazlariUnut() {
         <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Her zaman açık</span>
       </div>
       <p class="mt-2 text-sm text-ink-600">
-        Parolayla girişte ikinci adım olarak <strong>{{ auth.user?.email }}</strong> adresine 6 haneli bir kod
-        gönderiyoruz; kod 10 dakika geçerli ve kod olmadan giriş yapılamıyor. Bu koruma kapatılamaz.
+        <template v-if="totpAcik">
+          Parolayla girişte ikinci adım olarak doğrulama uygulamanızdaki 6 haneli kod soruluyor.
+        </template>
+        <template v-else>
+          Parolayla girişte ikinci adım olarak <strong>{{ auth.user?.email }}</strong> adresine 6 haneli bir kod
+          gönderiyoruz; kod 10 dakika geçerli.
+        </template>
+        Kod olmadan giriş yapılamıyor; bu koruma kapatılamaz.
       </p>
+
+      <TotpYonetimi v-if="totpAcik !== null" :acik="totpAcik" @degisti="cihazSayisiniYukle" @kodlar="kodlariGoster" />
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-200 p-4">
         <div class="min-w-0">
@@ -372,7 +389,7 @@ async function cihazlariUnut() {
         </span>
       </div>
       <p class="mt-2 text-sm text-ink-600">
-        E-postanıza erişemezseniz girişte e-posta kodu yerine bu tek kullanımlık kodlardan birini girersiniz
+        E-postanıza ya da doğrulama uygulamanıza erişemezseniz girişte kod yerine bu tek kullanımlık kodlardan birini girersiniz
         (parolanız yine sorulur). Kodla girildiğinde diğer cihazlardaki oturumlarınız kapatılır ve size e-posta gider.
       </p>
 

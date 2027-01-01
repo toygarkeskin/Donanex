@@ -118,6 +118,16 @@ describe("SignInView: e-posta kodu adımı", () => {
     expect(w.find("#password").exists()).toBe(false);
   });
 
+  it("doğrulama uygulaması açıksa e-postadan söz edilmez ve yeniden gönderme yoktur", async () => {
+    api.post.mockResolvedValueOnce({ verificationRequired: true, challengeId: "c1", maskedEmail: "a***@donanex.test", method: "totp" });
+    const { w } = await ac(SignInView);
+    await parolaGonder(w);
+    expect(w.text()).toContain("Doğrulama uygulamanızda");
+    expect(w.text()).not.toContain("a***@donanex.test");
+    expect(w.text()).not.toMatch(/yeniden gönder|Yeni kod/);
+    expect(w.text()).toContain("Kurtarma kodu kullanın");
+  });
+
   it("kod yalnızca rakamdır ve 6 hane dolunca kendiliğinden gönderilir", async () => {
     const { w } = await kodAdimina();
     api.post.mockResolvedValueOnce({ redirectTo: "/giris-ok" });

@@ -40,6 +40,7 @@ import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
 import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
 import * as RevokeUserSessions from "./commands/RevokeUserSessions";
 import * as GenerateRecoveryCodes from "./commands/GenerateRecoveryCodes";
+import * as TotpSetup from "./commands/TotpSetup";
 import * as DevicePairing from "./commands/DevicePairing";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 import * as ExportMyData from "./queries/ExportMyData";
@@ -82,6 +83,10 @@ const context = defineContext({
     ForgetTrustedDevices,
     RevokeUserSessions,
     GenerateRecoveryCodes,
+    // Doğrulama uygulaması: üç komut tek dosyada (TotpSetup).
+    StartTotpSetup: TotpSetup,
+    ConfirmTotpSetup: TotpSetup,
+    DisableTotp: TotpSetup,
     // Dört eşleştirme komutu tek dosyada (DevicePairing); kayıt adları ayrı.
     StartDevicePairing: DevicePairing,
     InspectDevicePairing: DevicePairing,

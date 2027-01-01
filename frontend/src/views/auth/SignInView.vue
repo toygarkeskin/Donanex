@@ -29,13 +29,14 @@ const info = ref("");
 const submitting = ref(false);
 
 /*
- * İkinci adım: e-postadaki 6 haneli kod. Parola doğruysa sunucu oturumu
+ * İkinci adım: e-postadaki ya da (açıksa) doğrulama uygulamasındaki 6 haneli kod. Parola doğruysa sunucu oturumu
  * hemen açmıyor, { verificationRequired, challengeId } dönüyor. "Bu cihazı
  * hatırla" işaretlenirse o tarayıcıda 30 gün kod sorulmuyor.
  */
 const adim = ref("parola");
 const challengeId = ref(null);
 const maskedEmail = ref("");
+const uygulamaKodu = ref(false);
 const kod = ref("");
 const hatirla = ref(false);
 const kodAlani = ref(null);
@@ -133,6 +134,7 @@ async function submit() {
     if (result.verificationRequired) {
       challengeId.value = result.challengeId;
       maskedEmail.value = result.maskedEmail;
+      uygulamaKodu.value = result.method === "totp";
       kod.value = "";
       adim.value = "kod";
       submitting.value = false;
@@ -257,6 +259,9 @@ function kodGirildi(olay) {
         Ayarlar'da oluşturduğunuz kurtarma kodlarından birini girin. Her kod bir kez kullanılır; girişten sonra
         diğer cihazlardaki oturumlarınız güvenlik için kapatılır.
       </p>
+      <p v-else-if="uygulamaKodu" class="mt-1 text-sm text-ink-500">
+        Doğrulama uygulamanızda Donanex için görünen 6 haneli kodu girin.
+      </p>
       <p v-else class="mt-1 text-sm text-ink-500">
         <strong class="text-ink-700">{{ maskedEmail }}</strong> adresine 6 haneli bir kod gönderdik. Kod 10 dakika geçerli.
       </p>
@@ -360,7 +365,7 @@ function kodGirildi(olay) {
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <button type="button" class="font-medium text-ink-500 hover:text-ink-800" @click="geriDon">← Farklı hesap</button>
         <button type="button" class="font-medium text-brand-600 hover:text-brand-700" @click="kurtarmayaGec(false)">
-          E-posta koduna dön
+          {{ uygulamaKodu ? "Uygulama koduna dön" : "E-posta koduna dön" }}
         </button>
       </div>
     </form>
@@ -383,7 +388,13 @@ function kodGirildi(olay) {
           @input="kodGirildi"
         />
       </FormField>
-      <p id="giris-kodu-ipucu" class="-mt-2 text-xs text-ink-500">E-postayı göremiyorsanız gereksiz klasörüne bakın.</p>
+      <p id="giris-kodu-ipucu" class="-mt-2 text-xs text-ink-500">
+        {{
+          uygulamaKodu
+            ? "Kod 30 saniyede bir değişir. Kabul edilmezse telefonunuzun saatinin otomatik olduğuna bakın."
+            : "E-postayı göremiyorsanız gereksiz klasörüne bakın."
+        }}
+      </p>
 
       <label class="flex items-center gap-2 text-sm text-ink-700">
         <input v-model="hatirla" type="checkbox" class="size-4 rounded border-ink-300 text-brand-600" />
@@ -397,6 +408,7 @@ function kodGirildi(olay) {
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <button type="button" class="font-medium text-ink-500 hover:text-ink-800" @click="geriDon">← Farklı hesap</button>
         <button
+          v-if="!uygulamaKodu"
           type="button"
           class="font-medium text-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:text-ink-400"
           :disabled="bekleme > 0"
@@ -406,7 +418,7 @@ function kodGirildi(olay) {
         </button>
       </div>
       <p class="border-t border-ink-100 pt-3 text-center text-sm text-ink-500">
-        E-postanıza erişemiyor musunuz?
+        {{ uygulamaKodu ? "Telefonunuz yanınızda değil mi?" : "E-postanıza erişemiyor musunuz?" }}
         <button type="button" class="font-semibold text-brand-600 hover:text-brand-700" @click="kurtarmayaGec(true)">
           Kurtarma kodu kullanın
         </button>

@@ -19,6 +19,7 @@ ayrıca sınanmadı ya da yalnızca sahte bağımlılıkla sınandı · **NEEDS 
 | iyzico ödeme formu, webhook, iade, pazaryeri | IMPLEMENTED | yalnızca sahte sunucu; sandbox ile denenmedi |
 | Gerçek tahsilat | BLOCKED | sağlayıcı hesabı gerekli |
 | OAuth 2.1 / PKCE, yenileme döndürme, iptal | VERIFIED | resmi uyumluluk testi yapılmadı |
+| Doğrulama uygulaması (TOTP) | VERIFIED | kodlar testte üretildi; gerçek telefon uygulaması denenmedi |
 | E-posta kodu, passkey, kurtarma kodları, QR eşleştirme | VERIFIED | passkey yazılım taklitçisiyle; gerçek cihaz denenmedi |
 | Roller, izinler, mağazalar arası yalıtım | VERIFIED | uçtan uca testler |
 | Panelden içerik yönetimi, SEO | VERIFIED | uçtan uca ve `seo.test.ts` |

@@ -30,6 +30,7 @@ import crypto from "crypto";
 import { reviewSlotKey } from "../../src/infrastructure/persistence/postgres/repositories/PgFeedbackRepository";
 import { rekeyEncryptedFields } from "../../src/infrastructure/persistence/postgres/rekeyFields";
 import { FieldCipher } from "../../src/infrastructure/security/FieldCipher";
+import { TotpService } from "../../src/infrastructure/security/TotpService";
 import { RecordSystemErrorCommand } from "../../src/application/system";
 import { SanalPasskeyCihazi } from "./passkeyAuthenticator";
 import { Pool } from "pg";
@@ -7396,4 +7397,83 @@ test("mağaza yalıtımı: iç içe kimlik alan hiçbir uç başka mağazanın k
   assert.ok(bildirim, "yabancı okunmamış bildirim olmalı");
   await saldirgan.post(`${yol}/notifications/${bildirim.id}/read`, {});
   assert.equal((await app.pool.query("SELECT read_at FROM notifications WHERE id = $1", [bildirim.id])).rows[0].read_at, null);
+});
+
+test("doğrulama uygulaması: kurulum onaylanınca girişte e-posta kodu yerine sorulur, kod bir kez geçer, kapatılabilir", opts, async () => {
+  const email = `totp${Date.now()}@example.com`;
+  const parola = "TotpDeneme2026";
+  const uretici = new TotpService();
+  const masaustu = new Client(app.base);
+  assert.equal((await masaustu.post("/api/auth/register", { fullName: "Totp Deneme", email, password: parola })).status, 201);
+  assert.ok((await masaustu.signIn(email, parola)).ok);
+  assert.equal((await masaustu.get("/api/me/security")).data.totpEnabled, false);
+
+  // Kurulum: oturum ve mevcut parola şart; anahtar veritabanında şifreli.
+  assert.equal((await new Client(app.base).post("/api/me/totp/setup", { currentPassword: parola })).status, 401);
+  assert.equal((await masaustu.post("/api/me/totp/setup", { currentPassword: "Yanlis12345" })).status, 401);
+  const kurulum = await masaustu.post("/api/me/totp/setup", { currentPassword: parola });
+  assert.equal(kurulum.status, 200, JSON.stringify(kurulum.data));
+  assert.equal(kurulum.headers.get("cache-control"), "no-store");
+  const anahtar = kurulum.data.secret as string;
+  /** Şu andan `kayma` adım ötedeki kod; testte 30 saniye beklememek için. */
+  const kod = (kayma: number) => uretici.codeAt(anahtar, Math.floor(Date.now() / 30000) + kayma);
+  const satir = () =>
+    app.pool.query("SELECT t.secret FROM user_totp t JOIN users u ON u.id = t.user_id WHERE u.email = $1", [email]).then((r) => r.rows[0]);
+  assert.match((await satir()).secret, /^enc:/);
+
+  const parolaAdimi = async (istemci: Client) => {
+    const authRequestId = await girisIstegi(istemci);
+    const adim = await istemci.post("/api/auth/sign-in", { email, password: parola, authRequestId });
+    assert.equal(adim.status, 200, JSON.stringify(adim.data));
+    return { ...adim.data, authRequestId } as Row;
+  };
+  const kodAdimi = (istemci: Client, adim: Row, govde: Row) =>
+    istemci.post("/api/auth/sign-in/verify", { challengeId: adim.challengeId, authRequestId: adim.authRequestId, ...govde });
+
+  // Onaylanmamış kurulum girişi değiştirmez.
+  const posta = app.outbox.messages.length;
+  assert.equal((await parolaAdimi(new Client(app.base))).method, "email");
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject === "Donanex giriş kodunuz", 5000, posta));
+
+  const cokEski = uretici.codeAt(anahtar, Math.floor(Date.now() / 30000) - 50);
+  assert.equal((await masaustu.post("/api/me/totp/confirm", { code: cokEski })).status, 400);
+  const sira = app.outbox.messages.length;
+  const onay = await masaustu.post("/api/me/totp/confirm", { code: kod(0) });
+  assert.equal(onay.status, 200, JSON.stringify(onay.data));
+  assert.equal(onay.data.recoveryCodes.length, 10, "yedek yol yoksa kurtarma kodları da üretilir");
+  assert.ok(await app.outbox.waitFor((m) => m.to === email && m.subject === "Doğrulama uygulaması açıldı", 5000, sira));
+  assert.equal((await masaustu.post("/api/me/totp/setup", { currentPassword: parola })).status, 409, "açıkken anahtar değişmez");
+  assert.equal((await masaustu.get("/api/me/security")).data.totpEnabled, true);
+
+  // Giriş: uygulama kodu; e-posta gitmez, yeniden gönderme yok.
+  const telefon = new Client(app.base);
+  const sira2 = app.outbox.messages.length;
+  const adim = await parolaAdimi(telefon);
+  assert.equal(adim.method, "totp");
+  assert.equal((await telefon.post("/api/auth/sign-in/resend", { challengeId: adim.challengeId })).status, 409);
+  assert.equal((await kodAdimi(telefon, adim, { code: cokEski })).status, 401);
+  const kullanilan = kod(1);
+  const giris = await kodAdimi(telefon, adim, { code: kullanilan });
+  assert.equal(giris.status, 200, JSON.stringify(giris.data));
+  assert.equal((await kodAdimi(telefon, await parolaAdimi(telefon), { code: kullanilan })).status, 401, "aynı kod ikinci kez geçmez");
+
+  // Telefon kaybolduysa kurtarma kodu.
+  const yedek = new Client(app.base);
+  assert.equal((await kodAdimi(yedek, await parolaAdimi(yedek), { recoveryCode: onay.data.recoveryCodes[0] })).status, 200);
+  assert.ok(!app.outbox.messages.slice(sira2).some((m) => m.to === email && m.subject === "Donanex giriş kodunuz"), "uygulama açıkken kod e-postası yok");
+
+  // Kapatma: parola VE kod. Kurtarma kodlu giriş diğer oturumları kapattı; yeni oturum açılıyor.
+  const son = new Client(app.base);
+  // 30 saniye beklememek için son kullanılan adım geri alınıyor.
+  await app.pool.query("UPDATE user_totp SET last_step = 0 WHERE user_id = (SELECT id FROM users WHERE email = $1)", [email]);
+  son.loginCode = async () => kod(0);
+  const jeton = await son.signIn(email, parola);
+  assert.ok(jeton.ok, JSON.stringify(jeton));
+  assert.equal((await son.post("/api/me/totp/disable", { currentPassword: "Yanlis12345", code: kod(1) })).status, 401);
+  assert.equal((await son.post("/api/me/totp/disable", { currentPassword: parola, code: cokEski })).status, 400);
+  assert.equal((await son.post("/api/me/totp/disable", { currentPassword: parola, code: kod(1) })).status, 200);
+  assert.equal(await satir(), undefined, "anahtar silindi");
+  assert.equal((await parolaAdimi(new Client(app.base))).method, "email");
+  const olaylar = (await son.get("/api/me/security")).data.events.map((e: Row) => e.action);
+  assert.ok(olaylar.includes("user.totp_enabled") && olaylar.includes("user.totp_disabled"));
 });

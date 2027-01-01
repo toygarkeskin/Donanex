@@ -50,6 +50,7 @@ export class PgAccountDeletionRepository implements AccountDeletionRepository {
     await q("DELETE FROM trusted_devices WHERE user_id = $1");
     await q("DELETE FROM webauthn_credentials WHERE user_id = $1");
     await q("DELETE FROM recovery_codes WHERE user_id = $1");
+    await q("DELETE FROM user_totp WHERE user_id = $1");
     await q("DELETE FROM device_pairings WHERE user_id = $1");
     await q("DELETE FROM user_roles WHERE user_id = $1");
 

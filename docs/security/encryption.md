@@ -8,6 +8,7 @@
 | Adres defteri: ad soyad, telefon, açık adres, posta kodu | `user_addresses` | Alan düzeyinde AES-256-GCM |
 | Sipariş iletişim telefonu | `orders.contact_phone` | Alan düzeyinde AES-256-GCM |
 | Sipariş teslimat adresi (tamamı) | `orders.shipping_address` | JSON tek parça, `{ "enc": "…" }` |
+| Doğrulama uygulaması (TOTP) gizli anahtarı | `user_totp.secret` | Alan düzeyinde AES-256-GCM |
 | Veritabanı ve görsel yedekleri | `yedekler/*.enc` | Dosya düzeyinde AES-256-GCM |
 | Taşınırken | HTTPS (Caddy, TLS 1.3 dahil) | Üretim yapılandırması |
 

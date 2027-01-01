@@ -136,10 +136,32 @@ export interface VerificationTokenRepository {
 }
 
 /** Girişteki e-posta kodunun bekleyen kaydı. */
+/** İkinci adımda istenen kodun kaynağı. */
+export type LoginCodeMethod = "email" | "totp";
+
+/** Doğrulama uygulaması kaydı; `confirmedAt` boşsa kurulum bitmemiştir. */
+export interface TotpRecord {
+  readonly secret: string;
+  readonly startedAt: Date;
+  readonly confirmedAt: Date | null;
+}
+
+export interface TotpRepository {
+  isEnabled(userId: string): Promise<boolean>;
+  lock(userId: string): Promise<TotpRecord | null>;
+  /** Onaylı kayıt varsa yazmaz ve false döner. */
+  start(userId: string, secret: string, now: Date): Promise<boolean>;
+  confirm(userId: string, now: Date): Promise<void>;
+  /** Zaman adımını atomik olarak harcar; aynı ya da eski adımda false. */
+  useStep(userId: string, step: number): Promise<boolean>;
+  remove(userId: string): Promise<void>;
+}
+
 export interface LoginChallenge {
   readonly id: string;
   readonly userId: string;
   readonly codeHash: string;
+  readonly method: LoginCodeMethod;
   readonly attempts: number;
   readonly sends: number;
   readonly lastSentAt: Date;
@@ -168,7 +190,9 @@ export interface RecoveryCodeRepository {
 }
 
 export interface LoginChallengeRepository {
-  create(input: { id: string; userId: string; codeHash: string; expiresAt: Date }): Promise<void>;
+  create(input: { id: string; userId: string; codeHash: string; expiresAt: Date; method?: LoginCodeMethod }): Promise<void>;
+  /** Kullanıcının bekleyen bütün giriş kodları. */
+  removeAll(userId: string): Promise<void>;
   lock(id: string): Promise<LoginChallenge | null>;
   /** Yeni deneme sayısını döndürür. */
   recordFailure(id: string): Promise<number>;
@@ -652,6 +676,7 @@ export interface Repositories {
   readonly verificationTokens: VerificationTokenRepository;
   readonly loginChallenges: LoginChallengeRepository;
   readonly recoveryCodes: RecoveryCodeRepository;
+  readonly totp: TotpRepository;
   readonly devicePairings: DevicePairingRepository;
   readonly systemErrors: SystemErrorRepository;
   readonly jobRuns: JobRunRepository;
@@ -825,7 +850,7 @@ export interface UserReadModel {
   securityCounts(
     userId: string,
     now: Date
-  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number }>;
+  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number; totpEnabled: boolean }>;
 }
 
 export interface SupportReadModel {
@@ -1203,6 +1228,15 @@ export interface OpaqueTokens {
   isWellFormed(token: unknown): token is string;
 }
 
+/** Doğrulama uygulaması kodları (RFC 6238). */
+export interface Totp {
+  generateSecret(): string;
+  /** Uygulamaya eklenecek otpauth:// adresi (QR'ın içeriği). */
+  keyUri(secret: string, account: string): string;
+  /** Kodun tuttuğu zaman adımı; tutmuyorsa null. */
+  matchStep(secret: string, code: string, now: Date): number | null;
+}
+
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
   /**
@@ -1421,6 +1455,7 @@ export interface Services {
   /* güvenlik */
   readonly tokenIssuer: TokenIssuer;
   readonly opaqueTokens: OpaqueTokens;
+  readonly totp: Totp;
   readonly passwordHasher: PasswordHasher;
   readonly pkce: Pkce;
   readonly passkeyCeremony: PasskeyCeremony;

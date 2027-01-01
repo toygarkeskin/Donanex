@@ -221,3 +221,17 @@ Parola doğru olunca oturum açılmıyor; e-postaya 6 haneli kod gidiyor (bkz. D
 (yalnız `/api/auth` yolunda gönderilir); o tarayıcıda aynı kullanıcı için kod adımı atlanıyor,
 parola yine soruluyor. **Sistem yöneticisinde cihaz hatırlanmaz:** her girişte kod, passkey ya da kurtarma kodu
 gerekir. Yönetici rolü verilen kişinin açık oturumları kapanır; ikinci adımla yeniden girer.
+
+## Doğrulama uygulaması (TOTP)
+
+İsteyen kullanıcı giriş kodunu e-posta yerine telefonundaki uygulamadan alır (RFC 6238: SHA-1, 6 hane, 30 saniye).
+
+- **Kurulum:** Mevcut parola → QR ya da elle yazılan anahtar → uygulamadaki kod. Kod onaylanana kadar giriş değişmez;
+  yarım kalan kurulum 15 dakikada geçersiz olur.
+- **Girişte:** E-posta kodu gönderilmez, yalnızca uygulamanın kodu ya da kurtarma kodu geçer. Hatalı kod sınırları aynıdır.
+  Saat kayması için bir önceki ve bir sonraki adım da kabul edilir; kullanılan adım (`last_step`) ikinci kez geçmez.
+- **Açılınca:** Hatırlanan cihazlar ve bekleyen giriş kodları silinir; kurtarma kodu yoksa 10 kod üretilip bir kez gösterilir.
+- **Kapatma:** Parola ve ikinci etken (uygulama ya da kurtarma kodu) birlikte istenir.
+- **Anahtar:** Doğrulama için geri okunması gerektiğinden özet değil, AES-256-GCM ile şifreli saklanır
+  (bkz. [encryption.md](encryption.md)). Açma ve kapatma denetim kaydına yazılır, hesap sahibine e-posta ve bildirim gider.
+- **Passkey** ile giriş ve parola sıfırlama bu ayardan etkilenmez; parola sıfırlama uygulamayı kapatmaz.

@@ -25,6 +25,9 @@ import {
   ForgetTrustedDevicesCommand,
   ResendEmailVerificationCommand,
   GenerateRecoveryCodesCommand,
+  StartTotpSetupCommand,
+  ConfirmTotpSetupCommand,
+  DisableTotpCommand,
   InspectDevicePairingCommand,
   ApproveDevicePairingCommand,
   ExportMyDataQuery,
@@ -132,6 +135,40 @@ export function accountRoutes({
     );
     res.set("Cache-Control", "no-store");
     res.json({ ...sonuc, message: "Yeni kurtarma kodları oluşturuldu; eski kodlar artık geçersiz." });
+  });
+
+  /* ----- doğrulama uygulaması (TOTP) ----- */
+
+  /** Anahtar yalnızca bu yanıtta döner; onaylanana kadar giriş değişmez. */
+  router.post("/totp/setup", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new StartTotpSetupCommand({ userId: kullanici(req), currentPassword: req.body?.currentPassword }),
+      req.context()
+    );
+    res.set("Cache-Control", "no-store");
+    res.json(sonuc);
+  });
+
+  router.post("/totp/confirm", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new ConfirmTotpSetupCommand({ userId: kullanici(req), code: req.body?.code }),
+      req.context()
+    );
+    res.set("Cache-Control", "no-store");
+    res.json({ ...sonuc, message: "Doğrulama uygulaması açıldı." });
+  });
+
+  router.post("/totp/disable", limiters.passwordChange, async (req, res) => {
+    const sonuc = await commands.execute<Sonuc>(
+      new DisableTotpCommand({
+        userId: kullanici(req),
+        currentPassword: req.body?.currentPassword,
+        code: req.body?.code,
+        recoveryCode: req.body?.recoveryCode
+      }),
+      req.context()
+    );
+    res.json({ ...sonuc, message: "Doğrulama uygulaması kapatıldı. Girişte e-posta kodu istenecek." });
   });
 
   /* ----- QR ile cihaz eşleştirme (girişli cihaz tarafı) ----- */

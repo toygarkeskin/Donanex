@@ -33,10 +33,10 @@ export interface SignInResult extends Sonuc {
   readonly mergedCartItems: number;
 }
 
-/** Parola adımı: ya oturum (güvenilen cihaz) ya da "e-postadaki kodu gir". */
+/** Parola adımı: ya oturum (güvenilen cihaz) ya da "kodu gir" (e-postadan ya da doğrulama uygulamasından). */
 export type SignInStepResult =
   | SignInResult
-  | { readonly verificationRequired: true; readonly challengeId: string; readonly maskedEmail: string };
+  | { readonly verificationRequired: true; readonly challengeId: string; readonly maskedEmail: string; readonly method: "email" | "totp" };
 
 export interface VerifySignInCodeResult extends SignInResult {
   readonly trustedDevice: { readonly token: string; readonly maxAgeSeconds: number } | null;

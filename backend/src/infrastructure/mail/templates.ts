@@ -120,13 +120,37 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     )
   }),
 
+  "user.totp_enabled": ({ fullName }, { publicUrl }) => ({
+    subject: "Doğrulama uygulaması açıldı",
+    text: `Merhaba ${fullName},\n\nHesabınıza girişte artık e-posta kodu yerine doğrulama uygulamanızdaki kod istenecek. Hatırlanan cihazlar unutuldu.\n\nBunu siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,
+    html: layout(
+      "Doğrulama uygulaması açıldı",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınıza girişte artık e-posta kodu yerine doğrulama uygulamanızdaki kod istenecek. Hatırlanan cihazlar unutuldu.</p>
+       <p>Bunu siz yapmadıysanız hemen parolanızı değiştirin.</p>
+       ${button(`${publicUrl}/parola-unuttum`, "Parolamı değiştir")}`
+    )
+  }),
+
+  "user.totp_disabled": ({ fullName }, { publicUrl }) => ({
+    subject: "Doğrulama uygulaması kapatıldı",
+    text: `Merhaba ${fullName},\n\nHesabınıza girişte artık yeniden e-postanıza gönderilen kod istenecek.\n\nBunu siz yapmadıysanız hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,
+    html: layout(
+      "Doğrulama uygulaması kapatıldı",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınıza girişte artık yeniden e-postanıza gönderilen kod istenecek.</p>
+       <p>Bunu siz yapmadıysanız hemen parolanızı değiştirin.</p>
+       ${button(`${publicUrl}/parola-unuttum`, "Parolamı değiştir")}`
+    )
+  }),
+
   "user.recovery_code_used": ({ fullName, remaining, revokedSessions, ip }, { publicUrl }) => ({
     subject: "Hesabınıza kurtarma koduyla giriş yapıldı",
-    text: `Merhaba ${fullName},\n\nHesabınıza e-posta kodu yerine bir kurtarma koduyla giriş yapıldı (IP: ${ip ?? "bilinmiyor"}). Güvenliğiniz için diğer ${revokedSessions} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: ${remaining}.\n\nBu siz değilseniz hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,
+    text: `Merhaba ${fullName},\n\nHesabınıza doğrulama kodu yerine bir kurtarma koduyla giriş yapıldı (IP: ${ip ?? "bilinmiyor"}). Güvenliğiniz için diğer ${revokedSessions} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: ${remaining}.\n\nBu siz değilseniz hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,
     html: layout(
       "Kurtarma koduyla giriş",
       `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
-       <p>Hesabınıza e-posta kodu yerine bir <strong>kurtarma koduyla</strong> giriş yapıldı (IP: ${escapeHtml(ip ?? "bilinmiyor")}).</p>
+       <p>Hesabınıza doğrulama kodu yerine bir <strong>kurtarma koduyla</strong> giriş yapıldı (IP: ${escapeHtml(ip ?? "bilinmiyor")}).</p>
        <p>Güvenliğiniz için diğer ${escapeHtml(revokedSessions)} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: <strong>${escapeHtml(remaining)}</strong>.</p>
        <p>Bu siz değilseniz hemen parolanızı değiştirin.</p>
        ${button(`${publicUrl}/parola-unuttum`, "Parolamı değiştir")}`

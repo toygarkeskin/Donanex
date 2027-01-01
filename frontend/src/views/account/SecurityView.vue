@@ -71,10 +71,12 @@ const OLAY = {
   "user.recovery_codes_generated": "Kurtarma kodları yenilendi",
   "user.data_exported": "Kişisel veriler indirildi",
   "user.recovery_code_used": "Kurtarma koduyla giriş yapıldı",
+  "user.totp_enabled": "Doğrulama uygulaması açıldı",
+  "user.totp_disabled": "Doğrulama uygulaması kapatıldı",
   "user.device_pairing_approved": "QR ile yeni cihaza giriş onaylandı",
   "user.device_pairing_denied": "QR giriş isteği reddedildi"
 };
-const YONTEM = { kod: "parola + e-posta kodu", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu", qr: "QR ile cihaz onayı" };
+const YONTEM = { kod: "parola + e-posta kodu", totp: "parola + doğrulama uygulaması", guvenilen_cihaz: "hatırlanan cihaz", passkey: "passkey", kurtarma_kodu: "parola + kurtarma kodu", qr: "QR ile cihaz onayı" };
 const UYARI = new Set(["user.login_code_locked", "user.passkey_failed", "user.signin_failed", "user.signin_blocked", "user.signin_throttled"]);
 
 const seviye = computed(() =>

@@ -137,5 +137,6 @@ export const ALAN = Object.freeze({
   ADDRESS_POSTAL: "user_addresses.postal_code",
   ORDER_PHONE: "orders.contact_phone",
   ORDER_ADDRESS: "orders.shipping_address",
-  ORDER_TRACKING_CODE: "orders.tracking_code_enc"
+  ORDER_TRACKING_CODE: "orders.tracking_code_enc",
+  TOTP_SECRET: "user_totp.secret"
 });

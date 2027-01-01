@@ -49,6 +49,10 @@ export class ResendSignInCodeHandler implements Handler<ResendSignInCodeCommand,
       const now = this.clock.now();
       if (!challenge || new Date(challenge.expiresAt) <= now) throw new UnauthorizedError(GECERSIZ);
 
+      if (challenge.method === "totp") {
+        throw new ConflictError("Bu hesapta kod e-postayla gönderilmez; doğrulama uygulamanızdaki kodu girin.");
+      }
+
       const gecen = (now.getTime() - new Date(challenge.lastSentAt).getTime()) / 1000;
       if (gecen < LOGIN_CODE_RESEND_SECONDS) {
         throw new ConflictError(`Yeni kod için ${Math.ceil(LOGIN_CODE_RESEND_SECONDS - gecen)} saniye bekleyin.`);

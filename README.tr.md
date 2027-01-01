@@ -104,7 +104,7 @@ Orta sütun çalışan sürümde yapılabilenler, sağ sütun eksik olanlardır.
 | **Ödeme** | Benzetim; iyzico formu, imzalı webhook ve pazaryeri (sahte sunucuya karşı) | **iyzico sandbox doğrulaması** |
 | **Mağaza paneli** | Ürün, CSV aktarma, görsel, sipariş, iade, garanti, tedarikçi, satın alma, mal kabul, toplu fiyat, stok defteri, analitik, çalışan | — |
 | **Platform** | Mağaza onayı, rol ve izin, içerik, medya, bakım modu, takılan mesaj ve yedek durumunu gösteren sistem panosu, yönetici uyarıları, güvenlik panosu, risk incelemesi | — |
-| **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, passkey, kurtarma kodları, QR ile eşleştirme | — |
+| **Kimlik** | OAuth 2.1 / OIDC, PKCE, e-posta kodu, doğrulama uygulaması (TOTP), passkey, kurtarma kodları, QR ile eşleştirme | — |
 | **Gizlilik** | Alan şifreleme, şifreli yedek, veri dökümü, hesap silme | Bağımsız güvenlik incelemesi |
 | **Arayüz** | Türkçe, açık ve koyu tema, 390 px'te kullanılabilir | İngilizce arayüz |
 

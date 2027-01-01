@@ -3,7 +3,8 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { NotFoundError, UnauthorizedError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
-import { RECOVERY_CODE_COUNT, formatRecoveryCode, recoveryCodeFromHex } from "../../../domain/identity/RecoveryCode";
+import { formatRecoveryCode } from "../../../domain/identity/RecoveryCode";
+import { replaceRecoveryCodes } from "../services/recoveryCodes";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { OpaqueTokens, PasswordHasher, Row, UnitOfWork } from "../../shared/contracts";
@@ -56,15 +57,8 @@ export class GenerateRecoveryCodesHandler implements Handler<GenerateRecoveryCod
       (await this.passwordHasher.verify(currentPassword, String(user.passwordHash)));
     if (!dogru) throw new UnauthorizedError("Mevcut parola hatalı.");
 
-    const kodlar = new Set<string>();
-    while (kodlar.size < RECOVERY_CODE_COUNT) kodlar.add(recoveryCodeFromHex(this.opaqueTokens.generate()));
-    const liste = [...kodlar];
-
-    await this.unitOfWork.run(async (repos) => {
-      await repos.recoveryCodes.replaceAll(
-        userId,
-        liste.map((kod) => this.opaqueTokens.hash(kod))
-      );
+    const liste = await this.unitOfWork.run(async (repos) => {
+      const kodlar = await replaceRecoveryCodes(repos, this.opaqueTokens, userId);
       await repos.outbox.add(
         domainEvent(EventTypes.USER_RECOVERY_CODES_GENERATED, "user", userId, {
           email: user.email,
@@ -77,9 +71,10 @@ export class GenerateRecoveryCodesHandler implements Handler<GenerateRecoveryCod
         action: "user.recovery_codes_generated",
         resourceType: "user",
         resourceId: userId,
-        metadata: { count: liste.length },
+        metadata: { count: kodlar.length },
         context
       });
+      return kodlar;
     });
 
     return { codes: liste.map(formatRecoveryCode), remaining: liste.length };

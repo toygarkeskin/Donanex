@@ -17,6 +17,8 @@ export const EventTypes = {
   USER_NEW_DEVICE_SIGNIN: "user.new_device_signin",
   USER_RECOVERY_CODES_GENERATED: "user.recovery_codes_generated",
   USER_RECOVERY_CODE_USED: "user.recovery_code_used",
+  USER_TOTP_ENABLED: "user.totp_enabled",
+  USER_TOTP_DISABLED: "user.totp_disabled",
   STORE_APPLIED: "store.applied",
   STORE_APPROVED: "store.approved",
   STORE_SUSPENDED: "store.suspended",

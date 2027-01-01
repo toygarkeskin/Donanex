@@ -1,9 +1,9 @@
 "use strict";
 
 import type { Db } from "../pool";
-import type { LoginChallenge, LoginChallengeRepository } from "../../../../application/shared/contracts";
+import type { LoginChallenge, LoginChallengeRepository, LoginCodeMethod } from "../../../../application/shared/contracts";
 
-const ALANLAR = `id, user_id AS "userId", code_hash AS "codeHash", attempts, sends,
+const ALANLAR = `id, user_id AS "userId", code_hash AS "codeHash", method, attempts, sends,
   last_sent_at AS "lastSentAt", expires_at AS "expiresAt"`;
 
 /** Giriş kodları ve "bu cihazı hatırla" jetonları. */
@@ -19,18 +19,24 @@ export class PgLoginChallengeRepository implements LoginChallengeRepository {
     id,
     userId,
     codeHash,
-    expiresAt
+    expiresAt,
+    method = "email"
   }: {
     id: string;
     userId: string;
     codeHash: string;
     expiresAt: Date;
+    method?: LoginCodeMethod;
   }): Promise<void> {
-    await this.db.query("DELETE FROM login_challenges WHERE user_id = $1", [userId]);
+    await this.removeAll(userId);
     await this.db.query(
-      "INSERT INTO login_challenges (id, user_id, code_hash, expires_at) VALUES ($1, $2, $3, $4)",
-      [id, userId, codeHash, expiresAt]
+      "INSERT INTO login_challenges (id, user_id, code_hash, expires_at, method) VALUES ($1, $2, $3, $4, $5)",
+      [id, userId, codeHash, expiresAt, method]
     );
+  }
+
+  async removeAll(userId: string): Promise<void> {
+    await this.db.query("DELETE FROM login_challenges WHERE user_id = $1", [userId]);
   }
 
   /** FOR UPDATE: iki eş zamanlı deneme sayacı aynı anda okuyup ikisini de geçiremez. */

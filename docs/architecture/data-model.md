@@ -110,7 +110,8 @@ Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). G�
 | `oauth_authorization_codes` | 2 dk ömür, `DELETE … RETURNING` ile atomik tüketilir |
 | `oauth_refresh_tokens` | `family_id` ile zincirlenir; tekrar kullanım tüm zinciri iptal eder |
 | `verification_tokens` | Parola sıfırlama ve e-posta doğrulama; `(purpose, token_hash)` birincil anahtar |
-| `login_challenges` | Girişteki e-posta kodu: yalnız HMAC özeti, `attempts` (5'te ölür), `sends` (en fazla 5), 10 dk ömür. Kullanıcının aynı anda tek bekleyen kodu olur |
+| `login_challenges` | Girişteki e-posta kodu: yalnız HMAC özeti, `attempts` (5'te ölür), `sends` (en fazla 5), 10 dk ömür. Kullanıcının aynı anda tek bekleyen kodu olur. `method`: `email` ya da `totp` (uygulama kodu; e-posta gitmez) |
+| `user_totp` | Doğrulama uygulaması, kullanıcı başına tek kayıt: `secret` şifreli, `confirmed_at` boşsa kurulum bitmemiş, `last_step` son kullanılan kodun adımı (aynı kod iki kez geçmez) |
 | `trusted_devices` | "Bu cihazı hatırla" jetonlarının özeti, 30 gün. Parola değişimi / sıfırlama / askıya alma kullanıcının hepsini siler |
 
 ### Mağaza ve katalog

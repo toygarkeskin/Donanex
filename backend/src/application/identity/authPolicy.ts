@@ -28,6 +28,8 @@ export const LOGIN_CODE_LENGTH = 6;
 export const LOGIN_CODE_MAX_ATTEMPTS = 5;
 export const LOGIN_CODE_RESEND_SECONDS = 30;
 export const LOGIN_CODE_MAX_SENDS = 5;
+/** Doğrulama uygulaması kurulumu bu sürede onaylanmazsa baştan başlanır. */
+export const TOTP_SETUP_TTL_MS = 15 * MINUTE;
 /** "Bu cihazı hatırla" seçilirse o tarayıcıda bu süre kod sorulmaz. */
 export const TRUSTED_DEVICE_TTL_MS = 30 * DAY;
 /** Misafir sepeti bu süre boyunca saklanır. */

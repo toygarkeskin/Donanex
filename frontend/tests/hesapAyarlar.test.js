@@ -214,6 +214,45 @@ describe("Hesabım: ayarlar — iki adım, kurtarma kodları", () => {
   });
 });
 
+describe("Hesabım: ayarlar — doğrulama uygulaması", () => {
+  it("parola → QR → kod ile açılır; üretilen kurtarma kodları bir kez gösterilir", async () => {
+    const { w } = await sayfa();
+    await dugme(w, "Uygulama ekle").trigger("click");
+    await w.find("#totp-parola").setValue("Parola123!");
+    api.post.mockResolvedValueOnce({ secret: "ABCDEFGHJKLMNPQR", uri: "otpauth://totp/Donanex:ada?secret=ABCDEFGHJKLMNPQR" });
+    await w.find("#totp-parola").element.form.dispatchEvent(new Event("submit"));
+    await vi.waitFor(() => expect(w.find("#totp-kod").exists()).toBe(true));
+    expect(api.post).toHaveBeenCalledWith("/me/totp/setup", { currentPassword: "Parola123!" });
+    expect(w.find("img[alt^='Doğrulama uygulaması']").attributes("src")).toMatch(/^data:image\/png/);
+    expect(w.text()).toContain("ABCD EFGH JKLM NPQR");
+
+    yanitla(api, { "/me/security": { trustedDeviceCount: 0, recoveryCodesRemaining: 10, totpEnabled: true } });
+    api.post.mockResolvedValueOnce({ enabled: true, recoveryCodes: ["AAAA-1111"], message: "Doğrulama uygulaması açıldı." });
+    await w.find("#totp-kod").setValue("123456");
+    await w.find("#totp-kod").element.form.dispatchEvent(new Event("submit"));
+    await flushPromises();
+    expect(api.post).toHaveBeenLastCalledWith("/me/totp/confirm", { code: "123456" });
+    expect(w.text()).toContain("AAAA-1111");
+    expect(w.text()).not.toContain("ABCD EFGH");
+    expect(dugme(w, "Uygulamayı kapat")).toBeTruthy();
+  });
+
+  it.each([
+    ["123 456", { code: "123456" }],
+    ["abcd-efgh", { recoveryCode: "abcd-efgh" }]
+  ])("kapatırken '%s' doğru alanla gider; ret mesajı görünür", async (yazilan, alan) => {
+    const { w } = await sayfa({ ozet: { trustedDeviceCount: 0, recoveryCodesRemaining: 5, totpEnabled: true } });
+    await dugme(w, "Uygulamayı kapat").trigger("click");
+    await w.find("#totp-kapat-parola").setValue("Parola123!");
+    await w.find("#totp-kapat-kod").setValue(yazilan);
+    api.post.mockRejectedValueOnce(new Error("Kod hatalı."));
+    await w.find("#totp-kapat-kod").element.form.dispatchEvent(new Event("submit"));
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith("/me/totp/disable", { currentPassword: "Parola123!", ...alan });
+    expect(w.text()).toContain("Kod hatalı.");
+  });
+});
+
 describe("Hesabım: ayarlar — veriler ve hesap silme", () => {
   it("veri indirme tarihli dosya adıyla istenir; hata bildirim olur", async () => {
     const { w } = await sayfa();

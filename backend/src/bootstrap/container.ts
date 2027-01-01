@@ -68,6 +68,7 @@ import { PgHealthReadModel } from "../infrastructure/persistence/postgres/read-m
 import { RsaTokenIssuer } from "../infrastructure/security/RsaTokenIssuer";
 import { ScryptPasswordHasher } from "../infrastructure/security/ScryptPasswordHasher";
 import { OpaqueTokenService } from "../infrastructure/security/OpaqueTokenService";
+import { TotpService } from "../infrastructure/security/TotpService";
 import { Pkce } from "../infrastructure/security/Pkce";
 import { safeEqual } from "../infrastructure/security/safeEqual";
 import { PdfKitPurchaseOrderPdf } from "../infrastructure/pdf/PurchaseOrderPdf";
@@ -160,6 +161,7 @@ export function buildContainer(
     }),
     passwordHasher: new ScryptPasswordHasher(),
     opaqueTokens: new OpaqueTokenService(config.tokenPepper),
+    totp: new TotpService(),
     pkce: new Pkce(),
     passkeyCeremony: new WebAuthnCeremony(),
     safeEqual,
