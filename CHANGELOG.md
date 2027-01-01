@@ -6,6 +6,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) düzenine, sür�
 ## [Yayınlanmamış]
 
 ### Eklendi
+- Parolasız, salt okunur demo girişi: müşteri ve mağaza hesabı örnek kayıtlarla açılır. Yalnızca `DEMO_LOGIN=true` iken görünür, varsayılan kapalıdır.
 - Doğrulama uygulaması (TOTP) ile ikinci adım: Ayarlar'dan açılır, girişte e-posta beklenmez.
 - Tarayıcı bildirimi: site kapalıyken de gelir, tarayıcı başına açılıp kapanır. `VAPID_*` anahtarları verilmeden kapalıdır.
 - Yönetim panelinde kullanıcı ve sipariş tam telefon numarasıyla aranır; telefon şifreli kalır (kör indeks).

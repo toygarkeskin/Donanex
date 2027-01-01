@@ -86,6 +86,7 @@ export interface RateLimiterOptions {
 export interface RateLimiters {
   readonly api: RequestHandler;
   readonly signIn: RequestHandler;
+  readonly demo: RequestHandler;
   readonly register: RequestHandler;
   readonly token: RequestHandler;
   readonly passwordReset: RequestHandler;
@@ -138,6 +139,8 @@ export function createRateLimiters({ enabled = true, redisClient = null }: RateL
   return {
     api: limiter("api", 900, `Çok fazla istek gönderildi. ${LATER}`),
     signIn: limiter("signin", 10, `Çok fazla hatalı giriş denemesi. ${LATER}`, failedOnly),
+    // Parolasız tanıtım girişi: her çağrı bir oturum satırı açar.
+    demo: limiter("demo", 30, `Çok fazla demo girişi. ${LATER}`),
     register: limiter("register", 10, `Çok fazla kayıt denemesi. ${LATER}`),
     token: limiter("token", 120, `Çok fazla jeton isteği. ${LATER}`),
     passwordReset: limiter("pwreset", 5, `Çok fazla parola sıfırlama isteği. ${LATER}`),

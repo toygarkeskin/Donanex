@@ -89,6 +89,12 @@ export function pendingReturnTo() {
   }
 }
 
+/** Girişten sonra gidilecek adresi değiştirir (demo girişi hesaba göre farklı sayfaya iner). */
+export function setPendingReturnTo(adres) {
+  const bekleyen = JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "null");
+  if (bekleyen) sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...bekleyen, returnTo: guvenliDonus(adres) }));
+}
+
 /**
  * Süresi dolmuş giriş isteğinin yerine sayfadan ayrılmadan yenisini açar.
  *

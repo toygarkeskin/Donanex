@@ -4,6 +4,7 @@ import { useAuthStore } from "./stores/auth";
 import ToastHost from "./components/ToastHost.vue";
 import AcilisEkrani from "./components/AcilisEkrani.vue";
 import CerezBandi from "./components/CerezBandi.vue";
+import DemoSeridi from "./components/DemoSeridi.vue";
 
 /*
  * Açılışta oturum geri alınana kadar açılış ekranı duruyor.
@@ -20,6 +21,7 @@ const auth = useAuthStore();
 
 <template>
   <AcilisEkrani v-if="!auth.ready" />
+  <DemoSeridi v-if="auth.isDemo" />
   <RouterView />
   <ToastHost />
   <CerezBandi />

@@ -1,6 +1,7 @@
 "use strict";
 
 import { Query, type Handler } from "../../shared/cqrs/Message";
+import { isDemoUser } from "../../../domain/identity/DemoAccount";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Row, StoreReadModel, UserReadModel } from "../../shared/contracts";
 
@@ -33,6 +34,7 @@ export class GetCurrentUserHandler implements Handler<GetCurrentUserQuery, Row |
     return {
       ...profile,
       roles: policy ? policy.roleCodes : [],
+      isDemo: isDemoUser(userId),
       isSystemAdmin: policy ? policy.isSystemAdmin() : false,
       stores
     };

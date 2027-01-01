@@ -23,17 +23,19 @@ export async function issueSsoSession(
     userId,
     opaqueTokens,
     clock,
-    context = {}
+    context = {},
+    ttlMs = SSO_SESSION_TTL_MS
   }: {
     userId: string;
     opaqueTokens: OpaqueTokens;
     clock: Clock;
     // İstek bağlamının tamamı geçilir; yalnızca ip ve userAgent okunur.
     context?: { ip?: unknown; userAgent?: unknown; [key: string]: unknown };
+    ttlMs?: number;
   }
 ): Promise<IssuedSsoSession> {
   const token = opaqueTokens.generate();
-  const expiresAt = new Date(clock.now().getTime() + SSO_SESSION_TTL_MS);
+  const expiresAt = new Date(clock.now().getTime() + ttlMs);
 
   const session = await authSessions.create({
     userId,
@@ -43,5 +45,5 @@ export async function issueSsoSession(
     userAgent: (context.userAgent as string | null) ?? null
   });
 
-  return { token, sessionId: session.id, expiresAt, maxAgeSeconds: Math.floor(SSO_SESSION_TTL_MS / 1000) };
+  return { token, sessionId: session.id, expiresAt, maxAgeSeconds: Math.floor(ttlMs / 1000) };
 }

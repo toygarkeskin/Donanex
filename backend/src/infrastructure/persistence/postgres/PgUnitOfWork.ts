@@ -64,6 +64,8 @@ export class PgUnitOfWork implements UnitOfWork {
   private readonly pool: Pool;
   /** Her istek kendi async bağlamında kendi transaction'ını görür. */
   private readonly current = new AsyncLocalStorage<Repositories>();
+  /** Demo istekleri: açılan transaction veritabanında salt okunurdur. */
+  private readonly saltOkunur = new AsyncLocalStorage<boolean>();
   private readonly cipher: FieldCipher;
 
   constructor(pool: Pool, cipher: FieldCipher) {
@@ -117,6 +119,10 @@ export class PgUnitOfWork implements UnitOfWork {
     };
   }
 
+  readOnly<T>(work: () => T): T {
+    return this.saltOkunur.run(true, work);
+  }
+
   async run<T>(work: (repos: Repositories) => Promise<T>): Promise<T> {
     const active = this.current.getStore();
     if (active) return work(active);
@@ -124,7 +130,7 @@ export class PgUnitOfWork implements UnitOfWork {
     const client = await this.pool.connect();
     const repos = this.buildRepositories(client);
     try {
-      await client.query("BEGIN");
+      await client.query(this.saltOkunur.getStore() ? "BEGIN READ ONLY" : "BEGIN");
       const result = await this.current.run(repos, () => work(repos));
       await client.query("COMMIT");
       return result;

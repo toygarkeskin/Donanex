@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { api } from "../../lib/api";
 import { useMagaza } from "../../lib/magaza";
+import { useAuthStore } from "../../stores/auth";
 import { money, formatDate, PACKAGE_STATUS, STORE_STATUS } from "../../lib/format";
 import { seri, egilim, sonHafta } from "../../lib/gosterge";
 import KarsilamaKarti from "../../components/KarsilamaKarti.vue";
@@ -14,6 +15,7 @@ import AlertBox from "../../components/AlertBox.vue";
 import CizgiGrafik from "../../components/CizgiGrafik.vue";
 
 const { id: storeId, params } = useMagaza();
+const auth = useAuthStore();
 const summary = ref(null);
 const store = ref(null);
 const recent = ref([]);
@@ -62,10 +64,10 @@ const bicim = (deger) => (olcut.value === "revenue" ? money(deger) : `${deger} p
     <KarsilamaKarti :baglam="store?.name">
       <RouterLink :to="{ name: 'store-product-new', params }" class="btn-primary">+ Yeni ürün</RouterLink>
       <RouterLink :to="{ name: 'store-orders', params }" class="btn-secondary">Siparişler</RouterLink>
-      <RouterLink :to="{ name: 'store', params: { slug: store?.slug ?? params.storeSlug } }" class="btn-secondary">Mağaza vitrinim</RouterLink>
+      <RouterLink v-if="!auth.isDemo" :to="{ name: 'store', params: { slug: store?.slug ?? params.storeSlug } }" class="btn-secondary">Mağaza vitrinim</RouterLink>
     </KarsilamaKarti>
 
-    <AlertBox v-if="store && store.status !== 'active'" tone="warn" class="mb-6" title="Mağazanız satışa kapalı">
+    <AlertBox v-if="store && store.status !== 'active' && !auth.isDemo" tone="warn" class="mb-6" title="Mağazanız satışa kapalı">
       Durum: <StatusBadge :map="STORE_STATUS" :value="store.status" />
       — Onaylanana kadar ürünleriniz vitrinde görünmez.
     </AlertBox>

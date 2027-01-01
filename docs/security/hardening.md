@@ -68,7 +68,7 @@ script çalıştırmaya izin vermez.
    sağlayıcıyı göstermelidir ([email.md](../operations/email.md)).
 2. **Gerçek ödeme sağlayıcısı bağlayın**, `PAYMENTS_MODE` değerini benzetimden çıkarın.
    Benzetim açıkken, bir siparişin takip kodunu bilen herkes onu "ödendi" yapabilir.
-3. `SEED_DEMO_DATA=false` yapın ve demo hesaplarını silin.
+3. `SEED_DEMO_DATA=false` ve `DEMO_LOGIN=false` yapın, demo hesaplarını silin.
 4. **Tüm gizli değerleri yenileyin:** veritabanı, `TOKEN_PEPPER`, JWT anahtar çifti, RabbitMQ, SMTP.
 5. **Yedeği zamanlanmış hâle getirin.** `node scripts/yedek-al.js` hem `db-data` hem `uploads`
    volume'ünü yedekler ve `node scripts/yedek-geri-yukle.js --deneme` yedeğin geri

@@ -7,6 +7,7 @@ import { Router, type Request, type Response } from "express";
 import {
   RegisterUserCommand,
   SignInCommand,
+  DemoSignInCommand,
   VerifySignInCodeCommand,
   ResendSignInCodeCommand,
   SignOutCommand,
@@ -62,10 +63,10 @@ export function authRoutes({
     );
 
   /** Giriş ya da kayıt sonrası ortak adım: oturumu kur, akışı tamamla. */
-  async function completeSignIn(req: Request, res: Response, result: SignInResult, status = 200) {
+  async function completeSignIn(req: Request, res: Response, result: SignInResult, { status = 200, keepGuestCart = false } = {}) {
     setSsoCookie(res, result.session);
     // Misafir sepeti kullanıcıya taşındı; artık misafir çerezi gereksiz.
-    appendCookie(res, clearCookie(COOKIES.CART, { secure: config.cookieSecure, sameSite: "Lax" }));
+    if (!keepGuestCart) appendCookie(res, clearCookie(COOKIES.CART, { secure: config.cookieSecure, sameSite: "Lax" }));
 
     let redirectTo = null;
     if (req.body?.authRequestId) {
@@ -92,7 +93,19 @@ export function authRoutes({
       new RegisterUserCommand({ data: req.body, guestCartId: req.guestCartId }),
       req.context()
     );
-    await completeSignIn(req, res, result, 201);
+    await completeSignIn(req, res, result, { status: 201 });
+  });
+
+  /** Giriş ekranı demo düğmelerini buna göre gösterir. */
+  router.get("/demo", (_req, res) => {
+    res.json({ enabled: config.demoLogin === true });
+  });
+
+  /* Parolasız, salt okunur tanıtım girişi (yalnızca DEMO_LOGIN=true). */
+  router.post("/demo", limiters.demo, async (req, res) => {
+    await istegiDenetle(req);
+    const result = await commands.execute<SignInResult>(new DemoSignInCommand({ account: req.body?.account }), req.context());
+    await completeSignIn(req, res, result, { keepGuestCart: true });
   });
 
   /*

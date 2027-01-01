@@ -4,6 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { NotFoundError, ValidationError, ConflictError } from "../../../domain/shared/errors";
 import { requireUuid, requireEmail } from "../../../domain/shared/guards";
 import { RoleCodes, type RoleCode } from "../../../domain/identity/Role";
+import { isDemoUser } from "../../../domain/identity/DemoAccount";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
 import type { Cache, UnitOfWork } from "../../shared/contracts";
 
@@ -77,6 +78,8 @@ export class ManageStoreMemberHandler implements Handler<ManageStoreMemberComman
         }
         await repos.roles.revoke({ userId: target.id, roleCode, storeId });
       } else {
+        // Demo hesabına herkes girebilir: gerçek bir mağazaya eklenirse siparişleri herkese açılır.
+        if (isDemoUser(target.id)) throw new ConflictError("Demo hesabı mağazaya eklenemez.");
         // Kayıt adresin sahibini kanıtlamaz: doğrulanmamış hesaba yetki verilirse,
         // adresi başkası adına açan kişi mağazaya girer. Çıkarmada şart aranmaz.
         if (!target.emailVerified) {

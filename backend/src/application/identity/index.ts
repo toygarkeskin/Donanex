@@ -5,6 +5,7 @@ import authPolicy from "./authPolicy";
 
 import * as RegisterUser from "./commands/RegisterUser";
 import * as SignIn from "./commands/SignIn";
+import * as DemoSignIn from "./commands/DemoSignIn";
 import * as VerifySignInCode from "./commands/VerifySignInCode";
 import * as ResendSignInCode from "./commands/ResendSignInCode";
 import * as AdoptGuestCart from "./commands/AdoptGuestCart";
@@ -56,6 +57,7 @@ const context = defineContext({
     PurgeExpiredAccounts,
     RegisterUser,
     SignIn,
+    DemoSignIn,
     VerifySignInCode,
     ResendSignInCode,
     AdoptGuestCart,
