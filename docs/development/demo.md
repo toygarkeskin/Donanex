@@ -40,6 +40,12 @@ Demo hesaplarının hepsinde aynı parola vardır: **`Donanex2026Demo`**
 | Müşteri | `musteri@donanex.test` | 2 siparişi, 1 adresi, 1 destek talebi var |
 | Müşteri | `ahmet@donanex.test` | Boş hesap |
 
+## Parolasız demo girişi
+
+`.env` içinde `DEMO_LOGIN=true` yapılırsa giriş ekranında iki düğme çıkar: **Müşteri olarak gez** ve
+**Mağaza olarak gez**. Kayıtlar ilk açılışta bir kez kurulur. Varsayılan kapalıdır ve `NODE_ENV=production`
+iken uygulama bu değerle açılmaz. Kuralları: [ADR-0107](../architecture/decisions/0107-salt-okunur-demo-girisi.md).
+
 ## Hazır veri
 
 4 mağaza, 16 ürün, 8 kategori, 2 sipariş, 1 destek talebi.

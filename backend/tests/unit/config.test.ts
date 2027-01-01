@@ -92,6 +92,7 @@ test("Üretimde güvensiz ayarlar sunucuyu başlatmaz", () => {
   assert.match(problemsFor({ ...production, COOKIE_SECURE: "false" }), /COOKIE_SECURE/);
   assert.match(problemsFor({ ...production, PAYMENTS_MODE: "simulated" }), /PAYMENTS_MODE/);
   assert.match(problemsFor({ ...production, SEED_DEMO_DATA: "true" }), /SEED_DEMO_DATA/);
+  assert.match(problemsFor({ ...production, DEMO_LOGIN: "true" }), /DEMO_LOGIN/);
   // Alan şifreleme anahtarı üretimde zorunlu; verilmişse biçimi doğrulanır.
   assert.match(problemsFor({ ...production, DATA_ENCRYPTION_KEYS: "" }), /DATA_ENCRYPTION_KEYS/);
   assert.match(problemsFor({ DATA_ENCRYPTION_KEYS: "v1:kisa" }), /DATA_ENCRYPTION_KEYS geçersiz/);

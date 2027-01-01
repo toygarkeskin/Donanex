@@ -730,6 +730,8 @@ export interface Repositories {
  */
 export interface UnitOfWork {
   run<T>(work: (repos: Repositories) => Promise<T>): Promise<T>;
+  /** İçinde açılan bütün transaction'lar salt okunur olur (demo hesabı). */
+  readOnly<T>(work: () => T): T;
 }
 
 /* ---------------------------------------------------------------- */
@@ -1501,6 +1503,8 @@ export interface Services {
   /* handler'ların ihtiyaç duyduğu ayarlar */
   readonly publicUrl: string;
   readonly paymentsMode: string;
+  /** Parolasız tanıtım girişi açık mı (DEMO_LOGIN). */
+  readonly demoLogin: boolean;
   /**
    * Passkey'in kabul edildiği site adresleri (origin). PUBLIC_URL ve
    * geliştirmedeki yerel adresler; başka bir siteden gelen tören reddedilir.

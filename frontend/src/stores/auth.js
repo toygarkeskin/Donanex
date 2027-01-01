@@ -20,6 +20,8 @@ export const useAuthStore = defineStore("auth", {
 
   getters: {
     isSignedIn: (state) => Boolean(state.user),
+    /** Parolasız tanıtım hesabı: salt okunur, kural sunucuda. */
+    isDemo: (state) => state.user?.isDemo === true,
     isSystemAdmin: (state) => state.user?.isSystemAdmin === true,
     roles: (state) => state.user?.roles ?? [],
     /** Vitrin içeriğini hazırlayan rol: yönetim panelinin yalnız içerik sayfalarını açar. */

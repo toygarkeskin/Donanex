@@ -4,6 +4,7 @@ import { Command, type Handler } from "../../shared/cqrs/Message";
 import { ValidationError, NotFoundError, ConflictError } from "../../../domain/shared/errors";
 import { requireUuid } from "../../../domain/shared/guards";
 import { RoleCodes } from "../../../domain/identity/Role";
+import { isDemoUser } from "../../../domain/identity/DemoAccount";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { Cache, Clock, UnitOfWork } from "../../shared/contracts";
 import { REVOKED_SESSION_MARK_SECONDS, revokedSessionKey } from "../authPolicy";
@@ -66,6 +67,8 @@ export class AssignRoleHandler implements Handler<AssignRoleCommand, RoleAssignm
 
       const user = await repos.users.findById(userId);
       if (!user) throw new NotFoundError("Kullanıcı bulunamadı.");
+      // Herkesin girebildiği hesabın yetkisi değişmez.
+      if (isDemoUser(user.id)) throw new ConflictError("Demo hesabının rolü değiştirilemez.");
 
       if (revoke) {
         // Sistemde en az bir ETKİN yönetici kalmalı (askıdaki sayılmaz).

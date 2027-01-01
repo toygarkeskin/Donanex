@@ -13,6 +13,8 @@ export const REFRESH_TOKEN_TTL_MS = 14 * DAY;
 export const ID_TOKEN_TTL_MS = 15 * MINUTE;
 /** Tarayıcıdaki tekil oturum (SSO): yeniden giriş istemeden jeton tazelemeye yarar. */
 export const SSO_SESSION_TTL_MS = 14 * DAY;
+/** Parolasız tanıtım oturumu kısa sürer. */
+export const DEMO_SESSION_TTL_MS = 2 * HOUR;
 export const AUTHORIZATION_CODE_TTL_MS = 2 * MINUTE;
 /**
  * Bekleyen /oauth/authorize isteğinin süresi dolunca hata ayrıntısına yazılan

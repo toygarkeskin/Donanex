@@ -61,6 +61,8 @@ export interface AppConfig {
   /** Platform komisyonu, baz puan (1000 = %10). Karar: tek oran %10. */
   readonly platformCommissionBps: number;
   readonly seedDemoData: boolean;
+  /** Giriş ekranında parolasız, salt okunur demo düğmeleri. Üretimde reddedilir. */
+  readonly demoLogin?: boolean;
   readonly uploadDir: string;
   readonly db: DbConfig;
   readonly redisUrl: string;
@@ -133,6 +135,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     }),
     platformCommissionBps: Number(env.PLATFORM_COMMISSION_BPS ?? 1000),
     seedDemoData: flag(env.SEED_DEMO_DATA, false),
+    demoLogin: flag(env.DEMO_LOGIN, false),
     // Yüklenen ürün görsellerinin yeri. Konteynerde kalıcı bir volume;
     // yerel çalışmada proje altındaki var/ klasörü (git tarafından yok sayılır).
     uploadDir: env.UPLOAD_DIR || "./var/uploads",
@@ -252,6 +255,9 @@ export function validateConfig(config: AppConfig): string[] {
     }
     if (config.seedDemoData) {
       problems.push("Üretimde SEED_DEMO_DATA=true kullanılamaz.");
+    }
+    if (config.demoLogin) {
+      problems.push("Üretimde DEMO_LOGIN=true kullanılamaz.");
     }
     if (config.paymentsMode === "iyzico") {
       const baseUrl = config.iyzico?.baseUrl || "";

@@ -438,6 +438,18 @@ siparişteki kullanım sayılmaz. İndirim satırlara orantılı dağıtılır; 
 iadesi satırın **ödenen** birim fiyatından yapılır. Sipariş ve paket yanıtları `discount`,
 `couponCode` ve paketin net tutarını (`total`) taşır.
 
+## Demo girişi
+
+Yalnızca `DEMO_LOGIN=true` iken çalışır.
+
+| Uç | Açıklama |
+|---|---|
+| `GET /api/auth/demo` | `{ enabled }`. Giriş ekranı düğmeleri buna göre gösterir. |
+| `POST /api/auth/demo` | `{ account: "customer" \| "store", authRequestId }`. Parola girişiyle aynı yanıt (`redirectTo`, oturum çerezi). Kapalıysa `404`. |
+
+Demo hesabıyla gelen her yazma isteği ve `GET /api/me/data-export` `403 demo_read_only` döner. `GET /api/me`
+yanıtındaki `isDemo` arayüzdeki şeridi açar.
+
 ## Passkey (WebAuthn)
 
 Bütün tören istekleri tarayıcının `Origin` başlığıyla gelmeli ve bu adres sitenin kendi adreslerinden

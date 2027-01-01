@@ -8,6 +8,7 @@ import {
   renewAuthRequest,
   isAuthRequestExpired,
   reloadWhenRestoredFromCache,
+  setPendingReturnTo,
   guvenliDonus
 } from "../../lib/oauth";
 import { useAuthStore } from "../../stores/auth";
@@ -17,6 +18,9 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
+
+/** Sunucudaki DEMO_STORE_ID ile aynı. */
+const DEMO_MAGAZA = "d3300000-0000-4000-8000-000000000003";
 
 const route = useRoute();
 const auth = useAuthStore();
@@ -151,6 +155,36 @@ async function submit() {
   }
 }
 
+/*
+ * Parolasız tanıtım girişi. Yalnızca sunucuda DEMO_LOGIN açıksa görünür; iki
+ * hesap da salt okunurdur (kural sunucuda). Mağaza demosu doğrudan panele iner.
+ */
+const demoAcik = ref(false);
+const demoCalisiyor = ref("");
+
+onMounted(async () => {
+  try {
+    demoAcik.value = (await api.get("/auth/demo"))?.enabled === true;
+  } catch {
+    /* öğrenilemezse düğmeler görünmez, normal giriş etkilenmez */
+  }
+});
+
+async function demoIleGir(hesap) {
+  error.value = "";
+  info.value = "";
+  demoCalisiyor.value = hesap;
+  try {
+    const result = await gonder("/auth/demo", { account: hesap });
+    if (!result) return;
+    setPendingReturnTo(hesap === "store" ? `/magaza/${DEMO_MAGAZA}` : "/hesabim/siparisler");
+    window.location.assign(result.redirectTo);
+  } catch (requestError) {
+    error.value = requestError.message || "Demo açılamadı.";
+    demoCalisiyor.value = "";
+  }
+}
+
 async function dogrula() {
   if (!kodTam.value || submitting.value) return;
   error.value = "";
@@ -271,6 +305,23 @@ function kodGirildi(olay) {
 
     <AlertBox v-if="error" tone="error" class="mt-4">{{ error }}</AlertBox>
     <AlertBox v-if="info" tone="success" class="mt-4">{{ info }}</AlertBox>
+
+    <section
+      v-if="demoAcik && authRequestId && adim === 'parola'"
+      aria-labelledby="demo-baslik"
+      class="mt-5 rounded-lg border border-brand-200 bg-brand-50 p-4"
+    >
+      <h2 id="demo-baslik" class="text-sm font-semibold text-ink-900">Üye olmadan gez</h2>
+      <p class="mt-1 text-sm text-ink-600">Örnek kayıtlarla açılır, parola istemez. Hiçbir şey değiştirilemez.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2">
+        <button type="button" class="btn-secondary w-full" :disabled="Boolean(demoCalisiyor)" @click="demoIleGir('customer')">
+          {{ demoCalisiyor === "customer" ? "Açılıyor…" : "Müşteri olarak gez" }}
+        </button>
+        <button type="button" class="btn-secondary w-full" :disabled="Boolean(demoCalisiyor)" @click="demoIleGir('store')">
+          {{ demoCalisiyor === "store" ? "Açılıyor…" : "Mağaza olarak gez" }}
+        </button>
+      </div>
+    </section>
 
     <form v-if="authRequestId && adim === 'parola'" class="mt-5 space-y-4" @submit.prevent="submit">
       <FormField id="email" label="E-posta" required>

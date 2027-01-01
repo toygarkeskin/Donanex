@@ -17,6 +17,7 @@ import { buildContainer } from "./bootstrap/container";
 import { syncRolesAndPermissions, ensureSystemAdmin } from "./bootstrap/syncAccessControl";
 import { syncOAuthClients } from "./bootstrap/syncOAuthClients";
 import { seedDemoData } from "./bootstrap/demoSeed";
+import { ensureDemoAccounts } from "./bootstrap/demoAccounts";
 import { RedisNotificationStream } from "./infrastructure/notifications/RedisNotificationStream";
 import { startOperationsWatch } from "./bootstrap/operationsWatch";
 import { createApp } from "./presentation/http/app";
@@ -68,6 +69,8 @@ async function start(): Promise<void> {
   await syncOAuthClients({ ...services, config, logger });
   await ensureSystemAdmin({ ...services, config, logger });
   if (config.seedDemoData) await seedDemoData({ ...services, config, logger });
+
+  if (config.demoLogin) await ensureDemoAccounts({ ...services, logger });
 
   const app = createApp({
     commands,

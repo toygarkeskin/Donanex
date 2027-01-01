@@ -19,6 +19,7 @@ import { buildContainer } from "../../src/bootstrap/container";
 import { syncRolesAndPermissions, ensureSystemAdmin } from "../../src/bootstrap/syncAccessControl";
 import { syncOAuthClients } from "../../src/bootstrap/syncOAuthClients";
 import { seedDemoData, DEMO_PASSWORD } from "../../src/bootstrap/demoSeed";
+import { ensureDemoAccounts } from "../../src/bootstrap/demoAccounts";
 import { createApp } from "../../src/presentation/http/app";
 import { OutboxRelay } from "../../src/infrastructure/messaging/OutboxRelay";
 import { sendEventEmail } from "../../src/bootstrap/emailConsumer";
@@ -130,7 +131,7 @@ function vapidUret() {
 }
 
 /** redisDown: Redis adresi verilmiş ama sunucu kapalı; kesinti davranışı sınanır. */
-async function startHarness({ redisDown = false }: { redisDown?: boolean } = {}) {
+async function startHarness({ redisDown = false, demoLogin = false }: { redisDown?: boolean; demoLogin?: boolean } = {}) {
   const config: AppConfig = Object.freeze({
     role: "api",
     port: 0,
@@ -144,6 +145,7 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
     paymentsMode: "simulated",
     platformCommissionBps: 1000,
     seedDemoData: true,
+    demoLogin,
     // Her koşu kendi geçici klasörüne yazar; testler birbirinin dosyasını görmez.
     uploadDir: fs.mkdtempSync(path.join(os.tmpdir(), "donanex-yukleme-")),
     db: {
@@ -210,6 +212,7 @@ async function startHarness({ redisDown = false }: { redisDown?: boolean } = {})
   await syncOAuthClients({ ...services, config, logger: silentLogger });
   await ensureSystemAdmin({ ...services, config, logger: silentLogger });
   await seedDemoData({ ...services, config, logger: silentLogger });
+  if (demoLogin) await ensureDemoAccounts({ ...services, logger: silentLogger });
 
   /**
    * Testte RabbitMQ yoktur. Gerçek OutboxRelay, yayınladığı olayı doğrudan

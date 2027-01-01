@@ -1,9 +1,10 @@
 "use strict";
 
 import { Command, type Handler } from "../../shared/cqrs/Message";
-import { NotFoundError } from "../../../domain/shared/errors";
+import { ConflictError, NotFoundError } from "../../../domain/shared/errors";
 import { requireUuid, requireEnum } from "../../../domain/shared/guards";
 import { StoreStatus, assertStoreTransition, type StoreStatusKind } from "../../../domain/stores/Store";
+import { DEMO_STORE_ID } from "../../../domain/identity/DemoAccount";
 import { RoleCodes } from "../../../domain/identity/Role";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
 import { assertCan, type UseCaseContext } from "../../shared/authorize";
@@ -50,6 +51,8 @@ export class SetStoreStatusHandler implements Handler<SetStoreStatusCommand, Sto
     const result = await this.unitOfWork.run(async (repos) => {
       const store = await repos.stores.findById(storeId);
       if (!store) throw new NotFoundError("Mağaza bulunamadı.");
+      // Yayına girerse gerçek siparişler herkese açık demo paneline düşer.
+      if (store.id === DEMO_STORE_ID) throw new ConflictError("Demo mağazasının durumu değiştirilemez.");
       assertStoreTransition(store.status, status);
 
       await repos.stores.setStatus(storeId, status);

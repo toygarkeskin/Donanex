@@ -1,6 +1,7 @@
 "use strict";
 
 import type { Db } from "../pool";
+import { isDemoUser } from "../../../../domain/identity/DemoAccount";
 import type { AuditRepository, Row } from "../../../../application/shared/contracts";
 
 /**
@@ -30,6 +31,8 @@ export class PgAuditRepository implements AuditRepository {
     metadata?: Row;
     context?: Row;
   }): Promise<void> {
+    // Demo hesabını gezen ziyaretçinin IP'si ve tarayıcısı kayda girmez.
+    const demo = isDemoUser(actorId ?? context.actorId);
     await this.db.query(
       `INSERT INTO audit_log (actor_user_id, action, resource_type, resource_id, metadata, ip, user_agent)
        VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -39,8 +42,8 @@ export class PgAuditRepository implements AuditRepository {
         resourceType,
         resourceId ? String(resourceId) : null,
         metadata,
-        context.ip ?? null,
-        context.userAgent ? String(context.userAgent).slice(0, 300) : null
+        demo ? null : (context.ip ?? null),
+        !demo && context.userAgent ? String(context.userAgent).slice(0, 300) : null
       ]
     );
   }

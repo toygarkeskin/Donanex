@@ -189,6 +189,7 @@ export function buildContainer(
     // handler'ların ihtiyaç duyduğu ayarlar
     publicUrl: config.publicUrl,
     paymentsMode: config.paymentsMode,
+    demoLogin: config.demoLogin === true,
     paymentGateway:
       config.paymentsMode === "iyzico" && config.iyzico
         ? new IyzicoGateway({ apiKey: config.iyzico.apiKey, secretKey: config.iyzico.secretKey, baseUrl: config.iyzico.baseUrl })

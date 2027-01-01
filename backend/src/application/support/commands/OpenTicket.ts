@@ -3,6 +3,8 @@
 import { Command, type Handler } from "../../shared/cqrs/Message";
 import { createTicket, type TicketInput } from "../../../domain/support/SupportTicket";
 import { EventTypes, domainEvent } from "../../../domain/shared/DomainEvent";
+import { ValidationError } from "../../../domain/shared/errors";
+import { DEMO_STORE_ID } from "../../../domain/identity/DemoAccount";
 import type { UseCaseContext } from "../../shared/authorize";
 import type { IdGenerator, Row, UnitOfWork } from "../../shared/contracts";
 
@@ -32,6 +34,11 @@ export class OpenTicketHandler implements Handler<OpenTicketCommand, Row, UseCas
 
     return this.unitOfWork.run(async (repos) => {
       const created = await repos.support.createTicket({ id: this.ids.uuid(), userId, ...ticket });
+      /*
+       * Demo mağazasının paneli herkese açık: oraya gerçek kişinin adı ve e-postası
+       * düşmemeli. Veritabanından dönen kimliğe bakılır; aynı UUID farklı yazılabilir.
+       */
+      if (created.storeId === DEMO_STORE_ID) throw new ValidationError("Bu mağaza destek talebi almıyor.");
       // Olay kendi kendine yeterli: alıcı bilgisi içinde taşınır.
       await repos.outbox.add(
         domainEvent(EventTypes.SUPPORT_TICKET_OPENED, "support_ticket", created.id, {
