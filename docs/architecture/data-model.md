@@ -112,6 +112,8 @@ Tablo yalnızca eklenebilir (güncelleme ve silme tetikleyiciyle reddedilir). G�
 | `verification_tokens` | Parola sıfırlama ve e-posta doğrulama; `(purpose, token_hash)` birincil anahtar |
 | `login_challenges` | Girişteki e-posta kodu: yalnız HMAC özeti, `attempts` (5'te ölür), `sends` (en fazla 5), 10 dk ömür. Kullanıcının aynı anda tek bekleyen kodu olur |
 | `trusted_devices` | "Bu cihazı hatırla" jetonlarının özeti, 30 gün. Parola değişimi / sıfırlama / askıya alma kullanıcının hepsini siler |
+| `totp_credentials` | Doğrulama uygulaması: kullanıcı başına bir kayıt, sır şifreli. `confirmed_at` boşsa henüz açılmamıştır; `last_used_step` kodun ikinci kez geçmesini önler |
+| `push_subscriptions` | Tarayıcı bildirimi abonelikleri. Oturuma bağlıdır; kapanan oturumunki kullanılmaz ve bakım işi siler |
 
 ### Mağaza ve katalog
 
@@ -180,3 +182,11 @@ yanındaki sayaç her sayfada çalışıyor, okunmuşlar biriktikçe o indeks b�
 
 Bu numaralar okunabilir olsun diye sıralıdır. Tek başlarına erişim vermezler: sipariş görüntülemek
 için ayrıca takip kodu ya da sahiplik gerekir.
+
+## Şifreli telefonda arama ve saklama süresi sonu
+
+`users.phone_bidx` ve `orders.contact_phone_bidx` şifreli telefonun anahtarlı özetidir; yalnızca tam numara eşleşir
+(bkz. [encryption.md](../security/encryption.md)).
+
+`payments`, `refunds` ve `order_items` yalnızca eklenir. Tek istisna, `users.purge_after` süresi dolan silinmiş hesabın
+siparişlerini silen bakım işidir (göç 057, [ADR-0106](decisions/0106-dogrulama-uygulamasi-tarayici-bildirimi-kor-indeks-imha.md)).
