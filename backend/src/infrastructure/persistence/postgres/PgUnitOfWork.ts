@@ -11,6 +11,8 @@ import { PgOAuthRepository } from "./repositories/PgOAuthRepository";
 import { PgVerificationTokenRepository } from "./repositories/PgVerificationTokenRepository";
 import { PgLoginChallengeRepository } from "./repositories/PgLoginChallengeRepository";
 import { PgRecoveryCodeRepository } from "./repositories/PgRecoveryCodeRepository";
+import { PgTotpRepository } from "./repositories/PgTotpRepository";
+import { PgPushSubscriptionRepository } from "./repositories/PgPushSubscriptionRepository";
 import { PgDevicePairingRepository } from "./repositories/PgDevicePairingRepository";
 import { PgSystemErrorRepository } from "./repositories/PgSystemErrorRepository";
 import { PgJobRunRepository } from "./repositories/PgJobRunRepository";
@@ -80,6 +82,8 @@ export class PgUnitOfWork implements UnitOfWork {
       verificationTokens: new PgVerificationTokenRepository(client),
       loginChallenges: new PgLoginChallengeRepository(client),
       recoveryCodes: new PgRecoveryCodeRepository(client),
+      totp: new PgTotpRepository(client, this.cipher),
+      pushSubscriptions: new PgPushSubscriptionRepository(client),
       devicePairings: new PgDevicePairingRepository(client),
       systemErrors: new PgSystemErrorRepository(client),
       jobRuns: new PgJobRunRepository(client),

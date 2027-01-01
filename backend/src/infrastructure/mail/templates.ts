@@ -120,6 +120,30 @@ Bu bağlantı 3 gün geçerlidir; daha önce gönderilen bağlantılar artık ç
     )
   }),
 
+  "user.totp_enabled": ({ fullName }, { publicUrl }) => ({
+    subject: "Doğrulama uygulaması açıldı",
+    text: `Merhaba ${fullName},\n\nHesabınıza bir doğrulama uygulaması bağlandı. Girişte kod artık uygulamadan sorulacak.\n\nBunu siz yapmadıysanız hemen parolanızı sıfırlayın: ${publicUrl}/parola-unuttum`,
+    html: layout(
+      "Doğrulama uygulaması açıldı",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınıza bir doğrulama uygulaması bağlandı. Girişte kod artık uygulamadan sorulacak.</p>
+       <p>Bunu siz yapmadıysanız hemen parolanızı sıfırlayın.</p>
+       ${button(`${publicUrl}/hesabim/ayarlar`, "Ayarlara git")}`
+    )
+  }),
+
+  "user.totp_disabled": ({ fullName }, { publicUrl }) => ({
+    subject: "Doğrulama uygulaması kapatıldı",
+    text: `Merhaba ${fullName},\n\nHesabınızdaki doğrulama uygulaması kaldırıldı. Girişte kod yeniden e-postayla gelecek.\n\nBunu siz yapmadıysanız hemen parolanızı sıfırlayın: ${publicUrl}/parola-unuttum`,
+    html: layout(
+      "Doğrulama uygulaması kapatıldı",
+      `<p>Merhaba <strong>${escapeHtml(fullName)}</strong>,</p>
+       <p>Hesabınızdaki doğrulama uygulaması kaldırıldı. Girişte kod yeniden e-postayla gelecek.</p>
+       <p>Bunu siz yapmadıysanız hemen parolanızı sıfırlayın.</p>
+       ${button(`${publicUrl}/hesabim/ayarlar`, "Ayarlara git")}`
+    )
+  }),
+
   "user.recovery_code_used": ({ fullName, remaining, revokedSessions, ip }, { publicUrl }) => ({
     subject: "Hesabınıza kurtarma koduyla giriş yapıldı",
     text: `Merhaba ${fullName},\n\nHesabınıza e-posta kodu yerine bir kurtarma koduyla giriş yapıldı (IP: ${ip ?? "bilinmiyor"}). Güvenliğiniz için diğer ${revokedSessions} oturum kapatıldı ve hatırlanan cihazlar unutuldu. Kalan kurtarma kodu: ${remaining}.\n\nBu siz değilseniz hemen parolanızı değiştirin: ${publicUrl}/parola-unuttum`,

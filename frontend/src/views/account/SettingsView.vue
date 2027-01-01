@@ -12,6 +12,7 @@ import FormField from "../../components/FormField.vue";
 import AlertBox from "../../components/AlertBox.vue";
 import AppIcon from "../../components/AppIcon.vue";
 import PasskeyYonetimi from "../../components/PasskeyYonetimi.vue";
+import DogrulamaUygulamasi from "../../components/DogrulamaUygulamasi.vue";
 import BildirimTercihleri from "../../components/BildirimTercihleri.vue";
 
 /*
@@ -32,7 +33,8 @@ const BOLUMLER = [
   { id: "bildirim", ad: "Bildirimler" },
   { id: "parola", ad: "Parola" },
   { id: "iki-adim", ad: "İki adımlı doğrulama" },
-  { id: "kurtarma", ad: "Kurtarma kodları" }
+  { id: "kurtarma", ad: "Kurtarma kodları" },
+  { id: "uygulama", ad: "Doğrulama uygulaması" }
 ];
 
 const profile = reactive({ fullName: "", phone: "" });
@@ -44,6 +46,7 @@ const dogrulamaGonderiliyor = ref(false);
 const dogrulamaGonderildi = ref(false);
 const hatirlananCihaz = ref(null);
 const kalanKurtarmaKodu = ref(null);
+const uygulamaAcik = ref(false);
 const kurtarmaParolasi = ref("");
 const kurtarmaUretiliyor = ref(false);
 const kurtarmaHatasi = ref("");
@@ -55,6 +58,7 @@ async function cihazSayisiniYukle() {
     const ozet = await api.get("/me/security");
     hatirlananCihaz.value = ozet.trustedDeviceCount;
     kalanKurtarmaKodu.value = ozet.recoveryCodesRemaining ?? 0;
+    uygulamaAcik.value = ozet.totpEnabled === true;
   } catch {
     hatirlananCihaz.value = null;
   }
@@ -342,8 +346,14 @@ async function cihazlariUnut() {
         <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Her zaman açık</span>
       </div>
       <p class="mt-2 text-sm text-ink-600">
-        Parolayla girişte ikinci adım olarak <strong>{{ auth.user?.email }}</strong> adresine 6 haneli bir kod
-        gönderiyoruz; kod 10 dakika geçerli ve kod olmadan giriş yapılamıyor. Bu koruma kapatılamaz.
+        <template v-if="uygulamaAcik">
+          Parolayla girişte ikinci adım olarak doğrulama uygulamanızdaki 6 haneli kodu soruyoruz; isterseniz kodu
+          e-postayla da alabilirsiniz. Kod olmadan giriş yapılamıyor. Bu koruma kapatılamaz.
+        </template>
+        <template v-else>
+          Parolayla girişte ikinci adım olarak <strong>{{ auth.user?.email }}</strong> adresine 6 haneli bir kod
+          gönderiyoruz; kod 10 dakika geçerli ve kod olmadan giriş yapılamıyor. Bu koruma kapatılamaz.
+        </template>
       </p>
 
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-200 p-4">
@@ -407,6 +417,8 @@ async function cihazlariUnut() {
       </form>
       <AlertBox v-if="kurtarmaHatasi" tone="error" class="mt-3">{{ kurtarmaHatasi }}</AlertBox>
     </section>
+
+    <DogrulamaUygulamasi :acik="uygulamaAcik" @degisti="cihazSayisiniYukle" />
 
     <PasskeyYonetimi @degisti="cihazSayisiniYukle" />
 

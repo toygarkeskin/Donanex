@@ -36,6 +36,8 @@ const submitting = ref(false);
 const adim = ref("parola");
 const challengeId = ref(null);
 const maskedEmail = ref("");
+/* "totp": kod e-postayla gitmedi, doğrulama uygulamasından okunacak. */
+const uygulamaKodu = ref(false);
 const kod = ref("");
 const hatirla = ref(false);
 const kodAlani = ref(null);
@@ -133,10 +135,11 @@ async function submit() {
     if (result.verificationRequired) {
       challengeId.value = result.challengeId;
       maskedEmail.value = result.maskedEmail;
+      uygulamaKodu.value = result.method === "totp";
       kod.value = "";
       adim.value = "kod";
       submitting.value = false;
-      beklemeBaslat(30);
+      if (!uygulamaKodu.value) beklemeBaslat(30);
       await nextTick();
       kodAlani.value?.focus();
       return;
@@ -179,7 +182,8 @@ async function yenidenGonder() {
   try {
     const result = await api.post("/auth/sign-in/resend", { challengeId: challengeId.value });
     kod.value = "";
-    info.value = "Yeni kod gönderildi. Önceki kod artık geçersiz.";
+    info.value = uygulamaKodu.value ? "Kod e-postanıza gönderildi." : "Yeni kod gönderildi. Önceki kod artık geçersiz.";
+    uygulamaKodu.value = false;
     beklemeBaslat(result.retryAfterSeconds ?? 30);
   } catch (requestError) {
     if (/yeniden giriş/i.test(requestError.message)) geriDon();
@@ -256,6 +260,9 @@ function kodGirildi(olay) {
       <p v-if="kurtarmaModu" class="mt-1 text-sm text-ink-500">
         Ayarlar'da oluşturduğunuz kurtarma kodlarından birini girin. Her kod bir kez kullanılır; girişten sonra
         diğer cihazlardaki oturumlarınız güvenlik için kapatılır.
+      </p>
+      <p v-else-if="uygulamaKodu" class="mt-1 text-sm text-ink-500">
+        Telefonunuzdaki doğrulama uygulamasında Donanex için görünen 6 haneli kodu girin.
       </p>
       <p v-else class="mt-1 text-sm text-ink-500">
         <strong class="text-ink-700">{{ maskedEmail }}</strong> adresine 6 haneli bir kod gönderdik. Kod 10 dakika geçerli.
@@ -383,7 +390,9 @@ function kodGirildi(olay) {
           @input="kodGirildi"
         />
       </FormField>
-      <p id="giris-kodu-ipucu" class="-mt-2 text-xs text-ink-500">E-postayı göremiyorsanız gereksiz klasörüne bakın.</p>
+      <p id="giris-kodu-ipucu" class="-mt-2 text-xs text-ink-500">
+        {{ uygulamaKodu ? "Kod 30 saniyede bir değişir." : "E-postayı göremiyorsanız gereksiz klasörüne bakın." }}
+      </p>
 
       <label class="flex items-center gap-2 text-sm text-ink-700">
         <input v-model="hatirla" type="checkbox" class="size-4 rounded border-ink-300 text-brand-600" />
@@ -402,11 +411,11 @@ function kodGirildi(olay) {
           :disabled="bekleme > 0"
           @click="yenidenGonder"
         >
-          {{ bekleme > 0 ? `Yeni kod (${bekleme} sn)` : "Kodu yeniden gönder" }}
+          {{ uygulamaKodu ? "Kodu e-postayla gönder" : bekleme > 0 ? `Yeni kod (${bekleme} sn)` : "Kodu yeniden gönder" }}
         </button>
       </div>
       <p class="border-t border-ink-100 pt-3 text-center text-sm text-ink-500">
-        E-postanıza erişemiyor musunuz?
+        {{ uygulamaKodu ? "Uygulamaya ve e-postanıza erişemiyor musunuz?" : "E-postanıza erişemiyor musunuz?" }}
         <button type="button" class="font-semibold text-brand-600 hover:text-brand-700" @click="kurtarmayaGec(true)">
           Kurtarma kodu kullanın
         </button>

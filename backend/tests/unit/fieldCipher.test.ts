@@ -69,3 +69,16 @@ test("Anahtar biçimi denetlenir; geliştirmede türetilmiş anahtar kararlıdı
   assert.equal(a.activeVersion, "dev");
   assert.equal(b.decrypt(a.encrypt("x", "t.c")!, "t.c"), "x", "aynı sırdan aynı anahtar");
 });
+
+test("kör indeks: yazım farkı aynı özeti verir, sütun ve anahtar değişince özet değişir", () => {
+  const anahtar = (v: string, b: number) => new FieldCipher([{ version: v, key: Buffer.alloc(32, b) }]);
+  const c = anahtar("v1", 1);
+  const ozet = c.phoneIndex("0555 111 22 33", "users.phone");
+  assert.match(String(ozet), /^v1:[a-f0-9]{64}$/);
+  for (const yazim of ["+90 (555) 111-22-33", "5551112233", "905551112233"]) assert.equal(c.phoneIndex(yazim, "users.phone"), ozet);
+  assert.notEqual(c.phoneIndex("05551112234", "users.phone"), ozet);
+  assert.notEqual(c.phoneIndex("05551112233", "orders.contact_phone"), ozet);
+  assert.notEqual(anahtar("v1", 2).phoneIndex("05551112233", "users.phone"), ozet);
+  assert.equal(c.phoneIndex(null, "users.phone"), null);
+  assert.equal(c.phoneIndex("-", "users.phone"), "v1:-");
+});

@@ -28,8 +28,15 @@ const SUTUNLAR: readonly Sutun[] = [
   { tablo: "user_addresses", sutun: "postal_code", aad: ALAN.ADDRESS_POSTAL },
   { tablo: "orders", sutun: "contact_phone", aad: ALAN.ORDER_PHONE },
   { tablo: "orders", sutun: "shipping_address", aad: ALAN.ORDER_ADDRESS, json: true },
-  { tablo: "orders", sutun: "tracking_code_enc", aad: ALAN.ORDER_TRACKING_CODE }
+  { tablo: "orders", sutun: "tracking_code_enc", aad: ALAN.ORDER_TRACKING_CODE },
+  { tablo: "totp_credentials", sutun: "secret_enc", aad: ALAN.TOTP_SECRET }
 ];
+
+/** Telefon kör indeksleri: boş ya da eski anahtarla hesaplanmış olanlar yeniden yazılır. */
+const TELEFON_INDEKSLERI = [
+  { tablo: "users", sutun: "phone", indeks: "phone_bidx", aad: ALAN.USER_PHONE },
+  { tablo: "orders", sutun: "contact_phone", indeks: "contact_phone_bidx", aad: ALAN.ORDER_PHONE }
+] as const;
 
 const GRUP = 200;
 
@@ -68,6 +75,30 @@ export async function rekeyEncryptedFields(pool: Pool, cipher: FieldCipher): Pro
       if (yazilan === 0) break;
     }
     if (toplam) sonuc[`${s.tablo}.${s.sutun}`] = toplam;
+  }
+  for (const t of TELEFON_INDEKSLERI) {
+    let toplam = 0;
+    for (;;) {
+      const { rows } = await pool.query(
+        `SELECT id, ${t.sutun} AS deger FROM ${t.tablo}
+         WHERE ${t.sutun} IS NOT NULL AND ${t.sutun} <> '' AND (${t.indeks} IS NULL OR ${t.indeks} NOT LIKE $1)
+         ORDER BY id LIMIT ${GRUP}`,
+        [`${cipher.activeVersion}:%`]
+      );
+      if (!rows.length) break;
+      let yazilan = 0;
+      for (const r of rows) {
+        const guncelle = await pool.query(`UPDATE ${t.tablo} SET ${t.indeks} = $1 WHERE id = $2 AND ${t.sutun} = $3`, [
+          cipher.phoneIndex(cipher.decrypt(r.deger, t.aad), t.aad),
+          r.id,
+          r.deger
+        ]);
+        yazilan += guncelle.rowCount ?? 0;
+      }
+      toplam += yazilan;
+      if (yazilan === 0) break;
+    }
+    if (toplam) sonuc[`${t.tablo}.${t.indeks}`] = toplam;
   }
   return sonuc;
 }

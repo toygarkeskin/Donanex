@@ -3,6 +3,7 @@ import { onMounted, ref } from "vue";
 import { api } from "../lib/api";
 import { useToastStore } from "../stores/toast";
 import AlertBox from "./AlertBox.vue";
+import TarayiciBildirimi from "./TarayiciBildirimi.vue";
 
 /*
  * Bildirim tercihleri: yalnızca kapatılabilen konular listelenir. Güvenlik,
@@ -50,6 +51,8 @@ onMounted(yukle);
       Hangi gelişmelerde e-posta ve site içi bildirim alacağınızı seçin. Güvenlik, giriş kodu, sipariş ve ödeme,
       iptal, iade ve garanti bildirimleri her zaman gönderilir.
     </p>
+
+    <TarayiciBildirimi />
 
     <AlertBox v-if="hata" tone="error" class="mt-4">
       {{ hata }}

@@ -1,7 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
-import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
+import { ALAN, looksLikePhone, type FieldCipher } from "../../../security/FieldCipher";
 import { escapeLike, binder, paginate } from "./sql";
 import type { RoleAssignment as RoleAssignmentRow } from "../../../../domain/identity/AccessPolicy";
 import type { ListFilters, Row, UserReadModel } from "../../../../application/shared/contracts";
@@ -104,7 +104,7 @@ export class PgUserReadModel implements UserReadModel {
          AND (action IN ('user.signed_in', 'user.password_changed', 'user.password_reset', 'user.login_code_locked',
                          'user.passkey_added', 'user.passkey_removed', 'user.passkey_renamed', 'user.passkey_failed',
                          'user.session_revoked', 'user.other_sessions_revoked', 'user.trusted_devices_forgotten',
-                         'user.recovery_codes_generated', 'user.recovery_code_used',
+                         'user.recovery_codes_generated', 'user.recovery_code_used', 'user.totp_enabled', 'user.totp_disabled',
                          'user.device_pairing_approved', 'user.device_pairing_denied', 'user.data_exported')))
           -- Hatalı parola ve yönetici işlemleri kullanıcı adına değil, kullanıcı ÜZERİNDE kaydediliyor.
           OR (resource_type = 'user' AND resource_id = $1::text
@@ -118,7 +118,7 @@ export class PgUserReadModel implements UserReadModel {
   async securityCounts(
     userId: string,
     now: Date
-  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number }> {
+  ): Promise<{ trustedDevices: number; recentFailures: number; emailVerified: boolean; recoveryCodes: number; totpEnabled: boolean }> {
     const { rows } = await this.db.query(
       `SELECT
          (SELECT COUNT(*)::int FROM trusted_devices WHERE user_id = $1 AND expires_at > $2) AS "trustedDevices",
@@ -126,14 +126,16 @@ export class PgUserReadModel implements UserReadModel {
             WHERE actor_user_id = $1 AND action IN ('user.login_code_locked', 'user.passkey_failed')
               AND created_at > $2::timestamptz - INTERVAL '30 days') AS "recentFailures",
          (SELECT email_verified FROM users WHERE id = $1) AS "emailVerified",
-         (SELECT COUNT(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL) AS "recoveryCodes"`,
+         (SELECT COUNT(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL) AS "recoveryCodes",
+         EXISTS (SELECT 1 FROM totp_credentials WHERE user_id = $1 AND confirmed_at IS NOT NULL) AS "totpEnabled"`,
       [userId, now]
     );
     return {
       trustedDevices: rows[0].trustedDevices,
       recentFailures: rows[0].recentFailures,
       emailVerified: Boolean(rows[0].emailVerified),
-      recoveryCodes: rows[0].recoveryCodes
+      recoveryCodes: rows[0].recoveryCodes,
+      totpEnabled: rows[0].totpEnabled
     };
   }
 
@@ -143,7 +145,11 @@ export class PgUserReadModel implements UserReadModel {
 
     if (filters.search) {
       const term = bind(`%${escapeLike(filters.search)}%`);
-      where.push(`(u.full_name ILIKE ${term} OR u.email ILIKE ${term})`);
+      // Telefon şifreli: yalnızca tam numara, kör indeksle.
+      const telefon = looksLikePhone(filters.search)
+        ? ` OR u.phone_bidx = ${bind(this.cipher.phoneIndex(filters.search, ALAN.USER_PHONE))}`
+        : "";
+      where.push(`(u.full_name ILIKE ${term} OR u.email ILIKE ${term}${telefon})`);
     }
     if (filters.status) where.push(`u.status = ${bind(filters.status)}`);
     if (filters.role) {

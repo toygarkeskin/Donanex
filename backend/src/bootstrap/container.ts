@@ -44,6 +44,8 @@ import { PgReturnReadModel } from "../infrastructure/persistence/postgres/read-m
 import { PgWarrantyReadModel } from "../infrastructure/persistence/postgres/read-models/PgWarrantyReadModel";
 import { PgSecurityReadModel } from "../infrastructure/persistence/postgres/read-models/PgSecurityReadModel";
 import { FieldCipher } from "../infrastructure/security/FieldCipher";
+import { WebPushSender } from "../infrastructure/notifications/WebPushSender";
+import { TotpService } from "../infrastructure/security/TotpService";
 import { PgSystemReadModel } from "../infrastructure/persistence/postgres/read-models/PgSystemReadModel";
 import { RequestMetrics } from "../infrastructure/monitoring/RequestMetrics";
 import { PgStockMovementReadModel } from "../infrastructure/persistence/postgres/read-models/PgStockMovementReadModel";
@@ -160,6 +162,7 @@ export function buildContainer(
     }),
     passwordHasher: new ScryptPasswordHasher(),
     opaqueTokens: new OpaqueTokenService(config.tokenPepper),
+    totp: new TotpService(),
     pkce: new Pkce(),
     passkeyCeremony: new WebAuthnCeremony(),
     safeEqual,
@@ -172,6 +175,7 @@ export function buildContainer(
       open: (sealed: string) => cipher.decrypt(sealed, "transient") as string
     },
     mailer: createMailer(config.smtp, logger),
+    pushSender: new WebPushSender(config.vapid ?? null),
     fileStorage: new LocalFileStorage({ directory: config.uploadDir }),
     imageOptimizer: new SharpImageOptimizer(),
     purchaseOrderPdf: new PdfKitPurchaseOrderPdf(),

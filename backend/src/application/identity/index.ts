@@ -40,17 +40,20 @@ import * as RevokeOtherSessions from "./commands/RevokeOtherSessions";
 import * as ForgetTrustedDevices from "./commands/ForgetTrustedDevices";
 import * as RevokeUserSessions from "./commands/RevokeUserSessions";
 import * as GenerateRecoveryCodes from "./commands/GenerateRecoveryCodes";
+import * as Totp from "./commands/Totp";
 import * as DevicePairing from "./commands/DevicePairing";
 import * as GetSecurityOverview from "./queries/GetSecurityOverview";
 import * as ExportMyData from "./queries/ExportMyData";
 import * as RecordDataExport from "./commands/RecordDataExport";
 import * as DeleteAccount from "./commands/DeleteAccount";
+import * as PurgeExpiredAccounts from "./commands/PurgeExpiredAccounts";
 
 const context = defineContext({
   name: "identity",
   commands: {
     RecordDataExport,
     DeleteAccount,
+    PurgeExpiredAccounts,
     RegisterUser,
     SignIn,
     VerifySignInCode,
@@ -82,6 +85,9 @@ const context = defineContext({
     ForgetTrustedDevices,
     RevokeUserSessions,
     GenerateRecoveryCodes,
+    BeginTotpSetup: Totp,
+    EnableTotp: Totp,
+    DisableTotp: Totp,
     // Dört eşleştirme komutu tek dosyada (DevicePairing); kayıt adları ayrı.
     StartDevicePairing: DevicePairing,
     InspectDevicePairing: DevicePairing,

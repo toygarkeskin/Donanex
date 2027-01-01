@@ -116,7 +116,8 @@ export function authRoutes({
       res.json({
         verificationRequired: true,
         challengeId: result.challengeId,
-        maskedEmail: result.maskedEmail
+        maskedEmail: result.maskedEmail,
+        method: result.method
       });
       return;
     }

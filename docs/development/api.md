@@ -462,6 +462,12 @@ biri olmalı (PUBLIC_URL ve geliştirmedeki yerel adresler).
 | `POST /api/me/sessions/revoke-others` | Bu cihaz dışındaki bütün oturumları kapatır: `{ revoked }`. |
 | `DELETE /api/me/trusted-devices` | "Bu cihazı hatırla" ile kod sorulmayan cihazları unutturur. |
 | `POST /api/me/recovery-codes` | `{ currentPassword }` → `{ codes: ["ABCD-EFGH", …10], remaining }`. Eski kodların hepsi geçersiz olur; açık kodlar yalnızca bu yanıtta (`Cache-Control: no-store`), sunucuda HMAC özetleri. Kalan sayı `GET /api/me/security` → `recoveryCodesRemaining` |
+| `POST /api/me/totp/setup` | `{ currentPassword }` → doğrulama uygulaması için sır ve karekod adresi; kod girilene kadar açılmaz |
+| `POST /api/me/totp/enable` | `{ code }` — ilk kod doğruysa açar. Girişte `POST /api/auth/sign-in` artık `method: "totp"` döner ve e-posta göndermez; e-posta isteyene `/api/auth/sign-in/resend` ile gider |
+| `POST /api/me/totp/disable` | `{ currentPassword }` — kapatır |
+| `GET /api/me/push` | `{ publicKey }` — tarayıcı bildirimi anahtarı; `null` ise özellik kapalı |
+| `PUT /api/me/push` | `{ subscription }` (`PushSubscription.toJSON()`). Yalnızca bilinen tarayıcı servisleri kabul edilir (400); oturuma bağlıdır |
+| `DELETE /api/me/push` | `{ endpoint }` — bu tarayıcının aboneliğini siler |
 | `POST /api/me/email/verification` | Yeni e-posta doğrulama bağlantısı gönderir (3 gün geçerli; önceki bağlantı geçersiz olur). Adres zaten doğrulanmışsa göndermez: `{ sent: false, alreadyVerified: true }`. 15 dakikada 5 istek. |
 
 ## İade (cayma)

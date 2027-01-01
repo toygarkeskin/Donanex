@@ -54,6 +54,7 @@ export class GetSecurityOverviewHandler implements Handler<GetSecurityOverviewQu
       passkeyCount: passkeyler.length,
       trustedDeviceCount: sayim.trustedDevices,
       recoveryCodesRemaining: sayim.recoveryCodes,
+      totpEnabled: sayim.totpEnabled,
       events: olaylar
     };
   }

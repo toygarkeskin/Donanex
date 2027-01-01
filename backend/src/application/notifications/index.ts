@@ -5,6 +5,7 @@ import { defineContext } from "../shared/registry";
 import * as RecordNotifications from "./commands/RecordNotifications";
 import * as MarkNotificationRead from "./commands/MarkNotificationRead";
 import * as MarkAllNotificationsRead from "./commands/MarkAllNotificationsRead";
+import * as Push from "./commands/Push";
 import * as ListNotifications from "./queries/ListNotifications";
 import * as CountUnreadNotifications from "./queries/CountUnreadNotifications";
 import * as SetNotificationPreferences from "./commands/SetNotificationPreferences";
@@ -23,7 +24,10 @@ export = defineContext({
     RecordNotifications,
     MarkNotificationRead,
     MarkAllNotificationsRead,
-    SetNotificationPreferences
+    SetNotificationPreferences,
+    SavePushSubscription: Push,
+    RemovePushSubscription: Push,
+    SendPush: Push
   },
   queries: {
     ListNotifications,

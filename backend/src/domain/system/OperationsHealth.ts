@@ -17,6 +17,7 @@ export const JOB_LABELS: Record<string, string> = {
   "approve-payouts": "Hakediş onayı",
   "favorite-alerts": "Favori bildirimleri",
   "purge-expired-tokens": "Süresi dolan jetonları silme",
+  "purge-expired-accounts": "Saklama süresi dolan kayıtları imha",
   "purge-transient-entries": "Geçici kayıtları silme",
   "purge-abandoned-carts": "Terk edilen sepetleri silme"
 };

@@ -145,6 +145,14 @@ const templates: Record<string, Template> = {
     }
   ],
 
+  "user.totp_enabled": ({ aggregateId }) => [
+    { scope: "user", scopeId: aggregateId, kind: "user.totp_enabled", title: "Doğrulama uygulaması açıldı", body: "Girişte kod uygulamadan sorulacak. Siz yapmadıysanız parolanızı sıfırlayın.", url: "/hesabim/ayarlar" }
+  ],
+
+  "user.totp_disabled": ({ aggregateId }) => [
+    { scope: "user", scopeId: aggregateId, kind: "user.totp_disabled", title: "Doğrulama uygulaması kapatıldı", body: "Girişte kod e-postayla gelecek. Siz yapmadıysanız parolanızı sıfırlayın.", url: "/hesabim/ayarlar" }
+  ],
+
   "user.recovery_code_used": ({ aggregateId, payload }) => [
     {
       scope: "user",

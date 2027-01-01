@@ -1,7 +1,7 @@
 "use strict";
 
 import type { Pool } from "pg";
-import { ALAN, type FieldCipher } from "../../../security/FieldCipher";
+import { ALAN, looksLikePhone, type FieldCipher } from "../../../security/FieldCipher";
 import { escapeLike, money, binder, paginate } from "./sql";
 import type { ListFilters, OrderReadModel, Row } from "../../../../application/shared/contracts";
 import type { OrderRef } from "../../../../domain/ordering/orderReference";
@@ -238,9 +238,12 @@ export class PgOrderReadModel implements OrderReadModel {
 
     if (filters.search) {
       const term = bind(`%${escapeLike(filters.search)}%`);
+      // Telefon şifreli: yalnızca tam numara, kör indeksle (docs/security/encryption.md).
+      const telefon = looksLikePhone(filters.search)
+        ? ` OR o.contact_phone_bidx = ${bind(this.cipher.phoneIndex(filters.search, ALAN.ORDER_PHONE))}`
+        : "";
       where.push(`(o.order_number ILIKE ${term} OR o.contact_full_name ILIKE ${term}
-                   OR o.contact_email ILIKE ${term})`);
-      // Telefonla arama yok: telefon şifreli saklanıyor (docs/security/encryption.md).
+                   OR o.contact_email ILIKE ${term}${telefon})`);
     }
     if (filters.status) where.push(`o.status = ${bind(filters.status)}`);
     if (filters.from) where.push(`(o.placed_at AT TIME ZONE 'Europe/Istanbul')::date >= ${bind(filters.from)}::date`);

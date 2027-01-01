@@ -214,6 +214,15 @@ Sıfırlama başarılı olunca kullanıcının tüm oturumları, yenileme jetonl
 hesabın ele geçirildiği varsayımıyla yapılır; aksi halde oturumu ele geçiren biri kendi passkey'ini ekleyip
 parola değişse de girmeye devam ederdi. Mevcut parolayla yapılan değiştirme passkey'lere dokunmaz.
 
+## Doğrulama uygulaması (TOTP)
+
+İsteğe bağlıdır: Ayarlar → Doğrulama uygulaması. Parola sorulur, karekod uygulamaya okutulur ve ilk kod girilince açılır.
+Açıkken girişte e-posta **gitmez**; kod uygulamadan girilir. Telefon yanında değilse "e-postayla kod gönder" ve kurtarma
+kodları çalışmaya devam eder. Kod 30 saniyeliktir, bir önceki ve sonraki kod da kabul edilir, kullanılan kod ikinci kez
+geçmez. Sır veritabanında şifrelidir (`totp_credentials.secret_enc`). Kapatmak parola ister; parola sıfırlama da kapatır.
+
+E-posta yedeği açık kaldığı için bu adım, e-posta hesabı ele geçirilmiş birine karşı tek başına ek koruma sağlamaz.
+
 ## Girişte e-posta kodu
 
 Parola doğru olunca oturum açılmıyor; e-postaya 6 haneli kod gidiyor (bkz. DECISIONS 39).

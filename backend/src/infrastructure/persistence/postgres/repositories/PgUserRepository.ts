@@ -61,11 +61,11 @@ export class PgUserRepository implements UserRepository {
     passwordHash: string;
   }): Promise<Row | null> {
     const { rows } = await this.db.query(
-      `INSERT INTO users (id, email, full_name, phone, password_hash)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO users (id, email, full_name, phone, password_hash, phone_bidx)
+       VALUES ($1, $2, $3, $4, $5, $6)
        ON CONFLICT (lower(email)) DO NOTHING
        RETURNING id, email, full_name AS "fullName"`,
-      [id, email, fullName, this.cipher.encrypt(phone, ALAN.USER_PHONE), passwordHash]
+      [id, email, fullName, this.cipher.encrypt(phone, ALAN.USER_PHONE), passwordHash, this.cipher.phoneIndex(phone, ALAN.USER_PHONE)]
     );
     return rows[0] || null;
   }
@@ -99,10 +99,11 @@ export class PgUserRepository implements UserRepository {
   }
 
   async updateProfile(id: string, { fullName, phone }: { fullName: string; phone: string | null }): Promise<void> {
-    await this.db.query("UPDATE users SET full_name = $1, phone = $2, updated_at = NOW() WHERE id = $3", [
+    await this.db.query("UPDATE users SET full_name = $1, phone = $2, phone_bidx = $4, updated_at = NOW() WHERE id = $3", [
       fullName,
       this.cipher.encrypt(phone, ALAN.USER_PHONE),
-      id
+      id,
+      this.cipher.phoneIndex(phone, ALAN.USER_PHONE)
     ]);
   }
 

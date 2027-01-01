@@ -151,7 +151,9 @@ export class PgPersonalDataReadModel implements PersonalDataReadModel {
     );
     const [guvenlik] = await q(
       `SELECT (SELECT COUNT(*)::int FROM trusted_devices WHERE user_id = $1 AND expires_at > NOW()) AS "trustedDevices",
-              (SELECT COUNT(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL) AS "recoveryCodesRemaining"`
+              (SELECT COUNT(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL) AS "recoveryCodesRemaining",
+              EXISTS (SELECT 1 FROM totp_credentials WHERE user_id = $1 AND confirmed_at IS NOT NULL) AS "authenticatorApp",
+              (SELECT COUNT(*)::int FROM push_subscriptions WHERE user_id = $1) AS "browserNotificationDevices"`
     );
     const olaylar = await q(
       `SELECT action, created_at AS "createdAt", ip, user_agent AS "userAgent"

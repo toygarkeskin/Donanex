@@ -39,6 +39,8 @@ const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", {
 
 const secret = (bytes) => crypto.randomBytes(bytes).toString("base64url");
 const smtp = readSmtp(keepSmtpFrom);
+const vapid = crypto.createECDH("prime256v1");
+vapid.generateKeys();
 
 const sections = [
   ["", { NODE_ENV: "development" }],
@@ -56,6 +58,12 @@ const sections = [
   }],
   ["Alan şifreleme (AES-256-GCM; ilk anahtar etkin, yenilerken başa ekleyin — docs/security/encryption.md)", {
     DATA_ENCRYPTION_KEYS: `v1:${crypto.randomBytes(32).toString("base64")}`
+  }],
+  ["Tarayıcı bildirimi (Web Push) anahtarları; boşsa özellik kapalı", {
+    VAPID_PUBLIC_KEY: vapid.getPublicKey("base64url"),
+    // Baştaki sıfır baytlar düşmesin: anahtar hep 32 bayt.
+    VAPID_PRIVATE_KEY: Buffer.from(vapid.getPrivateKey("hex").padStart(64, "0"), "hex").toString("base64url"),
+    VAPID_SUBJECT: ""
   }],
   ["Adresler ve portlar", {
     PUBLIC_URL: "http://localhost:8090",

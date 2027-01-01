@@ -64,7 +64,7 @@ onMounted(load);
     <PageHeader title="Siparişler" description="Sistemdeki tüm siparişler." />
 
     <div class="mb-4 flex flex-wrap gap-3">
-      <input v-model="filters.q" type="search" class="field max-w-xs" placeholder="Sipariş no, müşteri, e-posta…" />
+      <input v-model="filters.q" type="search" class="field max-w-xs" placeholder="Sipariş no, müşteri, e-posta, tam telefon…" />
       <select v-model="filters.status" class="field w-auto" aria-label="Durum">
         <option value="">Tüm durumlar</option>
         <option v-for="(meta, key) in ORDER_STATUS" :key="key" :value="key">{{ meta.label }}</option>
